@@ -17,3 +17,6 @@ __pycache__/
 .ipynb_checkpoints/
 **/.omc/
 !/.omc/skills/
+
+# Claude Code 개인 설정(커밋 제외)
+.claude/settings.local.json

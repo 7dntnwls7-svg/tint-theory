@@ -131,3 +131,16 @@ curl "localhost:8000/recommendations?category=lip&context=tone" -H "X-User-Id: d
 - MAVE 원 데이터셋으로 평가하지 않았다(형식과 평가 코드만 맞췄다).
 - 저장소는 인메모리라 서버를 재시작하면 기록이 사라진다. Postgres·Vector Index·Model Registry·속도 제한·실제 인증은 구현하지 않았다.
 - p95 300ms는 로컬 TestClient 측정이며 배포 환경 부하 시험이 아니다.
+
+## Claude Code 하네스 (Jira · Figma · Amplitude)
+
+`claude-harness`의 연동 설정을 이 저장소에 적용했습니다.
+
+| 파일 | 역할 |
+|---|---|
+| `.mcp.json` | Figma, Atlassian(Jira), Amplitude 원격 MCP 서버. 모두 OAuth라 비밀값이 없습니다 |
+| `.claude/settings.json` | 위 3개 서버 자동 승인과 Jira 세션 기록 훅 |
+| `.claude/hooks/jira-session-log.mjs` | 세션 중 이슈 키가 붙은 커밋이 생기면 그 Jira 이슈에 요약 댓글을 남기도록 요청합니다 |
+| `.claude/skills/ticket/SKILL.md` | `/ticket ABC-123`: Jira 확인 → Figma 확인 → 구현 → Amplitude 확인 → 커밋 |
+
+처음 한 번 이 저장소에서 `claude`를 실행하고 `/mcp`에서 `figma`, `atlassian`, `amplitude`에 각각 로그인합니다. 자세한 규칙은 `CLAUDE.md`의 '연결된 도구' 절에 있습니다.
