@@ -1,0 +1,41 @@
+--- a/main.py
++++ b/main.py
+@@ -1,6 +1,7 @@
+ # -*- coding: utf-8 -*-
+ 
+-import tensorflow as tf
++import tensorflow.compat.v1 as tf
++tf.disable_v2_behavior()
+ import numpy as np
+ import os
+ import glob
+@@ -10,6 +11,7 @@
+ 
+ parser = argparse.ArgumentParser()
+ parser.add_argument('--no_makeup', type=str, default=os.path.join('imgs', 'no_makeup', 'xfsy_0068.png'), help='path to the no_makeup image')
++parser.add_argument('--out', type=str, default='result.jpg')
+ args = parser.parse_args()
+ 
+ def preprocess(img):
+@@ -20,7 +22,7 @@
+ 
+ batch_size = 1
+ img_size = 256
+-no_makeup = cv2.resize(imread(args.no_makeup), (img_size, img_size))
++no_makeup = cv2.resize(imread(args.no_makeup)[:, :, :3], (img_size, img_size))
+ X_img = np.expand_dims(preprocess(no_makeup), 0)
+ makeups = glob.glob(os.path.join('imgs', 'makeup', '*.*'))
+ result = np.ones((2 * img_size, (len(makeups) + 1) * img_size, 3))
+@@ -39,11 +41,11 @@
+ Xs = graph.get_tensor_by_name('generator/xs:0')
+ 
+ for i in range(len(makeups)):
+-    makeup = cv2.resize(imread(makeups[i]), (img_size, img_size))
++    makeup = cv2.resize(imread(makeups[i])[:, :, :3], (img_size, img_size))
+     Y_img = np.expand_dims(preprocess(makeup), 0)
+     Xs_ = sess.run(Xs, feed_dict={X: X_img, Y: Y_img})
+     Xs_ = deprocess(Xs_)
+     result[:img_size, (i + 1) * img_size: (i + 2) * img_size] = makeup / 255.
+     result[img_size: 2 * img_size, (i + 1) * img_size: (i + 2) * img_size] = Xs_[0]
+     
+-imsave('result.jpg', result)+imsave(args.out, (np.clip(result, 0, 1) * 255).astype(np.uint8))

@@ -1,0 +1,118 @@
+--- a/utils/predictor.py
++++ b/utils/predictor.py
+@@ -1,7 +1,18 @@
+ import numpy as np
+-import tensorflow as tf
+-import tensorflow.contrib.layers as tcl
+-from tensorflow.contrib.framework import arg_scope
++import tensorflow.compat.v1 as tf
++tf.disable_v2_behavior()
++# TF 2.15 는 batch_norm 을 'tf_keras.legacy_tf_layers' 에서 찾지만 tf-keras 2.15 는 'tf_keras.src.legacy_tf_layers' 에 둔다 → 별칭 등록
++import importlib, sys
++try:
++    importlib.import_module('tf_keras.legacy_tf_layers.normalization')
++except ImportError:
++    try:
++        import tf_keras.src.legacy_tf_layers as _ltl, tf_keras.src.legacy_tf_layers.normalization as _ltn
++        sys.modules['tf_keras.legacy_tf_layers'] = _ltl; sys.modules['tf_keras.legacy_tf_layers.normalization'] = _ltn
++    except ImportError:
++        pass
++import tf_slim as tcl
++from tf_slim import arg_scope
+ 
+ 
+ tf.logging.set_verbosity(tf.logging.ERROR)
+@@ -29,8 +40,8 @@
+                 normalizer_fn=None,
+                 scope="shortcut",
+             )
+-        x = tcl.conv2d(x, num_outputs / 2, kernel_size=1, stride=1, padding="SAME")
+-        x = tcl.conv2d(x, num_outputs / 2, kernel_size=kernel_size, stride=stride, padding="SAME")
++        x = tcl.conv2d(x, num_outputs // 2, kernel_size=1, stride=1, padding="SAME")
++        x = tcl.conv2d(x, num_outputs // 2, kernel_size=kernel_size, stride=stride, padding="SAME")
+         x = tcl.conv2d(
+             x,
+             num_outputs,
+--- a/makeup.py
++++ b/makeup.py
+@@ -1,6 +1,6 @@
+ import cv2
+ import numpy as np
+-import tensorflow as tf
++import tensorflow.compat.v1 as tf
+ import torch
+ import utils.net as net
+ from blend_modes import darken_only, hard_light, normal
+@@ -11,21 +11,23 @@
+ from utils.render import prepare_tri_weights, render_by_tri, render_texture
+ from utils.utils import de_norm, to_tensor, to_var
+ 
++DEV = 'cuda' if torch.cuda.is_available() else 'cpu'
++
+ 
+ class Makeup:
+     def __init__(self, args):
+         # if args.pattern:
+         self.pattern = Segmentor(args)
+         self.pattern.test_model(args.checkpoint_pattern)
+-        self.color = net.Generator_branch(64, 6).cuda()
+-        self.color.load_state_dict(torch.load(args.checkpoint_color))
++        self.color = net.Generator_branch(64, 6).to(DEV)
++        self.color.load_state_dict(torch.load(args.checkpoint_color, map_location=DEV))
+         self.color.eval()
+         if args.prn:
+             self.prn = PRN(is_dlib=True)
+ 
+     def get_mask(self, img):
+         x_tensor = to_tensor(img / 255)
+-        x_tensor = torch.from_numpy(x_tensor).unsqueeze(0).cuda()
++        x_tensor = torch.from_numpy(x_tensor).unsqueeze(0).to(DEV)
+         pr_mask = self.pattern.model.predict(x_tensor)
+         pr_mask = pr_mask[0, 0, :, :].detach().cpu().numpy()
+         return pr_mask
+@@ -42,8 +44,8 @@
+         img_B = transform(Image.fromarray(img_B))
+         img_A = img_A[None, :, :, :]
+         img_B = img_B[None, :, :, :]
+-        real_org = to_var(img_A).cuda()
+-        real_ref = to_var(img_B).cuda()
++        real_org = to_var(img_A).to(DEV)
++        real_ref = to_var(img_B).to(DEV)
+ 
+         # Get makeup result
+         fake_A, fake_B = self.color(real_org, real_ref)
+--- a/utils/models.py
++++ b/utils/models.py
+@@ -7,7 +7,7 @@
+         # create segmentation model with pretrained encoder
+         self.model = smp.Unet(
+             encoder_name="resnet50",
+-            encoder_weights="imagenet",
++            encoder_weights=None,
+             classes=1,
+             activation="sigmoid",
+         )
+@@ -43,10 +43,10 @@
+ 
+     def test_model(self, path):
+         self.test_model = smp.utils.train.ValidEpoch(
+-            torch.load(path),
++            torch.load(path, map_location=self.device, weights_only=False),
+             loss=self.loss,
+             metrics=self.metrics,
+             device=self.device,
+             verbose=True,
+         )
+-        self.model = torch.load(path)
++        self.model = torch.load(path, map_location=self.device, weights_only=False)
+--- a/utils/utils.py
++++ b/utils/utils.py
+@@ -1,4 +1,7 @@
+-import albumentations as albu
++try:
++    import albumentations as albu  # 학습용 증강(추론에는 사용 안 함)
++except ImportError:
++    albu = None
+ import matplotlib.pyplot as plt
+ import numpy as np
+ import torch

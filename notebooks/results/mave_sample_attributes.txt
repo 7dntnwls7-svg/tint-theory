@@ -1,0 +1,69 @@
+
+■ B0052LYUH6  [Curtains & Drapes]
+   - Attachment Method: 'Rod Pocket'(p1:98-108), 'rod pocket'(p5:7-17)
+   - Style: 'Panel'(p0:71-76), 'Panel'(p1:116-121), 'panels'(p3:15-21)
+
+■ B017T3038E  [Notebooks & Notepads]
+   - Type: 'Notebook'(p0:10-18), 'Journal'(p0:69-76), 'Notebook'(p1:10-18), 'notebook'(p2:403-411), 'notebook'(p4:12-20), 'notebook'(p8:108-116)
+
+■ B00XECGDY8  [Shoes]
+   - Type: 'Shoe'(p0:55-59), 'shoes'(p1:61-66), 'shoe'(p1:150-154), 'shoes'(p1:278-283)
+   - Style: 'Vans'(p0:0-4), 'casual'(p1:242-248), 'Vans'(p11:0-4)
+   - Athletic Shoe Style: 'Skateboarding Shoe'(p0:41-59), 'skateboarding shoe'(p1:136-154)
+
+■ B01EUR06XY  [Baking Mats & Liners]
+   - Type: 'oven'(p1:441-445), 'Ovens'(p1:1378-1383), 'BAKING MAT'(p1:1501-1511), 'baking mats'(p4:107-118), 'oven'(p5:115-119)
+
+■ B00XJ0PCOC  [Swimwear]
+   - Type: 'One Piece'(p0:78-87), 'swimsuit'(p11:52-60), 'swimsuit'(p11:252-260), 'swimsuit'(p11:367-375), 'one piece'(p20:115-124), 'one piece'(p21:34-43), 'swimsuit'(p22:28-36), 'swimsuit'(p22:150-158)
+
+■ B00SQ60G2C  [Baby One-Pieces]
+   - Style: 'Bodysuit'(p0:56-64)
+
+■ B01GSYB032  [Stuffed Animals]
+   - Form: 'Curious George'(p0:5-19), 'monkey'(p1:45-51), 'Curious George'(p1:52-66), 'Curious George'(p2:0-14), 'Curious George'(p4:42-56), 'Curious George'(p7:0-14), 'Curious George'(p9:42-56)
+
+■ B007IXZ6Z6  [Locks & Keys]
+   - Lock Use: 'Luggage'(p0:26-33), 'luggage'(p1:115-122), 'luggage'(p1:200-207), 'luggage'(p1:376-383), 'luggage'(p4:56-63), 'luggage'(p6:21-28)
+
+■ B001R6FZLU  [Numeric Keypads]
+   - Number of Keys: '19 Keys'(p0:114-121), '19 Keys'(p2:0-7)
+
+■ B00A3YKK4E  [Craft & Office Scissors]
+   - Type: 'Office'(p0:48-54)
+
+■ B000BQXBLS  [Entertainment Centers & TV Stands]
+   - Type: 'Stand'(p0:20-25), 'Stand'(p1:42-47)
+
+■ B00HG0WBWC  [Wallets & Money Clips]
+   - Type: 'Wallet'(p0:43-49), 'Wallet'(p1:57-63), 'Wallets'(p1:95-102)
+
+■ B01C79RUBI  [Watches]
+   - Display: 'Analog'(p0:50-56)
+   - Watch Movement: 'Quartz'(p0:43-49), 'Movement: Quartz'(p7:0-16), 'Quartz'(p7:10-16)
+
+■ B016WDINLG  [Cabinet Knobs & Handles]
+   - Material: 'Ceramic'(p0:28-35), 'ceramic'(p1:23-30)
+   - Type: 'Knobs'(p0:66-71), 'knobs'(p1:31-36), 'knobs'(p1:107-112), 'knobs'(p1:456-461), 'knob'(p1:493-497), 'knob'(p1:549-553), 'knobs'(p1:576-581), 'knobs'(p4:18-23), 'knobs'(p5:25-30), 'knobs'(p5:110-115)
+
+■ B0195RVI9U  [Wallets & Money Clips]
+   - Type: 'Wallet'(p0:100-106), 'wallet'(p1:958-964), 'Wallet'(p1:1424-1430), 'wallet'(p5:125-131), 'wallet'(p5:413-419), 'Wallet'(p6:53-59), 'wallet'(p6:220-226)
+
+■ B00EXQ45VC  [Pet Supplies]
+   - Type: 'Jacket'(p0:15-21), 'Jackets'(p1:61-68), 'jacket'(p1:141-147)
+
+■ B00F50UEBA  [Earrings]
+   - Silhouette: 'hoop'(p0:23-27), 'hoop'(p1:23-27), 'hoop'(p5:26-30)
+
+■ B00XPVGE9M  [Charms & Pendants]
+   - Type: 'Pendant'(p0:35-42), 'Pendant'(p3:8-15)
+
+■ 1500736376  [Books]
+   - Fiction Form: 'Novel'(p0:36-41), 'Novel'(p0:67-72), 'novel'(p1:290-295), 'novel'(p1:1768-1773), 'novel'(p2:236-241), 'novels'(p2:290-296)
+
+■ B003XQFVUM  [Pens]
+   - Type: 'Gel'(p0:46-49), 'Gel'(p1:51-54), 'gel ink'(p3:9-16)
+   - Ink Color: 'Blue Ink'(p0:64-72), 'Blue'(p1:68-72)
+
+lip/makeup categories: {"Lip Makeup": 2}
+lip examples: [{"id": "B013X13QD0", "category": "Lip Makeup", "attributes": [{"key": "Type", "evidences": [{"value": "Lip Gloss", "pid": 0, "begin": 20, "end": 29}, {"value": "lip gloss", "pid": 1, "begin": 18, "end": 27}, {"value": "lip gloss", "pid": 2, "begin": 18, "end": 27}]}]}, {"id": "B014XOR0L0", "category": "Lip Makeup", "attributes": [{"key": "Form", "evidences": [{"value": "Liquid", "pid": 0, "begin": 43, "end": 49}, {"value": "Liquid", "pid": 1, "begin": 311, "end": 317}, {"value": "Liquid", "pid": 3, "begin": 13, "end": 19}]}, {"key": "Type", "evidences": [{"value": "Lip Gloss", "pid": 0, "begin": 50, "end": 59}, {"value": "Lip Gloss", "pid": 1, "begin": 268, "end": 277}, {"value": "Lip Gloss", "pid": 4, "begin": 6, "end": 15}]}]}]

@@ -1,0 +1,54 @@
+--- a/demo.py
++++ b/demo.py
+@@ -39,14 +39,14 @@
+ for i in range(opt.demo_nums):
+     print(i,'/',opt.demo_nums,' demo')
+     input_data = []
+-    input_data.append(dataloader.next())
++    input_data.append(next(dataloader))
+     if opt.demo_mode == 'partial':
+-        input_data.append(dataloader.next())
+-        input_data.append(dataloader.next())
++        input_data.append(next(dataloader))
++        input_data.append(next(dataloader))
+     elif opt.demo_mode == 'multiple_refs':
+-        input_data.append(dataloader.next())
+-        input_data.append(dataloader.next())
+-        input_data.append(dataloader.next())
++        input_data.append(next(dataloader))
++        input_data.append(next(dataloader))
++        input_data.append(next(dataloader))
+     elif opt.demo_mode not in ['normal', 'removal', 'interpolate']:
+         print('|demo_mode| is invalid!')
+         break
+--- a/util/util.py
++++ b/util/util.py
+@@ -237,7 +237,7 @@
+     save_filename = '%s_net_%s.pth' % (epoch, label) 
+     save_dir = os.path.join(opt.checkpoints_dir, opt.name)
+     save_path = os.path.join(save_dir, save_filename)
+-    weights = torch.load(save_path)
++    weights = torch.load(save_path, map_location='cuda' if (len(opt.gpu_ids) and torch.cuda.is_available()) else 'cpu')
+     net.load_state_dict(weights)
+     return net
+ 
+--- a/demo_general.py
++++ b/demo_general.py
+@@ -37,7 +37,7 @@
+ 
+ n_classes = 19
+ parsing_net = BiSeNet(n_classes=n_classes)
+-parsing_net.load_state_dict(torch.load('./models/networks/face_parsing/79999_iter.pth'))
++parsing_net.load_state_dict(torch.load('./models/networks/face_parsing/79999_iter.pth', map_location='cpu'))
+ parsing_net.eval()
+ for param in parsing_net.parameters():
+     param.requires_grad = False
+@@ -49,7 +49,7 @@
+ makeup_names = [name.strip() for name in open(os.path.join(opt.dataroot,'makeup_test.txt'), "rt").readlines()]
+ non_makeup_names=[name.strip() for name in open(os.path.join(opt.dataroot,'non-makeup_test.txt'), "rt").readlines()]
+ 
+-for i in range(opt.demo_nums):
++for i in range(min(opt.demo_nums, len(makeup_names), len(non_makeup_names))):
+     print(i,'/',opt.demo_nums,' demo')
+     makeup_name=makeup_names[i] 
+     non_makeup_name=non_makeup_names[i]

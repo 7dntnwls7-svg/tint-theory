@@ -1,0 +1,1450 @@
+Input Notebook:  notebooks\paper_codes.ipynb
+Output Notebook: notebooks\paper_codes.ipynb
+
+Executing:   0%|          | 0/25 [00:00<?, ?cell/s][IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+Executing notebook with kernel: tint-papers
+Executing Cell 1---------------------------------------
+Ending Cell 1------------------------------------------
+
+Executing:   4%|▍         | 1/25 [00:02<01:08,  2.86s/cell]Executing Cell 2---------------------------------------
+Ending Cell 2------------------------------------------
+Executing Cell 3---------------------------------------
+로컬 | Windows-10-10.0.26300-SP0 | Python 3.10.22
+BASE   = C:\Users\aaa\tint-theory-papers
+RESULTS= C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results
+torch 2.5.1+cu121, CUDA=True (NVIDIA GeForce RTX 3050 Laptop GPU)
+
+Ending Cell 3------------------------------------------
+
+Executing:  12%|█▏        | 3/25 [00:06<00:43,  1.97s/cell]Executing Cell 4---------------------------------------
+Ending Cell 4------------------------------------------
+Executing Cell 5---------------------------------------
+2026-12-04 10:32:07.979972: I tensorflow/core/util/port.cc:113] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING:tensorflow:From C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\keras\src\losses.py:2976: The name tf.losses.sparse_softmax_cross_entropy is deprecated. Please use tf.compat.v1.losses.sparse_softmax_cross_entropy instead.
+
+
+설치 필요: 없음
+
+torch                        2.5.1+cu121
+torchvision                  0.20.1+cu121
+tensorflow-cpu               2.15.1
+numpy                        1.26.4
+opencv-python                4.11.0.86
+scikit-image                 0.25.2
+segmentation-models-pytorch  0.1.3
+timm                         0.4.12
+tf-keras                     2.15.1
+skin-tone-classifier         1.2.6
+tf_slim                      1.1.0
+dlib-bin                     20.0.1.post1
+
+Ending Cell 5------------------------------------------
+
+Executing:  20%|██        | 5/25 [00:24<01:55,  5.76s/cell]Executing Cell 6---------------------------------------
+Ending Cell 6------------------------------------------
+Executing Cell 7---------------------------------------
+이미 clone 됨: C:\Users\aaa\tint-theory-papers\SkinToneClassifier
+$ C:\Users\aaa\anaconda3\envs\tint-papers\python.exe -c import sys; from stone.__main__ import main; sys.argv[0]="stone"; sys.exit(main()) -i C:\Users\aaa\tint-theory-papers\SkinToneClassifier\docs\demo.png --debug -o C:\Users\aaa\tint-theory-papers\_out\stone   (cwd=C:\Users\aaa\tint-theory-papers\_out\stone)
+
+The program is processing your images...
+
+Please wait for the program to finish.
+
+
+
+Processing images:   0%|          | 0/1 [00:00<?, ?images/s]
+
+Processing demo:   0%|          | 0/1 [00:02<?, ?images/s]  
+
+Processing demo:   0%|          | 0/1 [00:02<?, ?images/s, Image Type=color, #Faces=1, Face ID=1, Skin Tone=#E5C8A6, Label=CH, Accuracy=86.5]
+
+Processing demo: 100%|██████████| 1/1 [00:02<00:00,  2.67s/images, Image Type=color, #Faces=1, Face ID=1, Skin Tone=#E5C8A6, Label=CH, Accuracy=86.5]
+
+Processing demo: 100%|██████████| 1/1 [00:02<00:00,  2.67s/images, Image Type=color, #Faces=1, Face ID=1, Skin Tone=#E5C8A6, Label=CH, Accuracy=86.5]
+
+
+--- result.csv
+file,image type,face id,dominant 1,percent 1,dominant 2,percent 2,skin tone,tone label,accuracy(0-100)
+demo.png,color,1,#E9BFA3,0.66,#A76A53,0.34,#E5C8A6,CH,86.53
+
+debug 이미지: ['debug\\color\\faces_1\\demo-1.png']
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\01_stone_demo-1.jpg
+
+<IPython.core.display.Image object>
+[기록] SkinToneClassifier: ✅ | CPU | 4.5s | stone CLI, docs/demo.png → skin #E5C8A6 라벨 CH 정확도 86.53
+
+Ending Cell 7------------------------------------------
+
+Executing:  28%|██▊       | 7/25 [00:29<01:17,  4.32s/cell]Executing Cell 8---------------------------------------
+Ending Cell 8------------------------------------------
+Executing Cell 9---------------------------------------
+이미 clone 됨: C:\Users\aaa\tint-theory-papers\face-parsing.PyTorch
+이미 있음: C:\Users\aaa\tint-theory-papers\weights\faceparsing\79999_iter.pth (53.3 MB)
+--- a/test.py
++++ b/test.py
+@@ -12,6 +12,8 @@
+ from PIL import Image
+ import torchvision.transforms as transforms
+ import cv2
++import sys
++DEV = 'cuda' if torch.cuda.is_available() else 'cpu'
+ 
+ def vis_parsing_maps(im, parsing_anno, stride, save_im=False, save_path='vis_results/parsing_map_on_im.jpg'):
+     # Colors for all 20 parts
+@@ -55,9 +57,9 @@
+ 
+     n_classes = 19
+     net = BiSeNet(n_classes=n_classes)
+-    net.cuda()
++    net.to(DEV)
+     save_pth = osp.join('res/cp', cp)
+-    net.load_state_dict(torch.load(save_pth))
++    net.load_state_dict(torch.load(save_pth, map_location=DEV, weights_only=True))
+     net.eval()
+ 
+     to_tensor = transforms.Compose([
+@@ -70,13 +72,14 @@
+             image = img.resize((512, 512), Image.BILINEAR)
+             img = to_tensor(image)
+             img = torch.unsqueeze(img, 0)
+-            img = img.cuda()
++            img = img.to(DEV)
+             out = net(img)[0]
+             parsing = out.squeeze(0).cpu().numpy().argmax(0)
+             # print(parsing)
+-            print(np.unique(parsing))
++            print(image_path, 'classes:', np.unique(parsing), 'lip pixels:', int(np.isin(parsing, [12, 13]).sum()))
++            cv2.imwrite(osp.join(respth, osp.splitext(image_path)[0] + '_lipmask.png'), (np.isin(parsing, [12, 13]) * 255).astype(np.uint8))
+ 
+-            vis_parsing_maps(image, parsing, stride=1, save_im=True, save_path=osp.join(respth, image_path))
++            vis_parsing_maps(image, parsing, stride=1, save_im=True, save_path=osp.join(respth, osp.splitext(image_path)[0] + '.jpg'))
+ 
+ 
+ 
+@@ -85,6 +88,6 @@
+ 
+ 
+ if __name__ == "__main__":
+-    evaluate(dspth='/home/zll/data/CelebAMask-HQ/test-img', cp='79999_iter.pth')
++    evaluate(respth=sys.argv[2], dspth=sys.argv[1], cp='79999_iter.pth')
+ 
+ 
+
+$ C:\Users\aaa\anaconda3\envs\tint-papers\python.exe test.py C:\Users\aaa\tint-theory-papers\_in\faceparsing C:\Users\aaa\tint-theory-papers\_out\faceparsing   (cwd=C:\Users\aaa\tint-theory-papers\face-parsing.PyTorch)
+
+116_ori.png classes: [ 0  1  2  3  4  5  7  8 10 11 12 13 14 15 16 17] lip pixels: 2972
+
+마스크 클래스: [ 0  1  2  3  4  5  7  8 10 11 12 13 14 15 16 17]
+입술 영역 평균 RGB: [164.5  91.6  99.1]
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\02_faceparsing_116_compare.jpg
+
+<IPython.core.display.Image object>
+[기록] face-parsing (BiSeNet): ✅ | GPU | 10.5s | 116_ori.png → 19클래스 마스크, 입술(12,13) 픽셀 2972개, 입술 평균 RGB [165.0, 92.0, 99.0]
+
+Ending Cell 9------------------------------------------
+
+Executing:  36%|███▌      | 9/25 [00:40<01:15,  4.72s/cell]Executing Cell 10--------------------------------------
+Ending Cell 10-----------------------------------------
+Executing Cell 11--------------------------------------
+이미 clone 됨: C:\Users\aaa\tint-theory-papers\face-makeup.PyTorch
+cp/79999_iter.pth 53289463 bytes
+--- a/test.py
++++ b/test.py
+@@ -9,6 +9,7 @@
+ from PIL import Image
+ import torchvision.transforms as transforms
+ import cv2
++DEV = 'cuda' if torch.cuda.is_available() else 'cpu'
+ 
+ 
+ def vis_parsing_maps(im, parsing_anno, stride, save_im=False, save_path='vis_results/parsing_map_on_im.jpg'):
+@@ -54,8 +55,8 @@
+ 
+     n_classes = 19
+     net = BiSeNet(n_classes=n_classes)
+-    net.cuda()
+-    net.load_state_dict(torch.load(cp))
++    net.to(DEV)
++    net.load_state_dict(torch.load(cp, map_location=DEV, weights_only=True))
+     net.eval()
+ 
+     to_tensor = transforms.Compose([
+@@ -68,7 +69,7 @@
+         image = img.resize((512, 512), Image.BILINEAR)
+         img = to_tensor(image)
+         img = torch.unsqueeze(img, 0)
+-        img = img.cuda()
++        img = img.to(DEV)
+         out = net(img)[0]
+         parsing = out.squeeze(0).cpu().numpy().argmax(0)
+         # print(parsing)
+
+--- a/makeup.py
++++ b/makeup.py
+@@ -9,12 +9,14 @@
+ def parse_args():
+     parse = argparse.ArgumentParser()
+     parse.add_argument('--img-path', default='imgs/116.jpg')
++    parse.add_argument('--lip-bgr', default='20,70,180')
++    parse.add_argument('--out', default='makeup_result.jpg')
+     return parse.parse_args()
+ 
+ 
+ def sharpen(img):
+     img = img * 1.0
+-    gauss_out = gaussian(img, sigma=5, multichannel=True)
++    gauss_out = gaussian(img, sigma=5, channel_axis=-1)
+ 
+     alpha = 1.5
+     img_out = (img - gauss_out) * alpha + img
+@@ -80,16 +82,15 @@
+ 
+     parts = [table['hair'], table['upper_lip'], table['lower_lip']]
+ 
+-    colors = [[230, 50, 20], [20, 70, 180], [20, 70, 180]]
++    lip = [int(v) for v in args.lip_bgr.split(',')]
++    parts = [table['upper_lip'], table['lower_lip']]  # 머리색은 바꾸지 않고 입술만
++    colors = [lip, lip]
+ 
+     for part, color in zip(parts, colors):
+         image = hair(image, parsing, part, color)
+ 
+-    cv2.imshow('image', cv2.resize(ori, (512, 512)))
+-    cv2.imshow('color', cv2.resize(image, (512, 512)))
+-
+-    cv2.waitKey(0)
+-    cv2.destroyAllWindows()
++    cv2.imwrite(args.out, np.hstack([cv2.resize(ori, (512, 512)), cv2.resize(image, (512, 512))]))
++    print('saved', args.out)
+ 
+ 
+ 
+
+$ C:\Users\aaa\anaconda3\envs\tint-papers\python.exe makeup.py --img-path imgs/116.jpg --lip-bgr 80,110,240 --out C:\Users\aaa\tint-theory-papers\_out\facemakeup\116_coral.jpg   (cwd=C:\Users\aaa\tint-theory-papers\face-makeup.PyTorch)
+
+saved C:\Users\aaa\tint-theory-papers\_out\facemakeup\116_coral.jpg
+
+$ C:\Users\aaa\anaconda3\envs\tint-papers\python.exe makeup.py --img-path imgs/116.jpg --lip-bgr 140,90,210 --out C:\Users\aaa\tint-theory-papers\_out\facemakeup\116_rose.jpg   (cwd=C:\Users\aaa\tint-theory-papers\face-makeup.PyTorch)
+
+saved C:\Users\aaa\tint-theory-papers\_out\facemakeup\116_rose.jpg
+
+$ C:\Users\aaa\anaconda3\envs\tint-papers\python.exe makeup.py --img-path imgs/116.jpg --lip-bgr 40,40,150 --out C:\Users\aaa\tint-theory-papers\_out\facemakeup\116_brick.jpg   (cwd=C:\Users\aaa\tint-theory-papers\face-makeup.PyTorch)
+
+saved C:\Users\aaa\tint-theory-papers\_out\facemakeup\116_brick.jpg
+
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\03_facemakeup_116_lips.jpg
+
+<IPython.core.display.Image object>
+[기록] face-makeup: ✅ | GPU | 34.0s | 116.jpg 입술만 3색(코랄·로즈·브릭) 변경. 원본|코랄|로즈|브릭
+
+Ending Cell 11-----------------------------------------
+
+Executing:  44%|████▍     | 11/25 [01:14<02:06,  9.06s/cell]Executing Cell 12--------------------------------------
+Ending Cell 12-----------------------------------------
+Executing Cell 13--------------------------------------
+이미 clone 됨: C:\Users\aaa\tint-theory-papers\EleGANt
+['sow_pyramid_a5_e3d2_remapped.pth']
+--- a/training/inference.py
++++ b/training/inference.py
+@@ -59,7 +59,7 @@
+         height, width = source.shape[:2]
+         small_source = cv2.resize(source, (self.img_size, self.img_size))
+         laplacian_diff = source.astype(
+-            np.float) - cv2.resize(small_source, (width, height)).astype(np.float)
++            float) - cv2.resize(small_source, (width, height)).astype(float)
+         result = (cv2.resize(result, (width, height)) +
+                   laplacian_diff).round().clip(0, 255)
+ 
+
+--- a/models/model.py
++++ b/models/model.py
+@@ -2,7 +2,10 @@
+ import torch.nn as nn
+ import torch.nn.functional as F
+ from torchvision.models import VGG as TVGG
+-from torchvision.models.vgg import load_state_dict_from_url, model_urls, cfgs
++from torchvision.models.vgg import cfgs
++from torch.hub import load_state_dict_from_url
++model_urls = {'vgg16': 'https://download.pytorch.org/models/vgg16-397923af.pth',
++              'vgg16_bn': 'https://download.pytorch.org/models/vgg16_bn-6c64b313.pth'}
+ 
+ from .modules.spectral_norm import spectral_norm as SpectralNorm
+ from .elegant import Generator
+
+--- a/training/preprocess.py
++++ b/training/preprocess.py
+@@ -164,7 +164,7 @@
+             if torch.sum(torch.abs(lms[61+i] - lms[67-i])) == 0:
+                 lms[61+i,0] -= 1;  lms[67-i,0] += 1
+ 
+-        image = image.resize((self.img_size, self.img_size), Image.ANTIALIAS)
++        image = image.resize((self.img_size, self.img_size), Image.LANCZOS)
+         return [image, mask, lms], face_on_image, crop_face
+     
+     def process(self, image: Image, mask: torch.Tensor, lms: torch.Tensor):
+
+--- a/scripts/demo.py
++++ b/scripts/demo.py
+@@ -48,7 +48,7 @@
+     parser.add_argument("--gpu", default='0', type=str, help="GPU id to use.")
+ 
+     args = parser.parse_args()
+-    args.gpu = 'cuda:' + args.gpu
++    args.gpu = ('cuda:' + args.gpu) if torch.cuda.is_available() else 'cpu'
+     args.device = torch.device(args.gpu)
+ 
+     args.save_folder = os.path.join(args.save_path, args.name)
+
+$ C:\Users\aaa\anaconda3\envs\tint-papers\python.exe scripts/demo.py   (cwd=C:\Users\aaa\tint-theory-papers\EleGANt)
+
+name             : demo
+
+save_path        : result
+
+load_path        : ckpts/sow_pyramid_a5_e3d2_remapped.pth
+
+source_dir       : assets/images/non-makeup
+
+reference_dir    : assets/images/makeup
+
+gpu              : cuda:0
+
+device           : cuda:0
+
+save_folder      : result\demo
+
+DATA:
+
+  BATCH_SIZE: 1
+
+  IMG_SIZE: 256
+
+  NUM_WORKERS: 4
+
+  PATH: ./data/MT-Dataset
+
+LOG:
+
+  SAVE_FREQ: 10
+
+  VIS_FREQ: 1
+
+LOSS:
+
+  LAMBDA_A: 10.0
+
+  LAMBDA_B: 10.0
+
+  LAMBDA_EYE: 1.5
+
+  LAMBDA_IDT: 0.5
+
+  LAMBDA_LIP: 1
+
+  LAMBDA_MAKEUP: 100
+
+  LAMBDA_MAKEUP_EYE: 150.0
+
+  LAMBDA_MAKEUP_LIP: 100
+
+  LAMBDA_MAKEUP_SKIN: 10.0
+
+  LAMBDA_REC: 10
+
+  LAMBDA_SKIN: 0.1
+
+  LAMBDA_VGG: 0.005
+
+MODEL:
+
+  DOUBLE_E: False
+
+  D_CONV_DIM: 64
+
+  D_REPEAT_NUM: 3
+
+  D_TYPE: SN
+
+  G_CONV_DIM: 64
+
+  MERGE_MODE: conv
+
+  NUM_HEAD: 1
+
+  NUM_LAYER_D: 2
+
+  NUM_LAYER_E: 3
+
+  USE_FF: False
+
+  WINDOW_SIZE: 16
+
+PGT:
+
+  ANNEALING: True
+
+  EYE_ALPHA: 0.8
+
+  EYE_ALPHA_MILESTONES: (0, 12, 24, 50)
+
+  EYE_ALPHA_VALUES: (0.6, 0.8, 0.6, 0.4)
+
+  EYE_MARGIN: 12
+
+  LIP_ALPHA: 0.1
+
+  LIP_ALPHA_MILESTONES: (0, 12, 24, 50)
+
+  LIP_ALPHA_VALUES: (0.05, 0.2, 0.1, 0.0)
+
+  LIP_MARGIN: 4
+
+  SKIN_ALPHA: 0.3
+
+  SKIN_ALPHA_MILESTONES: (0, 12, 24, 50)
+
+  SKIN_ALPHA_VALUES: (0.2, 0.4, 0.3, 0.2)
+
+POSTPROCESS:
+
+  WILL_DENOISE: False
+
+PREPROCESS:
+
+  DOWN_RATIO: 0.23529411764705885
+
+  EYEBROW_CLASS: [2, 3]
+
+  EYE_CLASS: [4, 5]
+
+  FACE_CLASS: [1, 6]
+
+  LANDMARK_POINTS: 68
+
+  LIP_CLASS: [7, 9]
+
+  UP_RATIO: 0.7058823529411765
+
+  WIDTH_RATIO: 0.23529411764705885
+
+TRAINING:
+
+  BETA1: 0.5
+
+  BETA2: 0.999
+
+  DOUBLE_D: False
+
+  D_LR: 0.0002
+
+  G_LR: 0.0002
+
+  LR_DECAY_FACTOR: 0.05
+
+  NUM_EPOCHS: 50
+
+C:\Users\aaa\tint-theory-papers\EleGANt\.\training\solver.py:22: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+
+  self.G.load_state_dict(torch.load(inference, map_location=args.device))
+
+C:\Users\aaa\tint-theory-papers\EleGANt\.\faceutils\mask\main.py:22: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+
+  net.load_state_dict(torch.load(save_pth, map_location=device))
+
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\04_elegant_result_0.jpg
+
+<IPython.core.display.Image object>
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\04_elegant_result_1.jpg
+
+<IPython.core.display.Image object>
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\04_elegant_result_2.jpg
+
+<IPython.core.display.Image object>
+[기록] EleGANt: ✅ | GPU | 16.9s | assets source×reference 3쌍 (원본|참조|결과)
+
+Ending Cell 13-----------------------------------------
+
+Executing:  52%|█████▏    | 13/25 [01:31<01:46,  8.90s/cell]Executing Cell 14--------------------------------------
+Ending Cell 14-----------------------------------------
+Executing Cell 15--------------------------------------
+이미 clone 됨: C:\Users\aaa\tint-theory-papers\CPM
+
+이미 있음: C:\Users\aaa\tint-theory-papers\weights\cpm\color.pth (37.0 MB)
+이미 있음: C:\Users\aaa\tint-theory-papers\weights\cpm\pattern.pth (130.4 MB)
+이미 있음: C:\Users\aaa\tint-theory-papers\weights\cpm\256_256_resfcn256_weight.data-00000-of-00001 (160.3 MB)
+--- a/utils/predictor.py
++++ b/utils/predictor.py
+@@ -1,7 +1,18 @@
+ import numpy as np
+-import tensorflow as tf
+-import tensorflow.contrib.layers as tcl
+-from tensorflow.contrib.framework import arg_scope
++import tensorflow.compat.v1 as tf
++tf.disable_v2_behavior()
++# TF 2.15 는 batch_norm 을 'tf_keras.legacy_tf_layers' 에서 찾지만 tf-keras 2.15 는 'tf_keras.src.legacy_tf_layers' 에 둔다 → 별칭 등록
++import importlib, sys
++try:
++    importlib.import_module('tf_keras.legacy_tf_layers.normalization')
++except ImportError:
++    try:
++        import tf_keras.src.legacy_tf_layers as _ltl, tf_keras.src.legacy_tf_layers.normalization as _ltn
++        sys.modules['tf_keras.legacy_tf_layers'] = _ltl; sys.modules['tf_keras.legacy_tf_layers.normalization'] = _ltn
++    except ImportError:
++        pass
++import tf_slim as tcl
++from tf_slim import arg_scope
+ 
+ 
+ tf.logging.set_verbosity(tf.logging.ERROR)
+@@ -29,8 +40,8 @@
+                 normalizer_fn=None,
+                 scope="shortcut",
+             )
+-        x = tcl.conv2d(x, num_outputs / 2, kernel_size=1, stride=1, padding="SAME")
+-        x = tcl.conv2d(x, num_outputs / 2, kernel_size=kernel_size, stride=stride, padding="SAME")
++        x = tcl.conv2d(x, num_outputs // 2, kernel_size=1, stride=1, padding="SAME")
++        x = tcl.conv2d(x, num_outputs // 2, kernel_size=kernel_size, stride=stride, padding="SAME")
+         x = tcl.conv2d(
+             x,
+             num_outputs,
+
+--- a/makeup.py
++++ b/makeup.py
+@@ -1,6 +1,6 @@
+ import cv2
+ import numpy as np
+-import tensorflow as tf
++import tensorflow.compat.v1 as tf
+ import torch
+ import utils.net as net
+ from blend_modes import darken_only, hard_light, normal
+@@ -11,21 +11,23 @@
+ from utils.render import prepare_tri_weights, render_by_tri, render_texture
+ from utils.utils import de_norm, to_tensor, to_var
+ 
++DEV = 'cuda' if torch.cuda.is_available() else 'cpu'
++
+ 
+ class Makeup:
+     def __init__(self, args):
+         # if args.pattern:
+         self.pattern = Segmentor(args)
+         self.pattern.test_model(args.checkpoint_pattern)
+-        self.color = net.Generator_branch(64, 6).cuda()
+-        self.color.load_state_dict(torch.load(args.checkpoint_color))
++        self.color = net.Generator_branch(64, 6).to(DEV)
++        self.color.load_state_dict(torch.load(args.checkpoint_color, map_location=DEV))
+         self.color.eval()
+         if args.prn:
+             self.prn = PRN(is_dlib=True)
+ 
+     def get_mask(self, img):
+         x_tensor = to_tensor(img / 255)
+-        x_tensor = torch.from_numpy(x_tensor).unsqueeze(0).cuda()
++        x_tensor = torch.from_numpy(x_tensor).unsqueeze(0).to(DEV)
+         pr_mask = self.pattern.model.predict(x_tensor)
+         pr_mask = pr_mask[0, 0, :, :].detach().cpu().numpy()
+         return pr_mask
+@@ -42,8 +44,8 @@
+         img_B = transform(Image.fromarray(img_B))
+         img_A = img_A[None, :, :, :]
+         img_B = img_B[None, :, :, :]
+-        real_org = to_var(img_A).cuda()
+-        real_ref = to_var(img_B).cuda()
++        real_org = to_var(img_A).to(DEV)
++        real_ref = to_var(img_B).to(DEV)
+ 
+         # Get makeup result
+         fake_A, fake_B = self.color(real_org, real_ref)
+
+--- a/utils/models.py
++++ b/utils/models.py
+@@ -7,7 +7,7 @@
+         # create segmentation model with pretrained encoder
+         self.model = smp.Unet(
+             encoder_name="resnet50",
+-            encoder_weights="imagenet",
++            encoder_weights=None,
+             classes=1,
+             activation="sigmoid",
+         )
+@@ -43,10 +43,10 @@
+ 
+     def test_model(self, path):
+         self.test_model = smp.utils.train.ValidEpoch(
+-            torch.load(path),
++            torch.load(path, map_location=self.device, weights_only=False),
+             loss=self.loss,
+             metrics=self.metrics,
+             device=self.device,
+             verbose=True,
+         )
+-        self.model = torch.load(path)
++        self.model = torch.load(path, map_location=self.device, weights_only=False)
+
+--- a/utils/utils.py
++++ b/utils/utils.py
+@@ -1,4 +1,7 @@
+-import albumentations as albu
++try:
++    import albumentations as albu  # 학습용 증강(추론에는 사용 안 함)
++except ImportError:
++    albu = None
+ import matplotlib.pyplot as plt
+ import numpy as np
+ import torch
+
+$ C:\Users\aaa\anaconda3\envs\tint-papers\python.exe main.py --style ./imgs/style-1.png --input ./imgs/non-makeup.png --device cuda --savedir C:\Users\aaa\tint-theory-papers\_out\cpm\color --color_only   (cwd=C:\Users\aaa\tint-theory-papers\CPM)
+
+WARNING:tensorflow:From C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\keras\src\losses.py:2976: The name tf.losses.sparse_softmax_cross_entropy is deprecated. Please use tf.compat.v1.losses.sparse_softmax_cross_entropy instead.
+
+
+
+WARNING:tensorflow:From C:\Users\aaa\tint-theory-papers\CPM\utils\predictor.py:3: The name tf.disable_v2_behavior is deprecated. Please use tf.compat.v1.disable_v2_behavior instead.
+
+
+
+WARNING:tensorflow:From C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\tensorflow\python\compat\v2_compat.py:108: disable_resource_variables (from tensorflow.python.ops.variable_scope) is deprecated and will be removed in a future version.
+
+Instructions for updating:
+
+non-resource variables are not supported in the long term
+
+WARNING:tensorflow:From C:\Users\aaa\tint-theory-papers\CPM\utils\predictor.py:18: The name tf.logging.set_verbosity is deprecated. Please use tf.compat.v1.logging.set_verbosity instead.
+
+
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'segmentation_models_pytorch.unet.model.Unet' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'segmentation_models_pytorch.encoders.resnet.ResNetEncoder' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.conv.Conv2d' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.batchnorm.BatchNorm2d' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.activation.ReLU' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.pooling.MaxPool2d' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.container.Sequential' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torchvision.models.resnet.Bottleneck' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.pooling.AdaptiveAvgPool2d' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.linear.Identity' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.container.ModuleList' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'segmentation_models_pytorch.base.modules.Conv2dReLU' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'segmentation_models_pytorch.base.modules.Activation' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.activation.Sigmoid' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\tint-theory-papers\CPM\makeup.py:23: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+
+  self.color.load_state_dict(torch.load(args.checkpoint_color, map_location=DEV))
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\tensorflow\python\keras\engine\base_layer_v1.py:1697: UserWarning: `layer.apply` is deprecated and will be removed in a future version. Please use `layer.__call__` method instead.
+
+  warnings.warn('`layer.apply` is deprecated and '
+
+           ⊱ ──────ஓ๑♡๑ஓ ────── ⊰
+
+🎵 hhey, arguments are here if you need to check 🎵
+
+checkpoint_pattern:      ./checkpoints/pattern.pth
+
+checkpoint_color:        ./checkpoints/color.pth
+
+         device:                           cuda
+
+            prn:                           True
+
+     color_only:                           True
+
+   pattern_only:                          False
+
+          input:          ./imgs/non-makeup.png
+
+          style:             ./imgs/style-1.png
+
+          alpha:                            0.5
+
+        savedir: C:\Users\aaa\tint-theory-papers\_out\cpm\color
+
+
+
+Completed 👍 Please check result in: C:\Users\aaa\tint-theory-papers\_out\cpm\color\result.png
+
+$ C:\Users\aaa\anaconda3\envs\tint-papers\python.exe main.py --style ./imgs/style-1.png --input ./imgs/non-makeup.png --device cuda --savedir C:\Users\aaa\tint-theory-papers\_out\cpm\color_pattern   (cwd=C:\Users\aaa\tint-theory-papers\CPM)
+
+WARNING:tensorflow:From C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\keras\src\losses.py:2976: The name tf.losses.sparse_softmax_cross_entropy is deprecated. Please use tf.compat.v1.losses.sparse_softmax_cross_entropy instead.
+
+
+
+WARNING:tensorflow:From C:\Users\aaa\tint-theory-papers\CPM\utils\predictor.py:3: The name tf.disable_v2_behavior is deprecated. Please use tf.compat.v1.disable_v2_behavior instead.
+
+
+
+WARNING:tensorflow:From C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\tensorflow\python\compat\v2_compat.py:108: disable_resource_variables (from tensorflow.python.ops.variable_scope) is deprecated and will be removed in a future version.
+
+Instructions for updating:
+
+non-resource variables are not supported in the long term
+
+WARNING:tensorflow:From C:\Users\aaa\tint-theory-papers\CPM\utils\predictor.py:18: The name tf.logging.set_verbosity is deprecated. Please use tf.compat.v1.logging.set_verbosity instead.
+
+
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'segmentation_models_pytorch.unet.model.Unet' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'segmentation_models_pytorch.encoders.resnet.ResNetEncoder' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.conv.Conv2d' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.batchnorm.BatchNorm2d' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.activation.ReLU' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.pooling.MaxPool2d' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.container.Sequential' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torchvision.models.resnet.Bottleneck' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.pooling.AdaptiveAvgPool2d' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.linear.Identity' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.container.ModuleList' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'segmentation_models_pytorch.base.modules.Conv2dReLU' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'segmentation_models_pytorch.base.modules.Activation' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torch\serialization.py:1469: SourceChangeWarning: source code of class 'torch.nn.modules.activation.Sigmoid' has changed. you can retrieve the original source code by accessing the object's source attribute or set `torch.nn.Module.dump_patches = True` and use the patch tool to revert the changes.
+
+  warnings.warn(msg, SourceChangeWarning)
+
+C:\Users\aaa\tint-theory-papers\CPM\makeup.py:23: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+
+  self.color.load_state_dict(torch.load(args.checkpoint_color, map_location=DEV))
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\tensorflow\python\keras\engine\base_layer_v1.py:1697: UserWarning: `layer.apply` is deprecated and will be removed in a future version. Please use `layer.__call__` method instead.
+
+  warnings.warn('`layer.apply` is deprecated and '
+
+           ⊱ ──────ஓ๑♡๑ஓ ────── ⊰
+
+🎵 hhey, arguments are here if you need to check 🎵
+
+checkpoint_pattern:      ./checkpoints/pattern.pth
+
+checkpoint_color:        ./checkpoints/color.pth
+
+         device:                           cuda
+
+            prn:                           True
+
+     color_only:                          False
+
+   pattern_only:                          False
+
+          input:          ./imgs/non-makeup.png
+
+          style:             ./imgs/style-1.png
+
+          alpha:                            0.5
+
+        savedir: C:\Users\aaa\tint-theory-papers\_out\cpm\color_pattern
+
+
+
+Completed 👍 Please check result in: C:\Users\aaa\tint-theory-papers\_out\cpm\color_pattern\result.png
+
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\05_cpm_color.jpg
+
+<IPython.core.display.Image object>
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\05_cpm_color_pattern.jpg
+
+<IPython.core.display.Image object>
+[기록] CPM: ✅ | GPU(torch)+CPU(TF PRNet) | 190.0s | style-1 → non-makeup, 색만 / 색+패턴 (참조|입력|결과). tf.compat.v1+tf_slim, smp 0.1.3
+
+Ending Cell 15-----------------------------------------
+
+Executing:  60%|██████    | 15/25 [04:42<06:07, 36.72s/cell]Executing Cell 16--------------------------------------
+Ending Cell 16-----------------------------------------
+
+Executing:  64%|██████▍   | 16/25 [04:42<04:28, 29.87s/cell]Executing Cell 17--------------------------------------
+이미 clone 됨: C:\Users\aaa\tint-theory-papers\SpMT
+가중치: latest_net_G.pth 1335.5 MB → which_epoch = latest
+--- a/demo.py
++++ b/demo.py
+@@ -39,14 +39,14 @@
+ for i in range(opt.demo_nums):
+     print(i,'/',opt.demo_nums,' demo')
+     input_data = []
+-    input_data.append(dataloader.next())
++    input_data.append(next(dataloader))
+     if opt.demo_mode == 'partial':
+-        input_data.append(dataloader.next())
+-        input_data.append(dataloader.next())
++        input_data.append(next(dataloader))
++        input_data.append(next(dataloader))
+     elif opt.demo_mode == 'multiple_refs':
+-        input_data.append(dataloader.next())
+-        input_data.append(dataloader.next())
+-        input_data.append(dataloader.next())
++        input_data.append(next(dataloader))
++        input_data.append(next(dataloader))
++        input_data.append(next(dataloader))
+     elif opt.demo_mode not in ['normal', 'removal', 'interpolate']:
+         print('|demo_mode| is invalid!')
+         break
+
+--- a/util/util.py
++++ b/util/util.py
+@@ -237,7 +237,7 @@
+     save_filename = '%s_net_%s.pth' % (epoch, label) 
+     save_dir = os.path.join(opt.checkpoints_dir, opt.name)
+     save_path = os.path.join(save_dir, save_filename)
+-    weights = torch.load(save_path)
++    weights = torch.load(save_path, map_location='cuda' if (len(opt.gpu_ids) and torch.cuda.is_available()) else 'cpu')
+     net.load_state_dict(weights)
+     return net
+ 
+
+--- a/demo_general.py
++++ b/demo_general.py
+@@ -37,7 +37,7 @@
+ 
+ n_classes = 19
+ parsing_net = BiSeNet(n_classes=n_classes)
+-parsing_net.load_state_dict(torch.load('./models/networks/face_parsing/79999_iter.pth'))
++parsing_net.load_state_dict(torch.load('./models/networks/face_parsing/79999_iter.pth', map_location='cpu'))
+ parsing_net.eval()
+ for param in parsing_net.parameters():
+     param.requires_grad = False
+@@ -49,7 +49,7 @@
+ makeup_names = [name.strip() for name in open(os.path.join(opt.dataroot,'makeup_test.txt'), "rt").readlines()]
+ non_makeup_names=[name.strip() for name in open(os.path.join(opt.dataroot,'non-makeup_test.txt'), "rt").readlines()]
+ 
+-for i in range(opt.demo_nums):
++for i in range(min(opt.demo_nums, len(makeup_names), len(non_makeup_names))):
+     print(i,'/',opt.demo_nums,' demo')
+     makeup_name=makeup_names[i] 
+     non_makeup_name=non_makeup_names[i]
+
+$ C:\Users\aaa\anaconda3\envs\tint-papers\python.exe demo.py --demo_mode normal --demo_nums 4 --serial_batches --gpu_ids 0 --which_epoch latest --result_dir C:\Users\aaa\tint-theory-papers\_out\spmt_normal   (cwd=C:\Users\aaa\tint-theory-papers\SpMT)
+
+C:\Users\aaa\tint-theory-papers\SpMT\util\util.py:240: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+
+  weights = torch.load(save_path, map_location='cuda' if (len(opt.gpu_ids) and torch.cuda.is_available()) else 'cpu')
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torchvision\models\_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+
+  warnings.warn(
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torchvision\models\_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=VGG19_Weights.IMAGENET1K_V1`. You can also use `weights=VGG19_Weights.DEFAULT` to get the most up-to-date weights.
+
+  warnings.warn(msg)
+
+C:\Users\aaa\tint-theory-papers\SpMT\data\mt_dataset.py:19: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+
+  img = torch.ByteTensor(torch.ByteStorage.from_buffer(pic.tobytes()))
+
+----------------- Options ---------------
+
+                batchSize: 1                             
+
+                beyond_mt: False                         
+
+      cache_filelist_read: False                         
+
+     cache_filelist_write: False                         
+
+          checkpoints_dir: ./checkpoints                 
+
+                crop_size: 256                           
+
+                 dataroot: MT-Dataset/images             
+
+             dataset_mode: mt                            
+
+                demo_mode: normal                        
+
+                demo_nums: 4                             	[default: 30]
+
+                   dirmap: MT-Dataset/parsing            
+
+          display_winsize: 512                           
+
+                  gpu_ids: 0                             
+
+                   height: 256                           
+
+                init_type: default                       
+
+            init_variance: 0.02                          
+
+                 input_nc: 3                             
+
+                  isTrain: False                         	[default: None]
+
+       load_from_opt_file: False                         
+
+                load_size: 512                           
+
+         max_dataset_size: 9223372036854775807           
+
+                    model: pix2pix                       
+
+         multiscale_level: 4                             
+
+                 nThreads: 0                             
+
+                      n_c: 15                            
+
+              n_componets: 3                             
+
+                     name: makeup_transfer               
+
+                     netC: semantic                      
+
+                     netG: spade                         
+
+                      ngf: 64                            
+
+                  no_mask: False                         
+
+                 no_multi: False                         
+
+                  no_soft: False                         
+
+                   norm_D: spectralinstance              
+
+                   norm_G: spectralinstance              
+
+              output_name: None                          
+
+                output_nc: 3                             
+
+                    phase: test                          
+
+               result_dir: C:\Users\aaa\tint-theory-papers\_out\spmt_normal	[default: ./examples/result/]
+
+              semantic_nc: 512                           
+
+           serial_batches: True                          	[default: False]
+
+              which_epoch: latest                        
+
+                    width: 256                           
+
+----------------- End -------------------
+
+Network [SPADEGenerator] was created. Total number of parameters: 333.7 million. To see the architecture, do print(network).
+
+dataset [MTDataset] of size 4 was created
+
+0 / 4  demo
+
+2.8419578075408936
+
+result saved into files starting with C:\Users\aaa\tint-theory-papers\_out\spmt_normal/0_demo.jpg
+
+
+
+1 / 4  demo
+
+1.456514596939087
+
+result saved into files starting with C:\Users\aaa\tint-theory-papers\_out\spmt_normal/1_demo.jpg
+
+
+
+2 / 4  demo
+
+2.19681715965271
+
+result saved into files starting with C:\Users\aaa\tint-theory-papers\_out\spmt_normal/2_demo.jpg
+
+
+
+3 / 4  demo
+
+1.8918068408966064
+
+result saved into files starting with C:\Users\aaa\tint-theory-papers\_out\spmt_normal/3_demo.jpg
+
+
+
+normal 모드 결과 4장 중 서로 다른 쌍 3개 저장
+$ C:\Users\aaa\anaconda3\envs\tint-papers\python.exe demo_general.py --beyond_mt --demo_nums 4 --dataroot MT-Dataset --gpu_ids 0 --which_epoch latest --result_dir C:\Users\aaa\tint-theory-papers\_out\spmt_general   (cwd=C:\Users\aaa\tint-theory-papers\SpMT)
+
+C:\Users\aaa\tint-theory-papers\SpMT\util\util.py:240: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+
+  weights = torch.load(save_path, map_location='cuda' if (len(opt.gpu_ids) and torch.cuda.is_available()) else 'cpu')
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torchvision\models\_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+
+  warnings.warn(
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\torchvision\models\_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=VGG19_Weights.IMAGENET1K_V1`. You can also use `weights=VGG19_Weights.DEFAULT` to get the most up-to-date weights.
+
+  warnings.warn(msg)
+
+C:\Users\aaa\tint-theory-papers\SpMT\demo_general.py:40: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+
+  parsing_net.load_state_dict(torch.load('./models/networks/face_parsing/79999_iter.pth', map_location='cpu'))
+
+----------------- Options ---------------
+
+                batchSize: 1                             
+
+                beyond_mt: True                          	[default: False]
+
+      cache_filelist_read: False                         
+
+     cache_filelist_write: False                         
+
+          checkpoints_dir: ./checkpoints                 
+
+                crop_size: 256                           
+
+                 dataroot: MT-Dataset                    	[default: MT-Dataset/images]
+
+             dataset_mode: mt                            
+
+                demo_mode: normal                        
+
+                demo_nums: 4                             	[default: 30]
+
+                   dirmap: MT-Dataset/parsing            
+
+          display_winsize: 512                           
+
+                  gpu_ids: 0                             
+
+                   height: 256                           
+
+                init_type: default                       
+
+            init_variance: 0.02                          
+
+                 input_nc: 3                             
+
+                  isTrain: False                         	[default: None]
+
+       load_from_opt_file: False                         
+
+                load_size: 512                           
+
+         max_dataset_size: 9223372036854775807           
+
+                    model: pix2pix                       
+
+         multiscale_level: 4                             
+
+                 nThreads: 0                             
+
+                      n_c: 15                            
+
+              n_componets: 3                             
+
+                     name: makeup_transfer               
+
+                     netC: semantic                      
+
+                     netG: spade                         
+
+                      ngf: 64                            
+
+                  no_mask: False                         
+
+                 no_multi: False                         
+
+                  no_soft: False                         
+
+                   norm_D: spectralinstance              
+
+                   norm_G: spectralinstance              
+
+              output_name: None                          
+
+                output_nc: 3                             
+
+                    phase: test                          
+
+               result_dir: C:\Users\aaa\tint-theory-papers\_out\spmt_general	[default: ./examples/result/]
+
+              semantic_nc: 512                           
+
+           serial_batches: False                         
+
+              which_epoch: latest                        
+
+                    width: 256                           
+
+----------------- End -------------------
+
+Network [SPADEGenerator] was created. Total number of parameters: 333.7 million. To see the architecture, do print(network).
+
+0 / 4  demo
+
+(256, 256)
+
+torch.Size([1, 3, 256, 256]) torch.Size([1, 3, 256, 256])
+
+torch.Size([1, 19, 256, 256]) torch.Size([1, 19, 256, 256])
+
+2.9447312355041504
+
+result saved into files starting with C:\Users\aaa\tint-theory-papers\_out\spmt_general/xfsy_0405_vFG817
+
+
+
+1 / 4  demo
+
+(256, 256)
+
+torch.Size([1, 3, 256, 256]) torch.Size([1, 3, 256, 256])
+
+torch.Size([1, 19, 256, 256]) torch.Size([1, 19, 256, 256])
+
+1.1686980724334717
+
+result saved into files starting with C:\Users\aaa\tint-theory-papers\_out\spmt_general/xfsy_0405_vFG813
+
+
+
+2 / 4  demo
+
+(256, 256)
+
+torch.Size([1, 3, 256, 256]) torch.Size([1, 3, 256, 256])
+
+torch.Size([1, 19, 256, 256]) torch.Size([1, 19, 256, 256])
+
+1.266782283782959
+
+result saved into files starting with C:\Users\aaa\tint-theory-papers\_out\spmt_general/xfsy_0405_9557ea1d9ea9baa1674a83023e6cd6b1
+
+
+
+3 / 4  demo
+
+(256, 256)
+
+torch.Size([1, 3, 256, 256]) torch.Size([1, 3, 256, 256])
+
+torch.Size([1, 19, 256, 256]) torch.Size([1, 19, 256, 256])
+
+1.0977933406829834
+
+result saved into files starting with C:\Users\aaa\tint-theory-papers\_out\spmt_general/xfsy_0405_b94fc31829bd11fcbf935d285b93dba3
+
+
+
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\06_spmt_normal_0_demo.jpg
+
+<IPython.core.display.Image object>
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\06_spmt_normal_2_demo.jpg
+
+<IPython.core.display.Image object>
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\06_spmt_normal_3_demo.jpg
+
+<IPython.core.display.Image object>
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\06_spmt_general_strip.jpg
+
+<IPython.core.display.Image object>
+[기록] SpMT: ✅ | GPU | 65.4s | MT-Dataset 예시 normal 모드 4회(참조 무작위, 서로 다른 쌍 3개 저장: 원본|참조|결과) + 임의 이미지(beyond_mt) 모드 4장(윗줄 원본·참조, 아랫줄 결과)
+
+Ending Cell 17-----------------------------------------
+
+Executing:  68%|██████▊   | 17/25 [05:48<04:59, 37.46s/cell]Executing Cell 18--------------------------------------
+Ending Cell 18-----------------------------------------
+
+Executing:  72%|███████▏  | 18/25 [05:48<03:21, 28.82s/cell]Executing Cell 19--------------------------------------
+이미 clone 됨: C:\Users\aaa\tint-theory-papers\beautygan
+모델 파일: ['checkpoint', 'model.data-00000-of-00001', 'model.index', 'model.meta']
+--- a/main.py
++++ b/main.py
+@@ -1,6 +1,7 @@
+ # -*- coding: utf-8 -*-
+ 
+-import tensorflow as tf
++import tensorflow.compat.v1 as tf
++tf.disable_v2_behavior()
+ import numpy as np
+ import os
+ import glob
+@@ -10,6 +11,7 @@
+ 
+ parser = argparse.ArgumentParser()
+ parser.add_argument('--no_makeup', type=str, default=os.path.join('imgs', 'no_makeup', 'xfsy_0068.png'), help='path to the no_makeup image')
++parser.add_argument('--out', type=str, default='result.jpg')
+ args = parser.parse_args()
+ 
+ def preprocess(img):
+@@ -20,7 +22,7 @@
+ 
+ batch_size = 1
+ img_size = 256
+-no_makeup = cv2.resize(imread(args.no_makeup), (img_size, img_size))
++no_makeup = cv2.resize(imread(args.no_makeup)[:, :, :3], (img_size, img_size))
+ X_img = np.expand_dims(preprocess(no_makeup), 0)
+ makeups = glob.glob(os.path.join('imgs', 'makeup', '*.*'))
+ result = np.ones((2 * img_size, (len(makeups) + 1) * img_size, 3))
+@@ -39,11 +41,11 @@
+ Xs = graph.get_tensor_by_name('generator/xs:0')
+ 
+ for i in range(len(makeups)):
+-    makeup = cv2.resize(imread(makeups[i]), (img_size, img_size))
++    makeup = cv2.resize(imread(makeups[i])[:, :, :3], (img_size, img_size))
+     Y_img = np.expand_dims(preprocess(makeup), 0)
+     Xs_ = sess.run(Xs, feed_dict={X: X_img, Y: Y_img})
+     Xs_ = deprocess(Xs_)
+     result[:img_size, (i + 1) * img_size: (i + 2) * img_size] = makeup / 255.
+     result[img_size: 2 * img_size, (i + 1) * img_size: (i + 2) * img_size] = Xs_[0]
+     
+-imsave('result.jpg', result)+imsave(args.out, (np.clip(result, 0, 1) * 255).astype(np.uint8))
+$ C:\Users\aaa\anaconda3\envs\tint-papers\python.exe main.py --out C:\Users\aaa\tint-theory-papers\_out\beautygan\result.jpg   (cwd=C:\Users\aaa\tint-theory-papers\beautygan)
+
+WARNING:tensorflow:From C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\keras\src\losses.py:2976: The name tf.losses.sparse_softmax_cross_entropy is deprecated. Please use tf.compat.v1.losses.sparse_softmax_cross_entropy instead.
+
+
+
+WARNING:tensorflow:From C:\Users\aaa\tint-theory-papers\beautygan\main.py:4: The name tf.disable_v2_behavior is deprecated. Please use tf.compat.v1.disable_v2_behavior instead.
+
+
+
+WARNING:tensorflow:From C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\tensorflow\python\compat\v2_compat.py:108: disable_resource_variables (from tensorflow.python.ops.variable_scope) is deprecated and will be removed in a future version.
+
+Instructions for updating:
+
+non-resource variables are not supported in the long term
+
+C:\Users\aaa\tint-theory-papers\beautygan\main.py:25: DeprecationWarning: Starting with ImageIO v3 the behavior of this function will switch to that of iio.v3.imread. To keep the current behavior (and make this warning disappear) use `import imageio.v2 as imageio` or call `imageio.v2.imread` directly.
+
+  no_makeup = cv2.resize(imread(args.no_makeup)[:, :, :3], (img_size, img_size))
+
+WARNING:tensorflow:From C:\Users\aaa\tint-theory-papers\beautygan\main.py:35: The name tf.train.import_meta_graph is deprecated. Please use tf.compat.v1.train.import_meta_graph instead.
+
+
+
+C:\Users\aaa\tint-theory-papers\beautygan\main.py:44: DeprecationWarning: Starting with ImageIO v3 the behavior of this function will switch to that of iio.v3.imread. To keep the current behavior (and make this warning disappear) use `import imageio.v2 as imageio` or call `imageio.v2.imread` directly.
+
+  makeup = cv2.resize(imread(makeups[i])[:, :, :3], (img_size, img_size))
+
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\07_beautygan_result.jpg
+
+<IPython.core.display.Image object>
+[기록] BeautyGAN (honlan): ✅ | CPU | 22.2s | xfsy_0068 에 makeup 9장 각각 적용(윗줄 참조, 아랫줄 결과). tf.compat.v1 패치
+
+Ending Cell 19-----------------------------------------
+
+Executing:  76%|███████▌  | 19/25 [06:10<02:43, 27.24s/cell]Executing Cell 20--------------------------------------
+Ending Cell 20-----------------------------------------
+
+Executing:  80%|████████  | 20/25 [06:10<01:40, 20.15s/cell]Executing Cell 21--------------------------------------
+이미 clone 됨: C:\Users\aaa\tint-theory-papers\MAVE
+['mave_negatives_labels.jsonl', 'mave_negatives_labels_counts', 'mave_negatives_labels_sample.jsonl', 'mave_positives_labels.jsonl', 'mave_positives_labels_counts', 'mave_positives_labels_sample.jsonl']
+mave_positives_labels_counts = 2226509
+mave_negatives_labels_counts = 1248009
+
+샘플 상품 수: 20  (키: ['id', 'category', 'attributes'])
+
+■ B0052LYUH6  [Curtains & Drapes]
+   - Attachment Method: 'Rod Pocket'(p1:98-108), 'rod pocket'(p5:7-17)
+   - Style: 'Panel'(p0:71-76), 'Panel'(p1:116-121), 'panels'(p3:15-21)
+
+■ B017T3038E  [Notebooks & Notepads]
+   - Type: 'Notebook'(p0:10-18), 'Journal'(p0:69-76), 'Notebook'(p1:10-18), 'notebook'(p2:403-411), 'notebook'(p4:12-20), 'notebook'(p8:108-116)
+
+■ B00XECGDY8  [Shoes]
+   - Type: 'Shoe'(p0:55-59), 'shoes'(p1:61-66), 'shoe'(p1:150-154), 'shoes'(p1:278-283)
+   - Style: 'Vans'(p0:0-4), 'casual'(p1:242-248), 'Vans'(p11:0-4)
+   - Athletic Shoe Style: 'Skateboarding Shoe'(p0:41-59), 'skateboarding shoe'(p1:136-154)
+
+■ B01EUR06XY  [Baking Mats & Liners]
+   - Type: 'oven'(p1:441-445), 'Ovens'(p1:1378-1383), 'BAKING MAT'(p1:1501-1511), 'baking mats'(p4:107-118), 'oven'(p5:115-119)
+
+■ B00XJ0PCOC  [Swimwear]
+   - Type: 'One Piece'(p0:78-87), 'swimsuit'(p11:52-60), 'swimsuit'(p11:252-260), 'swimsuit'(p11:367-375), 'one piece'(p20:115-124), 'one piece'(p21:34-43), 'swimsuit'(p22:28-36), 'swimsuit'(p22:150-158)
+
+■ B00SQ60G2C  [Baby One-Pieces]
+   - Style: 'Bodysuit'(p0:56-64)
+
+■ B01GSYB032  [Stuffed Animals]
+   - Form: 'Curious George'(p0:5-19), 'monkey'(p1:45-51), 'Curious George'(p1:52-66), 'Curious George'(p2:0-14), 'Curious George'(p4:42-56), 'Curious George'(p7:0-14), 'Curious George'(p9:42-56)
+
+■ B007IXZ6Z6  [Locks & Keys]
+   - Lock Use: 'Luggage'(p0:26-33), 'luggage'(p1:115-122), 'luggage'(p1:200-207), 'luggage'(p1:376-383), 'luggage'(p4:56-63), 'luggage'(p6:21-28)
+
+■ B001R6FZLU  [Numeric Keypads]
+   - Number of Keys: '19 Keys'(p0:114-121), '19 Keys'(p2:0-7)
+
+■ B00A3YKK4E  [Craft & Office Scissors]
+   - Type: 'Office'(p0:48-54)
+
+■ B000BQXBLS  [Entertainment Centers & TV Stands]
+   - Type: 'Stand'(p0:20-25), 'Stand'(p1:42-47)
+
+■ B00HG0WBWC  [Wallets & Money Clips]
+   - Type: 'Wallet'(p0:43-49), 'Wallet'(p1:57-63), 'Wallets'(p1:95-102)
+
+■ B01C79RUBI  [Watches]
+   - Display: 'Analog'(p0:50-56)
+   - Watch Movement: 'Quartz'(p0:43-49), 'Movement: Quartz'(p7:0-16), 'Quartz'(p7:10-16)
+
+■ B016WDINLG  [Cabinet Knobs & Handles]
+   - Material: 'Ceramic'(p0:28-35), 'ceramic'(p1:23-30)
+   - Type: 'Knobs'(p0:66-71), 'knobs'(p1:31-36), 'knobs'(p1:107-112), 'knobs'(p1:456-461), 'knob'(p1:493-497), 'knob'(p1:549-553), 'knobs'(p1:576-581), 'knobs'(p4:18-23), 'knobs'(p5:25-30), 'knobs'(p5:110-115)
+
+■ B0195RVI9U  [Wallets & Money Clips]
+   - Type: 'Wallet'(p0:100-106), 'wallet'(p1:958-964), 'Wallet'(p1:1424-1430), 'wallet'(p5:125-131), 'wallet'(p5:413-419), 'Wallet'(p6:53-59), 'wallet'(p6:220-226)
+
+■ B00EXQ45VC  [Pet Supplies]
+   - Type: 'Jacket'(p0:15-21), 'Jackets'(p1:61-68), 'jacket'(p1:141-147)
+
+■ B00F50UEBA  [Earrings]
+   - Silhouette: 'hoop'(p0:23-27), 'hoop'(p1:23-27), 'hoop'(p5:26-30)
+
+■ B00XPVGE9M  [Charms & Pendants]
+   - Type: 'Pendant'(p0:35-42), 'Pendant'(p3:8-15)
+
+■ 1500736376  [Books]
+   - Fiction Form: 'Novel'(p0:36-41), 'Novel'(p0:67-72), 'novel'(p1:290-295), 'novel'(p1:1768-1773), 'novel'(p2:236-241), 'novels'(p2:290-296)
+
+■ B003XQFVUM  [Pens]
+   - Type: 'Gel'(p0:46-49), 'Gel'(p1:51-54), 'gel ink'(p3:9-16)
+   - Ink Color: 'Blue Ink'(p0:64-72), 'Blue'(p1:68-72)
+
+음성(근거 없음) 샘플 20개 예: {"id": "B000YM6FL2", "category": "Swimwear", "attributes": [{"key": "Pattern", "evidences": []}]}
+README 예시 span 확인: Core Material     p0[24:39] -> 'Bronze Acoustic'
+README 예시 span 확인: Winding Material  p0[15:30] -> 'Phosphor Bronze'
+README 예시 span 확인: Gauge             p0[63:68] -> 'Light'
+README 예시 span 확인: Gauge             p1[17:28] -> 'Light Gauge'
+
+
+전체 양성 라벨 중 립·메이크업 관련 카테고리(상품 수): {'Lip Makeup': 2}
+  예: B013X13QD0 Lip Makeup [('Type', ['Lip Gloss', 'lip gloss', 'lip gloss'])]
+  예: B014XOR0L0 Lip Makeup [('Form', ['Liquid', 'Liquid', 'Liquid']), ('Type', ['Lip Gloss', 'Lip Gloss', 'Lip Gloss'])]
+[기록] MAVE: ✅ | CPU | 27.3s | 라벨(속성·근거 span)만 공개. 원문 paragraphs 는 Amazon 2018 메타데이터 별도 신청 필요. 립·메이크업 카테고리: {'Lip Makeup': 2}
+
+Ending Cell 21-----------------------------------------
+
+Executing:  84%|████████▍ | 21/25 [06:38<01:28, 22.15s/cell]Executing Cell 22--------------------------------------
+Ending Cell 22-----------------------------------------
+
+Executing:  88%|████████▊ | 22/25 [06:38<00:47, 15.98s/cell]Executing Cell 23--------------------------------------
+이미 clone 됨: C:\Users\aaa\tint-theory-papers\CatchTone
+
+[[129, 141], [131, 140], [134, 146], [136, 151], [139, 150], [138, 154], [141, 164], [141, 153], [145, 159], [137, 154], [142, 159]]
+[[136, 142], [136, 146], [143, 149], [137, 141], [146, 148], [141, 148], [143, 150], [146, 149], [150, 164], [143, 157], [144, 157], [141, 148], [154, 154], [145, 138], [149, 141], [143, 134]]
+[[143, 154], [143, 155], [143, 154], [142, 156], [142, 156], [142, 156], [140, 157], [140, 157], [140, 157], [135, 152], [135, 152], [135, 152], [137, 153], [137, 153], [137, 153], [138, 154], [138, 154], [138, 155], [139, 152], [138, 153], [139, 152], [135, 148], [135, 149], [135, 148], [134, 144], [134, 144], [134, 144], [134, 144], [134, 144], [134, 144]]
+[[140, 146], [139, 146], [140, 146], [142, 153], [142, 153], [142, 153], [140, 153], [140, 153], [140, 153], [138, 152], [138, 152], [138, 152], [138, 150], [138, 145], [138, 145], [138, 145]]
+[[138, 153], [135, 157], [138, 158], [143, 157], [142, 151], [142, 154], [146, 162], [146, 155], [146, 148], [149, 153], [150, 156]]
+[[136, 149], [146, 148], [144, 152], [146, 153], [145, 155], [145, 157], [147, 153], [152, 154], [141, 142]]
+[[146, 138], [145, 145], [146, 148], [145, 148], [149, 152], [141, 149], [141, 147], [146, 149], [140, 147], [141, 152], [143, 150], [145, 146], [141, 148], [140, 151], [139, 150], [140, 148], [136, 148], [134, 148], [135, 144], [133, 143], [129, 144], [136, 140], [132, 137]]
+[[141, 139], [145, 140], [149, 147], [148, 150], [147, 146], [150, 152], [148, 147], [146, 151], [138, 148], [144, 144], [138, 143], [138, 143], [148, 137], [135, 143], [143, 143], [136, 143]]
+[[147, 152], [151, 154], [150, 158], [148, 158], [146, 166], [143, 161], [144, 164], [145, 164], [148, 159], [141, 159], [138, 155], [141, 157], [138, 156], [138, 153], [137, 155], [139, 148]]
+[[142, 142], [153, 150], [147, 145], [152, 162], [150, 153], [149, 157], [150, 162], [148, 161], [146, 160], [144, 153], [141, 152], [137, 150], [139, 150]]
+
+ensemble_cell:33: UserWarning: marker is redundantly defined by the 'marker' keyword argument and the fmt string "ro" (-> marker='o'). The keyword argument will take precedence.
+ensemble_cell:34: UserWarning: marker is redundantly defined by the 'marker' keyword argument and the fmt string "bo" (-> marker='o'). The keyword argument will take precedence.
+ensemble_cell:39: UserWarning: marker is redundantly defined by the 'marker' keyword argument and the fmt string "ro" (-> marker='o'). The keyword argument will take precedence.
+ensemble_cell:40: UserWarning: marker is redundantly defined by the 'marker' keyword argument and the fmt string "bo" (-> marker='o'). The keyword argument will take precedence.
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\sklearn\ensemble\_weight_boosting.py:519: FutureWarning: The parameter 'algorithm' is deprecated in 1.6 and has no effect. It will be removed in version 1.8.
+  warnings.warn(
+
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\sklearn\ensemble\_weight_boosting.py:519: FutureWarning: The parameter 'algorithm' is deprecated in 1.6 and has no effect. It will be removed in version 1.8.
+  warnings.warn(
+
+[0 0 0 ... 1 1 1]
+
+ensemble_cell:110: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.
+ensemble_cell:115: UserWarning: FigureCanvasAgg is non-interactive, and thus cannot be shown
+C:\Users\aaa\anaconda3\envs\tint-papers\lib\site-packages\sklearn\ensemble\_weight_boosting.py:519: FutureWarning: The parameter 'algorithm' is deprecated in 1.6 and has no effect. It will be removed in version 1.8.
+  warnings.warn(
+
+웜/쿨 학습 데이터: 웜 57개, 쿨 45개 (Lab a,b; OpenCV 0~255 스케일)
+이미 clone 됨: C:\Users\aaa\tint-theory-papers\face-makeup.PyTorch
+
+볼 Lab(a,b)=(146.0,139.5) → cool | 눈 영역 dark, L std=23.63 → dark | 계절=winter | PCCS=dark_grayish  (피부 RGB=[161, 114, 106], S=87, V=161)
+C:\Users\aaa\Documents\GitHub\tint-theory\notebooks\results\09_catchtone_116.jpg
+
+<IPython.core.display.Image object>
+[기록] CatchTone: ⚠️ | CPU | 15.3s | 부분 재현: classifier.sav·Pantone 데이터 미공개 → 앙상블 노트북 데이터로 재학습 후 Main 로직 실행. 볼 Lab(a,b)=(146.0,139.5) → cool | 눈 영역 dark, L std=23.63 → dark | 계절=winter | PCCS=dark_grayish  (피부 RGB=[161, 114, 106], S=87, V=161)
+
+Ending Cell 23-----------------------------------------
+
+Executing:  92%|█████████▏| 23/25 [06:53<00:31, 15.84s/cell]Executing Cell 24--------------------------------------
+Ending Cell 24-----------------------------------------
+
+Executing:  96%|█████████▌| 24/25 [06:54<00:11, 11.28s/cell]Executing Cell 25--------------------------------------
+<IPython.core.display.Markdown object>
+results/ 파일 22개, 합계 1.15 MB, 1MB 초과: 없음
+
+Ending Cell 25-----------------------------------------
+
+Executing: 100%|██████████| 25/25 [06:54<00:00,  8.02s/cell]
+Executing: 100%|██████████| 25/25 [06:57<00:00, 16.68s/cell]
+PAPERMILL_EXIT=0 2026-12-04T10:38:57
