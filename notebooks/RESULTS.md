@@ -17,6 +17,28 @@
 | [MAVE](https://github.com/google-research-datasets/MAVE) | 상품 속성 추출(데이터셋) | ✅ | CPU | 27.3 | 라벨(속성·근거 span)만 공개. 원문 paragraphs 는 Amazon 2018 메타데이터 별도 신청 필요. 립·메이크업 카테고리: {'Lip Makeup': 2} | 에러 없음. 단 원문 `paragraphs` 는 저장소에 없음 → Amazon Review Data(2018) 신청 필요(우회 안 함) | 전체 라벨이 필요하면 `git lfs pull`(약 900MB). 노트북은 기본으로 LFS 생략 |
 | [CatchTone (참고)](https://github.com/YBIGTA/CatchTone) | 참고 사례(퍼스널컬러 진단) | ⚠️ | CPU | 15.3 | 부분 재현: classifier.sav·Pantone 데이터 미공개 → 앙상블 노트북 데이터로 재학습 후 Main 로직 실행. 볼 Lab(a,b)=(146.0,139.5) → cool / 눈 영역 dark, L std=23.63 → dark / 계절=winter / PCCS=dark_grayish  (피부 RGB=[161, 114, 106], S=87, V=161) | 그대로는 실행 불가: `classifier.sav`·Pantone 사진·`dark.jpg` 미공개, `from sklearn.externals import joblib` 제거(0.23), 작성자 PC 경로 → Ensemble 노트북 코드 셀로 분류기 재학습 + Main 판정 로직 이식(부분 재현) | 없음 |
 
+## Colab 실행 결과 (2026-12-04, T4 GPU)
+
+Claude in Chrome으로 Colab에 노트북을 올리고 런타임을 Python 3과 T4 GPU로 바꾼 뒤 '모두 실행'했다. 환경은 Python 3.13.16, torch 2.14.1+cu130, tf-keras 2.21.0, dlib 20.0.1(Colab 기본)이다. 로컬과 버전이 크게 다르지만 패치 셀은 그대로 통했다.
+
+| 저장소 | 1차 실행 | 2차 실행(수정 후) | 장치 | 시간(초) |
+|---|---|---|---|---|
+| SkinToneClassifier | ✅ | ✅ | CPU | 3.9 |
+| face-parsing (BiSeNet) | ✅ | ✅ | GPU | 19.6 |
+| face-makeup | ✅ | ✅ | GPU | 17.4 |
+| EleGANt | ✅ | ✅ | GPU | 17.5 |
+| CPM | ✅ | ✅ | GPU(torch)+CPU(TF PRNet) | 81.2 |
+| SpMT | ✅ | ✅ | GPU | 44.9 |
+| BeautyGAN (honlan) | ✅ | ✅ | **GPU** (로컬은 Windows TF라 CPU) | 13.9 |
+| MAVE | ❌ `JSONDecodeError: Expecting value: line 1 column 1` | ✅ | CPU | 8.7 |
+| CatchTone | ⚠️ 부분 재현 | ⚠️ 부분 재현(로컬과 같은 판정: winter) | CPU | 15.4 |
+
+- **MAVE 에러 → 원인 → 해결**
+  - 원인: `labels/*.jsonl`이 전부 Git LFS로 관리된다. 전체 라벨(약 900MB)을 받지 않으려고 `GIT_LFS_SKIP_SMUDGE=1`로 clone하면, 샘플 파일까지 LFS 포인터 텍스트(`version https://git-lfs...`)로만 받아진다.
+  - 로컬에서 드러나지 않은 이유: 앞선 디버깅 중 LFS 파일을 모두 받아 둔 상태였다.
+  - 해결: MAVE 셀에서 clone한 뒤 `git lfs pull --include "labels/*_sample.jsonl"`로 샘플 두 파일(약 10KB)만 받는다. Colab에 git-lfs가 없으면 apt로 설치한다.
+  - 검증: 로컬에서 LFS를 생략한 새 clone으로 에러를 재현하고, 수정 후 샘플 20개가 파싱되는 것을 확인했다. 이어서 Colab 2차 실행에서 ✅를 확인했다.
+
 ## 결과 이미지
 
 | 파일 | 내용 |
