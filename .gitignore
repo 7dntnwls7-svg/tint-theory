@@ -1,0 +1,14 @@
+# 가상환경·캐시
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# 비밀값
+.env
+
+# OMC 런타임 상태(프로젝트 스킬 .omc/skills/만 커밋)
+.omc/*
+!.omc/skills/

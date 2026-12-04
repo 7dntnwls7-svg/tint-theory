@@ -1,0 +1,167 @@
+"""Diagnosis 서비스: 퍼스널컬러·피부 분석 결과를 수치로 받아 저장하고 Beauty ID를 갱신한다.
+
+- personal_color + camera: 온디바이스 파이프라인이 낸 지표(톤 id·신뢰도 포함)를 검증·저장한다.
+  서버는 사진을 받지 않으므로 재분류하지 않는다.
+- personal_color + self: 셀프 진단 4문항(혈관 색·액세서리·피부 밝기·립 컬러)을 규칙으로 판정한다.
+- skin + camera: 광택·홍조·색소 지표로 바우만 4축 중 3축(O/D, S/R, P/N)을 정한다.
+  주름(W/T)은 사진 한 장의 색 지표로 판단하지 않으므로 '?'로 둔다.
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from tint_theory.core.tones import TONES, Season, SubTone, get_tone, tone_id_for
+from tint_theory.models import Diagnosis
+from tint_theory.repositories.memory import RecordRepository
+from tint_theory.services.errors import ConsentRequiredError, InvalidInputError
+from tint_theory.services.events import EventLog
+from tint_theory.services.profile import ProfileService
+
+LOW_CONFIDENCE = 0.6
+
+SELF_QUESTIONS: dict[str, tuple[str, ...]] = {
+    "vein": ("blue", "purple", "green", "mixed"),
+    "accessory": ("silver", "gold", "both"),
+    "skin_brightness": ("light", "medium", "deep"),
+    "lip_color": ("coral_peach", "rose_pink", "brick_brown", "red_berry"),
+}
+_VEIN_VOTE = {"blue": -1, "purple": -1, "green": 1, "mixed": 0}
+_ACCESSORY_VOTE = {"silver": -1, "gold": 1, "both": 0}
+_LIP_VOTE = {"coral_peach": 1, "brick_brown": 1, "rose_pink": -1, "red_berry": -1}
+
+
+def judge_self_diagnosis(answers: dict[str, str]) -> dict[str, Any]:
+    """셀프 진단 규칙. 웜/쿨은 세 문항의 투표, 계절·서브톤은 밝기와 립 선호로 정한다."""
+    for key, options in SELF_QUESTIONS.items():
+        if answers.get(key) not in options:
+            raise InvalidInputError(f"셀프 진단 '{key}' 답은 {options} 중 하나여야 합니다.")
+    votes = [
+        _VEIN_VOTE[answers["vein"]],
+        _ACCESSORY_VOTE[answers["accessory"]],
+        _LIP_VOTE[answers["lip_color"]],
+    ]
+    warmth = sum(votes) / 3
+    warm = warmth > 0 or (warmth == 0 and answers["lip_color"] in ("coral_peach", "brick_brown"))
+    brightness, lip = answers["skin_brightness"], answers["lip_color"]
+
+    if warm:
+        season = Season.AUTUMN if brightness == "deep" or lip == "brick_brown" else Season.SPRING
+    else:
+        season = Season.WINTER if brightness == "deep" or lip == "red_berry" else Season.SUMMER
+
+    if brightness == "light":
+        sub = SubTone.LIGHT
+    elif brightness == "deep":
+        sub = SubTone.DEEP
+    else:
+        sub = SubTone.BRIGHT if lip in ("coral_peach", "red_berry") else SubTone.MUTE
+
+    sign = 1 if warm else -1
+    agreement = sum(1 for v in votes if v == sign) / 3
+    # 자가 응답은 측정보다 불확실하므로 최대 0.8로 제한한다.
+    confidence = round(0.4 + 0.4 * agreement, 4)
+    tone = get_tone(tone_id_for(season, sub))
+    return {
+        "tone_id": tone.id,
+        "label": tone.label_ko,
+        "undertone": "warm" if warm else "cool",
+        "warmth": round(warmth, 4),
+        "confidence": confidence,
+    }
+
+
+def judge_skin(metrics: dict[str, float]) -> dict[str, Any]:
+    """광택·홍조·색소(0~1)로 바우만 3축을 정하고 주름 축은 미측정으로 둔다."""
+    for key in ("shine", "redness", "pigmentation"):
+        value = metrics.get(key)
+        if value is None or not 0.0 <= float(value) <= 1.0:
+            raise InvalidInputError(f"피부 지표 '{key}'는 0~1 사이 숫자여야 합니다.")
+    oily = "O" if metrics["shine"] >= 0.5 else "D"
+    sensitive = "S" if metrics["redness"] >= 0.5 else "R"
+    pigmented = "P" if metrics["pigmentation"] >= 0.5 else "N"
+    margins = [abs(float(metrics[k]) - 0.5) * 2 for k in ("shine", "redness", "pigmentation")]
+    return {
+        "bauman": f"{oily}{sensitive}{pigmented}?",
+        "axes": {
+            "oily_dry": oily,
+            "sensitive_resistant": sensitive,
+            "pigmented_non": pigmented,
+            "wrinkle": None,
+        },
+        "note": "주름(W/T) 축은 사진 색 지표로 판단하지 않아 '?'로 둡니다.",
+        "confidence": round(0.5 + 0.5 * sum(margins) / 3, 4),
+    }
+
+
+class DiagnosisService:
+    def __init__(
+        self, records: RecordRepository, profiles: ProfileService, events: EventLog
+    ) -> None:
+        self._records = records
+        self._profiles = profiles
+        self._events = events
+
+    def submit(
+        self, user_id: str, diagnosis_type: str, method: str, metrics: dict[str, Any], consent: bool
+    ) -> Diagnosis:
+        if not consent:
+            raise ConsentRequiredError("진단 결과는 동의(consent=true)가 있어야 저장합니다.")
+        if diagnosis_type == "personal_color" and method == "camera":
+            result, confidence = self._camera_personal_color(metrics)
+            suggest = confidence < LOW_CONFIDENCE
+        elif diagnosis_type == "personal_color" and method == "self":
+            result = judge_self_diagnosis(metrics)
+            confidence = result["confidence"]
+            suggest = False  # 이미 셀프 진단이다
+        elif diagnosis_type == "skin" and method == "camera":
+            result = judge_skin(metrics)
+            confidence = result["confidence"]
+            suggest = False
+        else:
+            raise InvalidInputError(
+                f"지원하지 않는 진단 조합입니다: type={diagnosis_type}, method={method}"
+            )
+
+        diagnosis = Diagnosis(
+            id=f"dg_{uuid.uuid4().hex[:12]}",
+            user_id=user_id,
+            type=diagnosis_type,
+            method=method,
+            metrics=dict(metrics),
+            result=result,
+            confidence=confidence,
+            suggest_self_diagnosis=suggest,
+        )
+        self._records.add_diagnosis(diagnosis)
+        if diagnosis_type == "personal_color":
+            self._profiles.apply_personal_color(diagnosis)
+        else:
+            self._profiles.apply_skin(diagnosis)
+        self._events.record(
+            "diagnosis_saved",
+            user_id,
+            diagnosis_id=diagnosis.id,
+            type=diagnosis_type,
+            method=method,
+            confidence=confidence,
+        )
+        return diagnosis
+
+    @staticmethod
+    def _camera_personal_color(metrics: dict[str, Any]) -> tuple[dict[str, Any], float]:
+        tone_id = metrics.get("tone_id")
+        if tone_id not in TONES:
+            raise InvalidInputError(
+                "camera 진단 지표에는 온디바이스 분류 결과 tone_id(16톤 중 하나)가 필요합니다."
+            )
+        confidence = float(metrics.get("confidence", -1))
+        if not 0.0 <= confidence <= 1.0:
+            raise InvalidInputError("confidence는 0~1 사이여야 합니다.")
+        tone = get_tone(tone_id)
+        warmth = metrics.get("warmth")
+        undertone = tone.undertone.value
+        if warmth is not None and abs(float(warmth)) < 0.1:
+            undertone = "neutral"
+        return {"tone_id": tone.id, "label": tone.label_ko, "undertone": undertone}, confidence
