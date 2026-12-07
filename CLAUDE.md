@@ -1,27 +1,86 @@
-# Tint Theory — Agent & Human Shipyard
 
-## 프로젝트 규칙
-- 기술 스택: Python ≥3.11(검증 3.14) · 패키지 매니저 uv · 빌드 hatchling · `src/tint_theory/` 레이아웃 · FastAPI + uvicorn + pydantic v2 · numpy · extras `vision`(opencv-python-headless <5), `skin`(skin-tone-classifier + opencv-python-headless), `dev`(pytest, httpx, ruff) · OpenCV는 headless 하나만: `[tool.uv] override-dependencies`로 `opencv-python`을 해석에서 뺀다(두 배포판이 같은 `cv2/`를 덮어써 충돌) · GAN/torch는 의존성에 넣지 않고 외부 저장소를 subprocess로 호출 · 저장소 계층은 프로토콜 + 인메모리(Postgres는 이후). 네이밍: 모듈·함수 snake_case, 클래스 PascalCase, API 경로는 Figma 04 그대로, 도메인 용어는 GLOSSARY.md. 문서·주석·docstring은 한국어, 식별자는 영어. 검사: `uv run pytest`, `uv run ruff check .`. (이유: 정해지지 않은 스택을 추측해 쓰면 에이전트가 틀린 도구를 고른다)
+# Tint Theory
 
-## 아키텍처 원칙
-- 아직 없음. 같은 지적이 리뷰에서 두 번 나오면 그때 원칙으로 올린다. 이곳에는 가장 자주 어기는 원칙 3~5개만 둔다. (이유: 겪어 보지 않은 원칙은 지켜지지 않는다)
+## 1. 프로젝트 개요
 
-## 공유 배경
-- 용어집: GLOSSARY.md
+- 목적: 퍼스널컬러 및 감정 기반 립 제품 추천
+- 대상: 10~30대 여성
+- 기술: Python, FastAPI, Pydantic, uv, OpenCV
+- 상세 기술 및 구현 현황은 README.md 참고
+- 도메인 용어는 GLOSSARY.md 기준
 
-## 문서 색인 (`docs/`)
-- `docs/architecture.md`: Figma 03·04(계층·서비스 8개·파이프라인 3개·데이터·API·개인정보 원칙) ↔ 코드 모듈 매핑과 구현 상태
-- `docs/research-map.md`: 시트 '퍼컬 ppt' 48–58행 논문 표 → 종류 → 모듈 · 라이선스 확인 상태 · 구현 방식(직접 구현/어댑터), 외부 엔진 환경변수
+## 2. 코딩 규칙
 
-## 연결된 도구 (Jira · Figma · Amplitude, `claude-harness`에서 가져옴)
-- `.mcp.json`의 `figma`·`atlassian`·`amplitude` 서버는 모두 OAuth다. 처음 쓸 때 `/mcp`에서 로그인한다. 토큰과 API 키는 파일에 쓰지 않는다. claude.ai 커넥터(`claude.ai Figma`, `claude.ai Atlassian`)가 이미 연결돼 있으면 그쪽을 써도 된다. 같은 일을 두 서버에 중복 호출하지 않는다. Amplitude가 EU 리전이면 URL을 `https://mcp.eu.amplitude.com/mcp`로 바꾼다.
-- 디자인 원천: Figma「퍼스널컬러 립 추천 앱」(fileKey `XLpXUHm1rfuSAftHW5JfNV`). 설계 페이지 `168:8201`, 시스템 아키텍처 `169:8327`, 시스템 설계 `170:8201`이다. 디자인을 코드로 옮기기 전에 `/figma-design-to-code` 스킬을 먼저 불러온다.
-- 작업 흐름: Jira 이슈 키(예: `ABC-123`)로 시작한다. 브랜치는 `feat/ABC-123-짧은-설명`, 커밋 첫 줄은 `ABC-123: 요약`으로 쓴다. 한 번에 진행하려면 `/ticket ABC-123`을 쓴다.
-- 세션 중 이슈 키가 붙은 새 커밋이 생기면, `Stop` 훅(`.claude/hooks/jira-session-log.mjs`)이 그 이슈에 작업 요약 댓글을 남기라고 요청한다. 훅을 끄려면 `JIRA_SESSION_LOG=0`. 훅은 Node.js 18 이상이 필요하다.
-- 사용자가 요청한 경우에만 하는 일: Jira 이슈 상태·담당자 변경과 이슈 생성·삭제, Amplitude 차트·대시보드·코호트 생성·수정, Figma 파일 수정(`use_figma` 등 쓰기 도구). 조회는 자유롭게 한다.
-- 개인 설정은 `.claude/settings.local.json`에 둔다(커밋 제외).
+- 함수, 변수, 모듈명은 snake_case 사용
+- 클래스명은 PascalCase 사용
+- 식별자는 영어, 문서 및 주석은 한국어 사용
+- 기존 코드 우선 확인 및 최소 수정
+- 공통 기능 재사용 및 중복 구현 금지
+- 외부 라이브러리 추가 및 변경 전 사용자 승인
+- OpenCV는 headless 4.x만 사용
+- 기존 uv override-dependencies 설정 유지
+- GAN 및 torch는 기본 의존성에 추가하지 않음
 
-## 에이전트 가이드
-- 작업은 plan → execute → review → verify 순서로 진행한다. `/oh-my-claudecode:launch`는 거버넌스가 붙은 배포 파이프라인으로, 원할 때만 명시적으로 호출한다.
-- 용어가 충돌하면 GLOSSARY.md를 따른다. 새 용어는 뜻이 확정되는 즉시 GLOSSARY.md에 기록한다. (이유: 명세·티켓·코드가 같은 단어를 같은 뜻으로 쓰게 하기 위해)
-- 아래 공간(규범 `docs/standards/`, 결정 기록 `docs/adr/`, 비즈니스 지식 `docs/business/`, 프로젝트 스킬 `.omc/skills/`, 디자인 시스템 `design-system/`)은 첫 내용이 생기는 순간에 만들고, 같은 변경에서 이 파일에 색인 섹션을 추가한다. 미리 빈 폴더를 만들지 않는다. (이유: 빈 공간은 정보 없이 탐색 비용만 늘린다)
+## 3. 아키텍처 규칙
+
+- API → Services → Repositories 단방향 의존성 유지
+- 역방향 의존성 및 순환 참조 금지
+- 서버에서 vision, tryon 참조 금지
+- 논문은 개별 문서로, 구현 코드는 기능별로 통합
+- 불필요한 폴더 및 파일 생성 금지
+- 상세 구조는 docs/architecture.md 참고
+- API 경로는 Figma 04 시스템 설계 기준
+
+
+## 4. 디자인
+
+- Figma 원본:
+  https://www.figma.com/design/XLpXUHm1rfuSAftHW5JfNV/tint-theory?node-id=0-1
+- UI 구현 전 Figma MCP로 관련 프레임 확인
+- 기존 디자인 및 컴포넌트 우선 활용
+- 확정되지 않은 디자인은 사용자에게 확인
+- 사용자 승인 없이 Figma 수정 금지
+
+## 5. 작업 및 검증
+
+- Plan → Execute → Review → Verify
+- 테스트: uv run pytest
+- 린트: uv run ruff check .
+- 작업 범위, 변경 사항, 검증 결과 보고
+- 실행하지 않은 테스트 및 모델은 완료 처리 금지
+- 기술 스택, API 명세, 구조 변경 전 사용자 승인
+- 기존 테스트를 임의로 삭제하거나 약화하지 않음
+
+## 6. Git 규칙
+
+- 기존 Git 작성자 정보 유지
+- Claude 및 AI 공동 작성자 추가 금지
+- Co-authored-by에 AI 정보 추가 금지
+- 커밋 메시지: type: 작업 요약
+- Jira 연동 시: ABC-123: 작업 요약
+- 커밋 및 푸시는 각각 사용자 승인 후 진행
+- 기존 커밋 이력 무단 변경 금지
+
+## 7. 개인정보 및 금지 사항
+
+- 민감정보는 .env로 관리하고 Git에서 제외
+- 얼굴 이미지는 기기 내부에서만 처리
+- 서버에는 허용된 분석 수치만 전송
+- 사용자 동의 없이 진단 및 무드 기록 저장 금지
+- 민감정보 로그 출력 및 외부 전송 금지
+- 원본 데이터 무단 수정 금지
+- 추정값을 실측값으로 표현하지 않음
+- 기존 코드 무단 삭제 및 대규모 수정 금지
+- 로컬 임시 이미지는 처리 후 삭제
+
+## 8. 문서 및 외부 도구
+
+- README.md: 기술, 구조, 실행 및 구현 현황
+- GLOSSARY.md: 도메인 용어 및 정의
+- docs/architecture.md: 상세 시스템 설계
+- docs/research-map.md: 논문 및 구현 근거
+- Jira, Figma, Amplitude 조회 허용
+- 외부 도구의 생성, 수정, 삭제는 사용자 승인
+- 문서 간 충돌 발견 시 사용자에게 보고
+- 기능 및 용어 변경 시 관련 문서 갱신
+- /ticket 실행 시에도 Git 승인 규칙 적용
