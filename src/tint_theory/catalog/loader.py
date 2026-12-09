@@ -1,4 +1,4 @@
-"""`data/catalog_source.tsv`(시트 원본) → Product·Shade 시드.
+"""`data/catalog_source.tsv`(시트 원본) → Product·Shade 시드, `data/skincare_source.tsv` → 스킨케어.
 
 시트는 '계절 × 상품' 행 구조라 같은 상품·쉐이드가 여러 계절 탭에 다시 나온다.
 (brand, name)으로 상품을, (상품, 호수명)으로 쉐이드를 합치고 계절은 season_tags로 모은다.
@@ -16,9 +16,11 @@ from typing import Any
 
 from tint_theory.catalog.shade_classifier import classify_shade, split_shade_name
 from tint_theory.core.tones import SHEET_SEASON
-from tint_theory.models import Product, Shade
+from tint_theory.models import Product, Shade, SkincareProduct
 
 DEFAULT_SOURCE = Path(__file__).resolve().parents[3] / "data" / "catalog_source.tsv"
+SKINCARE_SOURCE = DEFAULT_SOURCE.with_name("skincare_source.tsv")
+SKINCARE_STEPS = ("토너", "세럼", "크림", "선케어")
 
 CATEGORY_MAP = {"립": "lip", "블러셔": "blusher", "섀도우": "eyeshadow"}
 
@@ -149,3 +151,31 @@ def load_catalog(path: Path | str = DEFAULT_SOURCE) -> Catalog:
             )
         )
     return Catalog(products=list(products.values()), shades=shades)
+
+
+def load_skincare(path: Path | str = SKINCARE_SOURCE) -> list[SkincareProduct]:
+    """스킨케어 TSV → 상품 목록. 파일이 없으면 빈 목록(스킨케어 추천만 비활성)."""
+    path = Path(path)
+    if not path.exists():
+        return []
+    items: list[SkincareProduct] = []
+    with path.open(encoding="utf-8", newline="") as f:
+        for i, row in enumerate(csv.DictReader(f, delimiter="	"), start=1):
+            step = row["step"].strip()
+            if step not in SKINCARE_STEPS:
+                raise ValueError(f"{path.name} {i}행: step은 {SKINCARE_STEPS} 중 하나여야 합니다.")
+            price = row["price_krw"].replace(",", "").strip()
+            items.append(
+                SkincareProduct(
+                    id=f"sk{i:02d}",
+                    step=step,
+                    brand=row["brand"].strip(),
+                    name=row["name"].strip(),
+                    price_krw=int(price) if price.isdigit() else None,
+                    price_kind=row["price_kind"].strip(),
+                    keywords=tuple(k.strip() for k in row["keywords"].split("·") if k.strip()),
+                    url=row["olive_young_url"].strip() or None,
+                    seen_date=row["seen_date"].strip(),
+                )
+            )
+    return items

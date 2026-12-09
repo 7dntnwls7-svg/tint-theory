@@ -66,7 +66,25 @@ class MoodLog:
     mood: str
     shade_id: str | None
     note: str | None
+    level: int | None = None
+    emotions: tuple[str, ...] = ()
+    factors: tuple[str, ...] = ()
     created_at: datetime = field(default_factory=utcnow)
+
+
+@dataclass(frozen=True)
+class SkincareProduct:
+    """스킨케어 상품(올리브영 공개 정보, `data/skincare_source.tsv`). 전성분이 아니라 효능 키워드만 있다."""
+
+    id: str
+    step: str  # 토너 | 세럼 | 크림 | 선케어
+    brand: str
+    name: str
+    price_krw: int | None
+    price_kind: str
+    keywords: tuple[str, ...]
+    url: str | None
+    seen_date: str
 
 
 @dataclass

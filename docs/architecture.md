@@ -76,6 +76,7 @@ tone 구성 점수의 기준 색: `context=tone`·`mood`는 16톤 립 앵커, `s
 |---|---|---|
 | User DB(Postgres) | `InMemoryUserRepository`, `InMemoryRecordRepository` | 같은 프로토콜(`UserRepository`, `RecordRepository`)로 Postgres 구현 |
 | Product DB(쉐이드 Lab) | `InMemoryCatalogRepository` ← `data/catalog_source.tsv` | 실측 Lab으로 교체 시 `lab_source` 값만 바뀜 |
+| 스킨케어 상품 | `InMemoryCatalogRepository.list_skincare` ← `data/skincare_source.tsv`(`load_skincare`) | 효능 키워드만 있음(전성분 미확인). 바우만 축 매칭은 `services/skincare.py::AXIS_NEEDS`(설계 추정치) |
 | Vector Index | 없음(쉐이드 수가 적어 ΔE 전수 비교) | 이미지 임베딩 도입 시 |
 | Model Registry | 없음 | GAN·BiSeNet 가중치 관리 시 |
 | Event Log | `services/events.py` → `RecordRepository.add_event` | |
@@ -87,16 +88,17 @@ tone 구성 점수의 기준 색: `context=tone`·`mood`는 16톤 립 앵커, `s
 
 | 메서드·경로 | 라우터 | 서비스 |
 |---|---|---|
-| `POST /diagnoses` | `api/routers/diagnoses.py` | `DiagnosisService.submit` |
+| `POST /diagnoses` | `api/routers/diagnoses.py` | `DiagnosisService.submit`(피부 질문형 `skin`+`self` → `judge_skin_self`) |
 | `GET /me/beauty-id` | `api/routers/me.py` | `ProfileService.beauty_id` |
-| `GET /recommendations?category=lip&context=tone\|skin\|mood` | `api/routers/recommendations.py` | `RecommendationService.recommend` |
+| `GET /recommendations?category=lip&context=tone\|skin\|mood` | `api/routers/recommendations.py` | `RecommendationService.recommend`. `category=skincare`(context=skin)는 `SkincareService.routine` |
 | `POST /scans` | `api/routers/scans.py` | `ScanService.scan` |
 | `GET /products/{id}/link` | `api/routers/products.py` | `CatalogService.product_link` |
 | `POST /shade-conversions` | `api/routers/shade_conversions.py` | `ShadeConversionService.convert` |
 | `GET /promotions/winter` | `api/routers/promotions.py` | `PromotionService.campaign` |
 | `POST /benefits/calculate` | `api/routers/benefits.py` | `PromotionService.calculate` |
-| `POST /mood-logs` | `api/routers/mood_logs.py` | `MoodLogService.add` |
+| `POST /mood-logs` | `api/routers/mood_logs.py` | `MoodLogService.add`(mood 생략 시 `resolve_mood`: 기분 1~2단계 → calm, 3~5단계는 감정 단어 매핑 `EMOTION_MOOD`, 설계 추정치). Figma 04 표기 `words`·`memo`는 이 API의 `emotions`·`note`와 같다(이름 유지 결정) |
 | 보조: `PATCH /me/beauty-id` | `me.py` | 주의 성분·체형 입력(하드 필터용) |
+| 보조: `GET /me/mood-logs` | `me.py` | `MoodLogService.history` + `pattern`(무드 기록 화면) |
 | 보조: `DELETE /me/beauty-id`, `DELETE /me/mood-logs` | `me.py` | 동의 철회 시 삭제 |
 | 보조: `POST /recommendations/{id}/feedback` | `recommendations.py` | 파이프라인 3 ⑦ |
 

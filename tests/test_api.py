@@ -438,3 +438,132 @@ def test_recommendation_latency_p95_under_300ms(diagnosed_client):
     timings.sort()
     p95 = timings[int(len(timings) * 0.95) - 1]
     assert p95 < 0.3, f"p95 {p95 * 1000:.1f}ms"
+
+
+def test_mood_pick_flow_level_emotions_and_history(diagnosed_client):
+    """mood 없이 level·emotions·factors를 보내면 서버가 무드를 정하고, GET /me/mood-logs로 읽는다."""
+    response = diagnosed_client.post(
+        "/mood-logs",
+        headers=USER,
+        json={
+            "level": 5,
+            "emotions": ["자신감", "뿌듯함", "설렘"],
+            "factors": ["연애", "날씨"],
+            "note": "발표 잘 끝남",
+            "consent": True,
+        },
+    )
+    assert response.status_code == 201
+    body = response.json()
+    assert (body["mood"], body["level"], body["factors"]) == ("confident", 5, ["연애", "날씨"])
+    rec = diagnosed_client.get("/recommendations?category=lip&context=mood", headers=USER)
+    assert rec.status_code == 200 and "당당" in rec.json()["items"][0]["reasons"][0]
+    history = diagnosed_client.get("/me/mood-logs", headers=USER).json()
+    assert [i["id"] for i in history["items"]] == [body["id"]]
+    assert history["pattern"]["top_mood"] == "confident"
+    for bad in (
+        {"consent": True},  # mood·level 둘 다 없음
+        {"level": 0, "consent": True},
+        {"level": 3, "factors": ["회사"], "consent": True},
+    ):
+        assert diagnosed_client.post("/mood-logs", headers=USER, json=bad).status_code == 422
+    assert diagnosed_client.get("/me/mood-logs", headers={"X-User-Id": "nobody"}).json() == {
+        "items": [],
+        "pattern": {
+            "total": 0,
+            "counts": {},
+            "top_mood": None,
+            "latest_mood": None,
+            "by_weekday": {},
+        },
+    }
+
+
+def test_post_diagnoses_skin_self_sets_bauman(client):
+    answers = {
+        "oil": "very_tight",
+        "sting": "always",
+        "breakout": "often",
+        "flush": "often",
+        "pigment_marks": "months",
+        "wrinkle_marks": "rarely",
+    }
+    response = client.post(
+        "/diagnoses",
+        headers=USER,
+        json={"type": "skin", "method": "self", "metrics": answers, "consent": True},
+    )
+    assert response.status_code == 201
+    assert response.json()["result"]["bauman"] == "DSPT"
+    assert client.get("/me/beauty-id", headers=USER).json()["skin"]["bauman"] == "DSPT"
+    bad = client.post(
+        "/diagnoses",
+        headers=USER,
+        json={
+            "type": "skin",
+            "method": "self",
+            "metrics": {**answers, "oil": "oily"},
+            "consent": True,
+        },
+    )
+    assert bad.status_code == 422
+    refused = client.post(
+        "/diagnoses",
+        headers=USER,
+        json={"type": "skin", "method": "self", "metrics": answers, "consent": False},
+    )
+    assert refused.status_code == 403
+
+
+def _skin_self(client, headers, **answers):
+    base = {
+        "oil": "slightly_tight",
+        "sting": "often",
+        "breakout": "often",
+        "flush": "sometimes",
+        "pigment_marks": "one_two_months",
+        "wrinkle_marks": "after_sleep",
+    }
+    return client.post(
+        "/diagnoses",
+        headers=headers,
+        json={"type": "skin", "method": "self", "metrics": {**base, **answers}, "consent": True},
+    )
+
+
+def test_skincare_routine_by_bauman_type(client):
+    """category=skincare: 바우만 타입으로 단계별 1개씩. 민감(S)이면 레티놀 상품을 이유와 함께 뺀다."""
+    assert _skin_self(client, USER).json()["result"]["bauman"] == "DSPW"
+    body = client.get("/recommendations?category=skincare&context=skin&limit=1", headers=USER)
+    assert body.status_code == 200
+    routine = body.json()
+    assert routine["bauman"] == "DSPW"
+    assert [s["step"] for s in routine["steps"]] == ["토너", "세럼", "크림", "선케어"]
+    picked = {s["step"]: s["items"][0] for s in routine["steps"]}
+    assert all(len(s["items"]) == 1 for s in routine["steps"])
+    assert picked["토너"]["brand"] == "아누아"  # 건성·민감 키워드를 가장 많이 맞춘다
+    assert set(picked["토너"]["matched_axes"]) == {"D", "S"}
+    assert all("레티놀" not in item["name"] for item in picked.values())
+    assert [e["reason"].startswith("민감(S)") for e in routine["excluded"]] == [True]
+    assert picked["세럼"]["url"].startswith("https://www.oliveyoung.co.kr/")
+
+    oily = {"X-User-Id": "user_oily"}
+    _skin_self(client, oily, oil="all_shiny", sting="never", breakout="sometimes", flush="never")
+    serum = client.get("/recommendations?category=skincare&context=skin", headers=oily).json()[
+        "steps"
+    ][1]["items"]
+    assert "레티놀" in serum[0]["name"]  # 저항성(R)·주름(W)이면 레티놀 앰플이 맞다
+    assert len(serum) == 3  # 기본 limit 5 → 단계별 최대 3개
+
+
+def test_skincare_routine_requires_skin_diagnosis(client, diagnosed_client):
+    nobody = {"X-User-Id": "nobody"}
+    assert (
+        client.get("/recommendations?category=skincare&context=skin", headers=nobody).status_code
+        == 409
+    )
+    # 퍼스널컬러 진단만 있고 피부 진단이 없으면 409
+    response = diagnosed_client.get("/recommendations?category=skincare&context=skin", headers=USER)
+    assert response.status_code == 409
+    wrong = diagnosed_client.get("/recommendations?category=skincare&context=tone", headers=USER)
+    assert wrong.status_code == 422

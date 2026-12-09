@@ -68,10 +68,25 @@ class SelfDiagnosisAnswers(StrictModel):
     ]
 
 
+SkinFrequency = Literal["never", "sometimes", "often", "always"]
+
+
+class SkinSelfAnswers(StrictModel):
+    """피부 질문형 진단(Figma 10-1~10-2c) 답. 바우만 4축을 모두 정한다."""
+
+    oil: Literal["very_tight", "slightly_tight", "t_zone_shiny", "all_shiny"]
+    sting: SkinFrequency  # 새 화장품을 쓰면 따갑거나 붉어진다
+    breakout: SkinFrequency  # 뾰루지·트러블이 쉽게 생긴다
+    flush: SkinFrequency  # 더위·추위에 얼굴이 쉽게 달아오른다
+    pigment_marks: Literal["months", "one_two_months", "few_weeks", "rarely"]
+    wrinkle_marks: Literal["stays", "after_sleep", "fades_fast", "rarely"]
+
+
 _METRIC_MODELS: dict[tuple[str, str], type[StrictModel]] = {
     ("personal_color", "camera"): CameraPersonalColorMetrics,
     ("personal_color", "self"): SelfDiagnosisAnswers,
     ("skin", "camera"): SkinMetrics,
+    ("skin", "self"): SkinSelfAnswers,
 }
 
 
@@ -141,8 +156,18 @@ class BenefitRequest(StrictModel):
     card_id: str | None = Field(default=None, max_length=32)
 
 
+MoodFactor = Literal["일·학업", "연애", "가족", "친구", "건강", "날씨", "수면", "돈", "자기관리"]
+
+
 class MoodLogRequest(StrictModel):
-    mood: Literal["lovely", "fresh", "calm", "chic", "confident"]
+    mood: Literal["lovely", "fresh", "calm", "chic", "confident"] | None = Field(
+        default=None, description="생략하면 level·emotions로 서버가 정한다(level 필요)."
+    )
+    level: int | None = Field(default=None, ge=1, le=5, description="기분 5단계(1 아주 불쾌함~5).")
+    emotions: list[Annotated[str, Field(min_length=1, max_length=20)]] = Field(
+        default_factory=list, max_length=10, description="감정 단어(직접 입력 포함)."
+    )
+    factors: list[MoodFactor] = Field(default_factory=list, max_length=9)
     shade_id: str | None = Field(default=None, max_length=32)
     note: str | None = Field(default=None, max_length=200)
     consent: bool = Field(description="무드 기록 저장 동의. false면 저장하지 않는다.")

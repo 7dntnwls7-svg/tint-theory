@@ -19,6 +19,7 @@
 - [Figma — Tint Theory](https://www.figma.com/design/XLpXUHm1rfuSAftHW5JfNV/tint-theory?node-id=0-1): 디자인 수정 중. 03 System Architecture, 04 System Design을 기술 설계의 참조로 사용한다.
 - 구글시트 「자료」: '퍼컬 ppt' 논문 표 및 계절별 상품 탭
 - 상품 원본: `data/catalog_source.tsv` (원본 수정 금지)
+- 스킨케어 상품: `data/skincare_source.tsv` (올리브영 공개 정보 10개. 올리브영 상품 페이지는 자동 조회가 막혀 검색 결과 요약과 브랜드 공식 페이지로 확인. 가격은 2026-12-09 확인한 정가로, 바뀔 수 있음. 출처는 `source` 열)
 
 ## 2. 기술 스택
 
@@ -171,17 +172,18 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 
 | 메서드·경로 | 설명 |
 |---|---|
-| `POST /diagnoses` | `{type, method, metrics, consent}`. `personal_color`+`camera`(파이프라인 지표), `personal_color`+`self`(셀프 진단 4문항, `lip_color`는 coral_peach·rose_pink·nude_beige·brick_brown·red_berry·fuchsia_plum·none), `skin`+`camera`(광택·홍조·색소). 신뢰도 < 0.6이면 `suggest_self_diagnosis: true` |
+| `POST /diagnoses` | `{type, method, metrics, consent}`. `personal_color`+`camera`(파이프라인 지표), `personal_color`+`self`(셀프 진단 4문항, `lip_color`는 coral_peach·rose_pink·nude_beige·brick_brown·red_berry·fuchsia_plum·none), `skin`+`camera`(광택·홍조·색소), `skin`+`self`(피부 질문 4단계: 유수분·민감도 3문항·색소·주름 → 바우만 4축·축별 점수·찾아볼 성분). 신뢰도 < 0.6이면 `suggest_self_diagnosis: true` |
 | `GET /me/beauty-id` | 톤·피부 Lab·ITA·베이스 호수(추정)·바우만·파우치 |
-| `GET /recommendations?category=lip&context=tone\|skin\|mood` | 신상 필터(출시 60일 안, 없으면 전체·`candidate_scope="all"`), 점수(톤 ΔE 40·리뷰 25·인기 15·가격 10·무드 10), 다양성 재정렬, 이유 3줄, A/B 버킷 |
+| `GET /recommendations?category=lip&context=tone\|skin\|mood` | `category=skincare&context=skin`이면 바우만 타입 맞춤 루틴(토너·세럼·크림·선케어, 상품명·효능 키워드 매칭, 민감(S)이면 레티놀 제외, 주의 성분 제외). 그 밖에는 신상 필터(출시 60일 안, 없으면 전체·`candidate_scope="all"`), 점수(톤 ΔE 40·리뷰 25·인기 15·가격 10·무드 10), 다양성 재정렬, 이유 3줄, A/B 버킷 |
 | `POST /scans` | `mode=barcode\|text\|color` → `status`: `confirmed`·`product_confirmed`·`candidates`·`not_found` (아래 '스캔 확정 규칙') + 내 정보 연결 + 구매처 + `notes` |
 | `GET /products/{id}/link` | 구매 링크(올리브영 제휴 가정, 외부 실패 시 캐시) |
 | `POST /shade-conversions` | 쉐이드·Lab·hex와 ΔE2000이 가장 가까운 다른 쉐이드 |
 | `GET /promotions/winter` | 할인율 순 상품 + 예시 쿠폰·카드 |
 | `POST /benefits/calculate` | 쿠폰·카드 혜택 계산(예시 정책) |
-| `POST /mood-logs` | 무드 기록(동의 필요) + 패턴 |
+| `POST /mood-logs` | 무드 기록(동의 필요) + 패턴. 선택 필드 `level`(기분 1~5)·`emotions`(감정 단어)·`factors`(영향 요인 9개). `mood`를 생략하면 `level`·`emotions`로 서버가 정한다(설계 추정치 매핑) |
 | 보조 `PATCH /me/beauty-id` | 주의 성분·체형 입력 |
 | 보조 `DELETE /me/beauty-id` | 동의 철회: 프로필·진단·무드·스캔·추천·학습된 가중치·'안 어울려요'·피드백 기록·이벤트를 모두 삭제(익명화가 아니라 삭제). 응답에 항목별 삭제 수 |
+| 보조 `GET /me/mood-logs` | 내 무드 기록(최근 것부터, `limit` 기본 30) + 패턴. 앱 무드 기록 화면의 주간 흐름용 |
 | 보조 `DELETE /me/mood-logs` | 무드 기록과 `mood_logged` 이벤트 삭제 |
 | 보조 `POST /recommendations/{id}/feedback` | 찜(like)·구매(purchase)·안 어울려요(dislike) → 가중치 조정(아래 '피드백 규칙') |
 

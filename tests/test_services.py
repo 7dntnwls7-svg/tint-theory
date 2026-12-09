@@ -10,7 +10,7 @@ from conftest import CAMERA_METRICS
 from tint_theory.api.deps import build_container
 from tint_theory.models import Product
 from tint_theory.services.catalog import CatalogService
-from tint_theory.services.diagnosis import judge_self_diagnosis, judge_skin
+from tint_theory.services.diagnosis import judge_self_diagnosis, judge_skin, judge_skin_self
 from tint_theory.services.errors import (
     ConsentRequiredError,
     ExternalServiceError,
@@ -19,6 +19,7 @@ from tint_theory.services.errors import (
     ProfileRequiredError,
 )
 from tint_theory.services.events import EventLog
+from tint_theory.services.mood_log import resolve_mood
 from tint_theory.services.recommendation import (
     DEFAULT_WEIGHTS,
     RecommendationConfig,
@@ -443,3 +444,69 @@ def test_shade_conversion_finds_nearest(c):
     assert all(m["shade_id"] != "p12-s1" for m in result["matches"])
     with pytest.raises(InvalidInputError):
         c.conversion.convert(source_shade_id="p12-s1", hex_code="#FFFFFF")
+
+
+def test_resolve_mood_from_level_and_emotions():
+    """MOOD PICK 기분 단계·감정 단어 → 무드 5개(설계 추정치 매핑)."""
+    assert resolve_mood(1, ["설렘"]) == "calm"  # 1~2단계는 단어와 상관없이 calm
+    assert resolve_mood(3, ["담담함", "집중"]) == "chic"
+    assert resolve_mood(3, []) == "calm"
+    assert resolve_mood(5, ["신남", "자신감", "뿌듯함"]) == "confident"
+    assert resolve_mood(4, ["설렘", "신남"]) == "lovely"  # 동점이면 먼저 고른 단어 쪽
+    assert resolve_mood(4, ["직접 쓴 감정"]) == "lovely"  # 모르는 단어는 단계 기본값
+
+
+def test_mood_log_stores_level_emotions_factors(c):
+    log = c.moods.add(
+        "u1", None, None, "야근", True, level=2, emotions=["지침"], factors=["일·학업", "수면"]
+    )
+    assert (log.mood, log.level, log.emotions, log.factors) == (
+        "calm",
+        2,
+        ("지침",),
+        ("일·학업", "수면"),
+    )
+    later = c.moods.add("u1", "chic", None, None, True)
+    assert [m.id for m in c.moods.history("u1")] == [later.id, log.id]
+    with pytest.raises(InvalidInputError):
+        c.moods.add("u1", None, None, None, True)  # mood도 level도 없음
+    with pytest.raises(InvalidInputError):
+        c.moods.add("u1", None, None, None, True, level=6)
+
+
+def test_skin_self_diagnosis_four_axes():
+    """피부 질문형 진단: Figma 10-3 예시 답(조금 당김·트러블 잦음·한두 달·자고 나면 자국) → DSPW."""
+    result = judge_skin_self(
+        {
+            "oil": "slightly_tight",
+            "sting": "often",
+            "breakout": "often",
+            "flush": "sometimes",
+            "pigment_marks": "one_two_months",
+            "wrinkle_marks": "after_sleep",
+        }
+    )
+    assert result["bauman"] == "DSPW"
+    assert result["axes"]["wrinkle"] == "W"
+    assert result["scores"] == {
+        "oily": 0.3333,
+        "sensitive": 0.5556,
+        "pigmented": 0.6667,
+        "wrinkled": 0.6667,
+    }
+    assert "레티놀" not in result["ingredients"]  # 민감(S)이면 레티놀은 권하지 않는다
+    assert result["ingredients"][:2] == ["세라마이드", "히알루론산"]
+    resistant = judge_skin_self(
+        {
+            "oil": "all_shiny",
+            "sting": "never",
+            "breakout": "sometimes",
+            "flush": "never",
+            "pigment_marks": "rarely",
+            "wrinkle_marks": "stays",
+        }
+    )
+    assert resistant["bauman"] == "ORNW"
+    assert "레티놀" in resistant["ingredients"]
+    with pytest.raises(InvalidInputError):
+        judge_skin_self({"oil": "all_shiny"})

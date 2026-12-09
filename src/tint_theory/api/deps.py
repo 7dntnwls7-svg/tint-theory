@@ -13,7 +13,7 @@ from pathlib import Path
 
 from fastapi import Header, HTTPException, Request
 
-from tint_theory.catalog.loader import DEFAULT_SOURCE, load_catalog
+from tint_theory.catalog.loader import DEFAULT_SOURCE, load_catalog, load_skincare
 from tint_theory.repositories.memory import (
     InMemoryCatalogRepository,
     InMemoryRecordRepository,
@@ -28,6 +28,7 @@ from tint_theory.services.promotion import PromotionService
 from tint_theory.services.recommendation import RecommendationConfig, RecommendationService
 from tint_theory.services.scan import ScanService
 from tint_theory.services.shade_conversion import ShadeConversionService
+from tint_theory.services.skincare import SkincareService
 
 USER_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
@@ -46,6 +47,7 @@ class Container:
     recommendations: RecommendationService
     scans: ScanService
     promotions: PromotionService
+    skincare: SkincareService
 
 
 def build_container(
@@ -55,7 +57,7 @@ def build_container(
 ) -> Container:
     path = catalog_path or os.environ.get("TINT_CATALOG_PATH") or DEFAULT_SOURCE
     seed = load_catalog(path)
-    catalog_repo = InMemoryCatalogRepository(seed.products, seed.shades)
+    catalog_repo = InMemoryCatalogRepository(seed.products, seed.shades, load_skincare())
     users = InMemoryUserRepository()
     records = InMemoryRecordRepository()
     events = EventLog(records)
@@ -78,6 +80,7 @@ def build_container(
         ),
         scans=ScanService(catalog_repo, users, records, catalog, profiles, conversion, events),
         promotions=PromotionService(catalog_repo, users),
+        skincare=SkincareService(catalog_repo, profiles),
     )
 
 

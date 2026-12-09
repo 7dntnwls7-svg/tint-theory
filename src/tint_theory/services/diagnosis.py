@@ -114,6 +114,55 @@ def judge_skin(metrics: dict[str, float]) -> dict[str, Any]:
     }
 
 
+_OIL_SCORE = {"very_tight": 0, "slightly_tight": 1, "t_zone_shiny": 2, "all_shiny": 3}
+_FREQ_SCORE = {"never": 0, "sometimes": 1, "often": 2, "always": 3}
+_PIGMENT_SCORE = {"rarely": 0, "few_weeks": 1, "one_two_months": 2, "months": 3}
+_WRINKLE_SCORE = {"rarely": 0, "fades_fast": 1, "after_sleep": 2, "stays": 3}
+# 타입 글자별로 찾아볼 성분(설계 추정치 안내). S면 레티놀은 빼고 펩타이드만 권한다.
+SKIN_INGREDIENTS = {
+    "D": ("세라마이드", "히알루론산"),
+    "O": ("BHA", "녹차"),
+    "S": ("판테놀", "시카"),
+    "P": ("나이아신아마이드", "비타민C"),
+    "W": ("펩타이드", "레티놀"),
+}
+
+
+def judge_skin_self(answers: dict[str, Any]) -> dict[str, Any]:
+    """피부 질문 답(자기 보고)으로 바우만 4축과 축별 점수(0~1, O·S·P·W 쪽일수록 1)를 정한다."""
+    try:
+        scores = {
+            "oily": _OIL_SCORE[answers["oil"]] / 3,
+            "sensitive": sum(_FREQ_SCORE[answers[k]] for k in ("sting", "breakout", "flush")) / 9,
+            "pigmented": _PIGMENT_SCORE[answers["pigment_marks"]] / 3,
+            "wrinkled": _WRINKLE_SCORE[answers["wrinkle_marks"]] / 3,
+        }
+    except KeyError as exc:
+        raise InvalidInputError(f"피부 질문 답이 올바르지 않습니다: {exc}") from None
+    letters = {
+        "oily_dry": "O" if scores["oily"] >= 0.5 else "D",
+        "sensitive_resistant": "S" if scores["sensitive"] >= 0.5 else "R",
+        "pigmented_non": "P" if scores["pigmented"] >= 0.5 else "N",
+        "wrinkle": "W" if scores["wrinkled"] >= 0.5 else "T",
+    }
+    bauman = "".join(letters.values())
+    ingredients = [
+        name
+        for letter in bauman
+        for name in SKIN_INGREDIENTS.get(letter, ())
+        if not (name == "레티놀" and "S" in bauman)
+    ]
+    margins = [abs(v - 0.5) * 2 for v in scores.values()]
+    return {
+        "bauman": bauman,
+        "axes": letters,
+        "scores": {k: round(v, 4) for k, v in scores.items()},
+        "ingredients": ingredients,
+        "note": "질문 답(자기 보고)으로 정한 타입이며 피부 측정값이 아닙니다.",
+        "confidence": round(0.5 + 0.5 * sum(margins) / len(margins), 4),
+    }
+
+
 class DiagnosisService:
     def __init__(
         self, records: RecordRepository, profiles: ProfileService, events: EventLog
@@ -136,6 +185,10 @@ class DiagnosisService:
             suggest = False  # 이미 셀프 진단이다
         elif diagnosis_type == "skin" and method == "camera":
             result = judge_skin(metrics)
+            confidence = result["confidence"]
+            suggest = False
+        elif diagnosis_type == "skin" and method == "self":
+            result = judge_skin_self(metrics)
             confidence = result["confidence"]
             suggest = False
         else:

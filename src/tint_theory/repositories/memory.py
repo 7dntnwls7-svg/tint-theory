@@ -18,6 +18,7 @@ from tint_theory.models import (
     Recommendation,
     Scan,
     Shade,
+    SkincareProduct,
     User,
 )
 
@@ -29,6 +30,7 @@ class CatalogRepository(Protocol):
     def get_shade(self, shade_id: str) -> Shade | None: ...
     def find_by_gtin(self, gtin: str) -> Product | None: ...
     def save_product(self, product: Product) -> None: ...
+    def list_skincare(self) -> list[SkincareProduct]: ...
 
 
 class UserRepository(Protocol):
@@ -65,9 +67,18 @@ class RecordRepository(Protocol):
 
 
 class InMemoryCatalogRepository:
-    def __init__(self, products: list[Product], shades: list[Shade]) -> None:
+    def __init__(
+        self,
+        products: list[Product],
+        shades: list[Shade],
+        skincare: list[SkincareProduct] | None = None,
+    ) -> None:
         self._products = {p.id: p for p in products}
         self._shades = {s.id: s for s in shades}
+        self._skincare = list(skincare or [])
+
+    def list_skincare(self) -> list[SkincareProduct]:
+        return list(self._skincare)
 
     def list_products(self, category: str | None = None) -> list[Product]:
         return [p for p in self._products.values() if category is None or p.category == category]
