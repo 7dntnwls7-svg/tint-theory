@@ -13,6 +13,7 @@ import { MoodStart } from "./screens/MoodStart";
 import { MoodEmotion, MoodFactor, MoodLevel } from "./screens/MoodSteps";
 import { Result } from "./screens/Result";
 import { SelfQuestion } from "./screens/SelfQuestion";
+import { ShareMe, SharePicker, SharePublic } from "./screens/Share";
 import { SkinQuestion, SkinStart } from "./screens/SkinDiagnosis";
 import { SkinMap, SkinResult, SkinRoutine } from "./screens/SkinResult";
 import { SELF_QUESTIONS } from "./data/selfDiagnosis";
@@ -20,6 +21,9 @@ import { SKIN_STEPS } from "./data/skin";
 import { BODY_QUESTIONS } from "./data/body";
 
 function Screen({ path }: { path: string }) {
+  // 공유 링크(#/share/card?tone=...)만 해시 안의 쿼리를 쓴다.
+  const [base, query = ""] = path.split("?");
+  if (base === "/share/card") return <SharePublic tone={new URLSearchParams(query).get("tone")} />;
   const self = path.match(/^\/diagnosis\/self\/(\d+)$/);
   if (self) {
     const index = Number(self[1]) - 1;
@@ -76,6 +80,10 @@ function Screen({ path }: { path: string }) {
       return <Result />;
     case "/cart":
       return <Cart />;
+    case "/share":
+      return <SharePicker />;
+    case "/share/me":
+      return <ShareMe />;
     default:
       return <Home />;
   }

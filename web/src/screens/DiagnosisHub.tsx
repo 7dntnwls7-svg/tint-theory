@@ -107,7 +107,8 @@ export function DiagnosisHub() {
   );
 }
 
-function HubCard(props: {
+/** 진단 허브와 공유 카드 고르기(567:29245)가 같은 행 모양을 쓴다. */
+export function HubCard(props: {
   step: number;
   title: string;
   desc: string;

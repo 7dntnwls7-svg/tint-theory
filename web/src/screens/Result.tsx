@@ -139,9 +139,9 @@ export function Result() {
         </section>
 
         <div className="row" style={{ gap: 12 }}>
-          <span className="btn-pill grow is-pending" title="다음 단계에서 연결해요">
+          <button type="button" className="btn-pill grow" onClick={() => navigate("/share/me")}>
             결과 카드 저장·공유
-          </span>
+          </button>
           <button type="button" className="btn-pill grow" onClick={() => navigate("/diagnosis/self/1")}>
             다시 진단하기
           </button>

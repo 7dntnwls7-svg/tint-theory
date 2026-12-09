@@ -43,6 +43,10 @@ export interface SeasonInfo {
   feel: string;
   good: ColorChip[];
   avoid: ColorChip[];
+  /** 08-7 결과 카드 배경 토큰(CSS 변수 이름). 캔버스 이미지도 같은 값을 읽는다. */
+  cardBg: string;
+  /** 08-7 결과 카드 색 줄(Figma 계절별 카드 문구 그대로) */
+  cardColors: string;
 }
 
 export const SEASONS: Record<Season, SeasonInfo> = {
@@ -64,6 +68,8 @@ export const SEASONS: Record<Season, SeasonInfo> = {
       { label: "블루 레드", dot: chipBlueRed },
       { label: "쿨 푸시아", dot: chipCoolFuchsia },
     ],
+    cardBg: "--coral-100",
+    cardColors: "코랄 · 피치 · 살구 베이지",
   },
   summer: {
     key: "summer",
@@ -83,6 +89,8 @@ export const SEASONS: Record<Season, SeasonInfo> = {
       { label: "오렌지", dot: chipOrange },
       { label: "브릭", dot: chipBrickSummer },
     ],
+    cardBg: "--lilac-100",
+    cardColors: "로즈 · 라벤더 · 쿨 핑크",
   },
   autumn: {
     key: "autumn",
@@ -102,6 +110,8 @@ export const SEASONS: Record<Season, SeasonInfo> = {
       { label: "쿨 핑크", dot: chipCoolPink },
       { label: "라벤더", dot: chipLavender },
     ],
+    cardBg: "--ochre-100",
+    cardColors: "브릭 · 테라코타 · 브라운",
   },
   winter: {
     key: "winter",
@@ -121,6 +131,8 @@ export const SEASONS: Record<Season, SeasonInfo> = {
       { label: "코랄", dot: chipCoral },
       { label: "카멜", dot: chipCamel },
     ],
+    cardBg: "--berry-100",
+    cardColors: "레드 · 베리 · 푸시아",
   },
 };
 
@@ -131,6 +143,14 @@ export const QUADRANT: Season[][] = [
 ];
 
 export const SEASON_ORDER: Season[] = ["spring", "summer", "autumn", "winter"];
+
+/** 16톤 id = 계절 4 × 서브톤 4(core/tones.py Season · SubTone). 공유 링크의 tone 값을 이 목록으로 검사한다. */
+const SUB_TONES = ["light", "bright", "mute", "deep"] as const;
+export const TONE_IDS: string[] = SEASON_ORDER.flatMap((season) => SUB_TONES.map((sub) => `${season}_${sub}`));
+
+export function isToneId(value: string | null | undefined): value is string {
+  return value != null && TONE_IDS.includes(value);
+}
 
 /** 백엔드 tone_id('spring_light' 등)의 앞부분이 계절이다(core/tones.py tone_id_for). */
 export function seasonOf(toneId: string): Season {

@@ -450,3 +450,11 @@
 .body-tee__fill { display: block; width: 64px; height: 64px; mask-size: 64px 64px; -webkit-mask-size: 64px 64px; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
 .body-reason { align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: var(--berry-100); color: var(--berry-700); font: 700 12px/20px var(--font-kr); }
 .body-cta { font-size: 14px; letter-spacing: 0; }
+
+/* ④ 공유: 결과 카드 고르기(567:29245)는 진단 허브 행(.hub-card)을 그대로 쓴다. 08-7 결과 카드 저장 · 공유(564:49610) */
+.share-body { flex: 1 0 auto; justify-content: space-between; gap: 24px; padding: 24px 20px 32px; }
+.story-card { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 32px 24px; border-radius: 32px; text-align: center; }
+.story-card__tone { font: 700 32px/40px var(--font-kr); letter-spacing: -0.64px; color: var(--ink); }
+.share-actions { display: flex; flex-direction: column; gap: 12px; }
+.share-primary { font: 700 14px/24px var(--font-kr); letter-spacing: 0; }
+.btn-pill:disabled { opacity: 0.55; cursor: default; }
