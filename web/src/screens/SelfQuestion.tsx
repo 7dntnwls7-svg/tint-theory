@@ -9,7 +9,7 @@ import { clearSelfAnswers, useLastDiagnosis, useSelfAnswers } from "../lib/store
 import { Analyzing } from "./Analyzing";
 
 /** 분석 중 화면을 최소 이 시간만큼 보여 준다(Figma 로더 한 주기 2.4초). */
-const MIN_ANALYZING_MS = 2400;
+export const MIN_ANALYZING_MS = 2400;
 
 export function SelfQuestion({ index }: { index: number }) {
   const question = SELF_QUESTIONS[index];

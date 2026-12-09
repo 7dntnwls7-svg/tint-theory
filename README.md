@@ -126,12 +126,13 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 | 기능 | Figma 화면 | 웹 경로 | API | 상태 |
 |---|---|---|---|---|
 | 홈 | 01 홈 | `#/` | — | 연결(퀵 진단·진단 바로가기·무드 바로가기 동작. AI 인사이트·톤별 행은 표시만) |
-| 진단 허브 | 진단 허브 | `#/diagnosis` | `GET /me/beauty-id` | 퍼스널컬러만 연결. 감정·피부·체형 카드는 표시만 |
+| 진단 허브 | 진단 허브 | `#/diagnosis` | `GET /me/beauty-id` | 퍼스널컬러·피부 연결. 감정·체형 카드는 표시만 |
 | 퍼스널컬러 셀프 진단 | 08-q1~q4, 08-5 | `#/diagnosis/self/1~4` | `POST /diagnoses` | 연결 |
 | 진단 결과 | 08-6 (4계절) | `#/result` | (진단 응답) | 연결. 학생 추천 필터·결과 카드 공유·직접 선택하기는 미연결 |
 | 장바구니(추천 립) | 장바구니 · 계절별 추천 | `#/cart` | `GET /recommendations`, `GET /products/{id}/link` | 연결. 룩·호수 변환 탭은 미연결. 상품 사진 대신 쉐이드 색 |
 | 감정 진단(MOOD PICK) | MOOD PICK M0~M4·R·P·C·H·MH | `#/mood`(홈), `#/mood/start`·`level`·`emotion`·`factor`·`result`·`product/:index`·`added`·`history` | `POST /mood-logs`, `GET /me/mood-logs`, `GET /recommendations?context=mood` | 연결. M3에 저장 동의 체크 추가. 인사이트·주간 흐름은 실제 기록으로 계산. 제형 라이브러리(MT)·공유·제형 영상은 미연결. 상품 사진 대신 쉐이드 색 |
-| 피부·체형·공유·MY 뷰티 | ②·④·⑤ 나머지 | — | `POST /diagnoses`(skin+self), `GET /recommendations?category=skincare` 등 | 다음 단계 |
+| 피부 진단(바우만 16타입) | 10-0~10-5 | `#/skin`, `#/skin/q/1~4`, `#/skin/result`, `#/skin/map`, `#/skin/routine` | `POST /diagnoses`(skin+self), `GET /recommendations?category=skincare&context=skin` | 연결. 마지막 질문에 저장 동의 체크 추가. 상품 사진 대신 단계 이름 박스, 가격은 확인일과 함께 표시. 루틴 상단의 립·블러셔·섀도우 탭은 미연결 |
+| 체형·공유·MY 뷰티 | ②·④·⑤ 나머지 | — | `POST /diagnoses`(body+self·manual) 등 | 다음 단계 |
 
 ### OpenCV 의존성 관리
 

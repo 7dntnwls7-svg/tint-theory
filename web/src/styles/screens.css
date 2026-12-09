@@ -310,3 +310,102 @@
   .orb-pulse img, .mood-level__orb img { animation: none; }
   .mood-slider__thumb { transition: none; }
 }
+
+/* ── 10 피부 진단(바우만 16타입: 10-0 · 10-1~10-2c · 10-3 · 10-4 · 10-5) ── */
+.skin-num { font: 600 11px/16px var(--font-en); color: var(--text-muted); white-space: nowrap; }
+
+/* 10-0 시작 */
+.skin-start { position: relative; }
+.skin-aura { position: absolute; left: 210px; top: 378px; width: 492px; height: 452px; max-width: none; pointer-events: none; }
+.skin-start__body { position: relative; padding-bottom: 40px; }
+.skin-axes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.skin-axis {
+  min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px;
+  background: var(--white); border: 1.2px solid var(--white); box-shadow: 0 8px 24px rgba(23, 19, 27, 0.06); backdrop-filter: blur(12px);
+}
+.skin-pair { display: flex; border-radius: 999px; overflow: hidden; }
+.skin-pair__side { flex: 1 0 0; min-width: 0; padding: 8px 0; text-align: center; font: 700 11px/16px var(--font-kr); color: var(--white); white-space: nowrap; }
+.skin-pair__side--ink { background: var(--ink); }
+.skin-pair__side--berry { background: var(--berry); }
+.skin-pair__side--line { background: var(--line); color: var(--text-sub); }
+.skin-meta { display: flex; padding: 16px; border-radius: 16px; background: var(--line); }
+.skin-meta__kv { flex: 1 0 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+/* 10-1 ~ 10-2c 질문 */
+.skin-stepper { display: flex; gap: 8px; width: 100%; }
+.skin-stepper__step { flex: 1 0 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.skin-stepper__bar { height: 4px; border-radius: 4px; background: var(--line); }
+.skin-stepper__step--done .skin-stepper__bar { background: var(--ink); }
+.skin-stepper__label { font: 400 11px/16px var(--font-kr); color: var(--text-sub); white-space: nowrap; }
+.skin-stepper__step--on .skin-stepper__label { font-weight: 700; color: var(--ink); }
+.skin-option {
+  width: 100%; height: 72px; display: flex; align-items: center; gap: 16px; padding: 16px 20px 16px 16px; border-radius: 24px;
+  background: var(--white); border: 1.2px solid var(--white); filter: drop-shadow(0 8px 12px rgba(23, 19, 27, 0.06)); text-align: left;
+}
+.skin-option--on { background: var(--berry-100); border: 2px solid var(--white); }
+.skin-option img { flex-shrink: 0; }
+.skin-option:focus-visible, .skin-scale__opt:focus-visible { outline: 2px solid var(--berry); outline-offset: 2px; }
+.skin-radio { width: 24px; height: 24px; border-radius: 12px; border: 1.5px solid var(--text-muted); background: var(--white); flex-shrink: 0; }
+.skin-statement {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px;
+  background: var(--white); border: 1.2px solid var(--white); box-shadow: 0 8px 24px rgba(23, 19, 27, 0.06);
+}
+.skin-statement__text { font: 500 14px/24px var(--font-kr); }
+.skin-scale { display: flex; gap: 8px; }
+.skin-scale__opt { flex: 1 0 0; min-width: 0; padding: 8px 0; border-radius: 12px; background: var(--line); text-align: center; font: 500 12px/20px var(--font-kr); color: var(--text-sub); white-space: nowrap; }
+.skin-scale__opt--on { background: var(--ink); color: var(--white); font-weight: 700; }
+.skin-loader-tile { width: 48px; height: 48px; border-radius: 14px; background: var(--lilac-100); display: flex; align-items: center; justify-content: center; font: 600 13px/20px var(--font-en); letter-spacing: 0.78px; color: var(--ink); }
+
+/* 10-3 결과 */
+.skin-hero { padding: 24px; }
+.skin-letter { width: 52px; height: 60px; border-radius: 16px; background: var(--white); display: flex; align-items: center; justify-content: center; font: 500 28px/36px var(--font-en); letter-spacing: -0.56px; }
+.skin-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.skin-lines li { display: flex; gap: 6px; }
+.skin-lines li::before { content: "·"; width: 8px; flex-shrink: 0; }
+.skin-bars { padding: 20px; background: rgba(255, 255, 255, 0.72); }
+.skin-track { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.skin-track__fill { height: 8px; border-radius: 4px; background: var(--ink); }
+.skin-chip { display: inline-flex; padding: 4px 12px; border-radius: 999px; background: var(--line); font: 500 12px/20px var(--font-kr); color: var(--text-sub); white-space: nowrap; }
+.skin-chip--caution { background: var(--berry-100); color: var(--berry-700); }
+.skin-retry { align-self: center; padding: 4px 8px; text-decoration: underline; }
+
+/* 10-4 16타입 지도 */
+.skin-map { gap: 20px; }
+.skin-mytype { align-self: flex-start; display: flex; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--ink); color: var(--white); font: 700 13px/20px var(--font-kr); white-space: nowrap; }
+.skin-matrix { display: flex; flex-direction: column; gap: 8px; }
+.skin-matrix__row { display: flex; align-items: center; gap: 8px; }
+.skin-matrix__label { width: 36px; flex-shrink: 0; letter-spacing: 0.66px; }
+.skin-matrix__col { flex: 1 0 0; min-width: 0; text-align: center; letter-spacing: 0.66px; }
+.skin-cell { flex: 1 0 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0; border-radius: 16px; background: var(--line); white-space: nowrap; }
+.skin-cell__code { font: 600 13px/20px var(--font-en); letter-spacing: 0.78px; color: var(--ink); }
+/* Figma는 반경 24 + 그림자만 다르다. 한눈에 보이도록 결과 화면 '내 위치' 타일처럼 잉크 테두리를 더한다. */
+.skin-cell--me { border-radius: 24px; box-shadow: inset 0 0 0 2px var(--ink), 0 8px 24px rgba(23, 19, 27, 0.06); }
+.skin-legend { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 20px; background: var(--line); }
+.skin-legend__key { width: 44px; flex-shrink: 0; font: 600 12px/20px var(--font-en); letter-spacing: 0.72px; color: var(--ink); white-space: nowrap; }
+
+/* 10-5 맞춤 스킨케어 */
+.skin-tabs { position: relative; z-index: 1; height: 44px; padding: 0 12px; display: flex; align-items: center; flex-shrink: 0; background: var(--white); filter: drop-shadow(0 8px 12px rgba(23, 19, 27, 0.06)); }
+.skin-tabs__tab { flex: 1 0 0; min-width: 0; text-align: center; font: 500 14px/24px var(--font-kr); color: var(--text-muted); white-space: nowrap; }
+.skin-tabs__tab--on { font: 700 16px/24px var(--font-kr); letter-spacing: -0.16px; color: var(--ink); }
+.skin-strip { width: 100%; display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 20px; background: var(--line); text-align: left; }
+.skin-strip__letter { width: 20px; height: 24px; border-radius: 8px; background: var(--white); display: flex; align-items: center; justify-content: center; font: 600 12px/20px var(--font-en); letter-spacing: 0.72px; }
+.skin-steps { display: flex; gap: 8px; }
+.skin-step { flex: 1 0 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: var(--white); border: 1px solid var(--line); color: var(--text-sub); white-space: nowrap; }
+.skin-step--on { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.skin-step--on .skin-num { color: var(--white); }
+.skin-step-head { display: flex; align-items: baseline; gap: 8px; padding-top: 8px; white-space: nowrap; scroll-margin-top: 8px; }
+.skin-product {
+  width: 100%; display: flex; align-items: flex-start; gap: 16px; padding: 16px; border-radius: 24px; text-align: left;
+  background: var(--white); border: 1.2px solid var(--white); filter: drop-shadow(0 8px 12px rgba(23, 19, 27, 0.06));
+}
+.skin-product__image { width: 96px; height: 96px; border-radius: 16px; flex-shrink: 0; background: var(--surface); display: flex; align-items: center; justify-content: center; font: 500 11px/16px var(--font-kr); color: var(--text-muted); }
+.skin-product__name { font: 400 13px/20px var(--font-kr); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skin-product__price { gap: 4px; align-items: baseline; font: 700 14px/24px var(--font-kr); white-space: nowrap; }
+.skin-product__price .c-sub { font-weight: 500; }
+.skin-product__link { align-self: flex-end; }
+.skin-match { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 999px; background: var(--white); font: 500 11px/16px var(--font-kr); color: var(--ink); }
+.skin-caution {
+  display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 28px; font: 400 12px/20px var(--font-kr); color: var(--berry);
+  background: var(--white); border: 1.2px solid var(--white); box-shadow: 0 8px 24px rgba(23, 19, 27, 0.06);
+}
+.skin-caution__name { color: var(--text-sub); }

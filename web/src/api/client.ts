@@ -2,6 +2,7 @@
 // 서버에는 사진을 보내지 않고 수치·답변만 보낸다(백엔드가 이미지 본문을 415로 거부).
 
 import type { SelfAnswers } from "../data/selfDiagnosis";
+import type { SkinAnswers, SkinScores } from "../data/skin";
 
 const BASE = import.meta.env.VITE_API_BASE ?? "/api";
 const USER_KEY = "tint.user_id";
@@ -53,11 +54,21 @@ export interface SelfDiagnosisResult {
   confidence: number;
 }
 
-export interface DiagnosisResponse {
+/** 피부 질문형 진단 결과(services/diagnosis.judge_skin_self). 자기 보고 답으로 정한 타입이다. */
+export interface SkinDiagnosisResult {
+  bauman: string;
+  axes: Record<string, string>;
+  scores: SkinScores;
+  ingredients: string[];
+  note: string;
+  confidence: number;
+}
+
+export interface DiagnosisResponse<R = SelfDiagnosisResult> {
   id: string;
   type: string;
   method: string;
-  result: SelfDiagnosisResult;
+  result: R;
   confidence: number;
   created_at: string;
 }
@@ -65,6 +76,8 @@ export interface DiagnosisResponse {
 export interface BeautyId {
   tone: { id: string; label: string; season: Season; sub: string; confidence: number } | null;
   undertone: string | null;
+  /** bauman: 저장된 바우만 타입(피부 진단 전이면 null) */
+  skin: { bauman: string | null } | null;
   diagnosis_count: number;
 }
 
@@ -139,12 +152,41 @@ export interface MoodLogsResponse {
 
 export type RecommendContext = "tone" | "mood";
 
+/** GET /recommendations?category=skincare 상품(services/skincare._item_view). 상품 사진은 없다. */
+export interface SkincareItem {
+  product_id: string;
+  step: string;
+  brand: string;
+  name: string;
+  price_krw: number | null;
+  price_kind: string;
+  /** 가격을 확인한 날(YYYY-MM-DD) */
+  price_seen_date: string;
+  keywords: string[];
+  url: string | null;
+  matched_axes: string[];
+  reasons: string[];
+}
+
+export interface SkincareRoutine {
+  bauman: string;
+  steps: { step: string; items: SkincareItem[] }[];
+  excluded: { product_id: string; name: string; reason: string }[];
+  note: string;
+}
+
 export const api = {
   /** POST /diagnoses — 셀프 진단 4문항. consent=false면 서버가 403으로 저장을 거부한다. */
   submitSelfDiagnosis: (answers: SelfAnswers, consent: boolean) =>
     request<DiagnosisResponse>("/diagnoses", {
       method: "POST",
       body: JSON.stringify({ type: "personal_color", method: "self", metrics: answers, consent }),
+    }),
+  /** POST /diagnoses — 피부 질문 6개 답(바우만 4축). consent=false면 서버가 403으로 저장을 거부한다. */
+  submitSkinDiagnosis: (answers: SkinAnswers, consent: boolean) =>
+    request<DiagnosisResponse<SkinDiagnosisResult>>("/diagnoses", {
+      method: "POST",
+      body: JSON.stringify({ type: "skin", method: "self", metrics: answers, consent }),
     }),
   /** GET /me/beauty-id — 아직 진단 기록이 없으면 null. */
   beautyId: async (): Promise<BeautyId | null> => {
@@ -158,6 +200,9 @@ export const api = {
   /** GET /recommendations — 립 추천. 기본은 톤 기준, context=mood면 최근 무드 기록까지 반영한다. */
   recommendations: (limit: number, context: RecommendContext = "tone") =>
     request<RecommendationResponse>(`/recommendations?category=lip&context=${context}&limit=${limit}`),
+  /** GET /recommendations?category=skincare — 내 바우만 타입 4단계 루틴. 피부 진단 전이면 409. */
+  skincareRoutine: (limit = 1) =>
+    request<SkincareRoutine>(`/recommendations?category=skincare&context=skin&limit=${limit}`),
   /** POST /mood-logs — consent=false면 서버가 403으로 저장을 거부한다. */
   postMoodLog: (body: MoodLogRequest) =>
     request<MoodLogItem>("/mood-logs", { method: "POST", body: JSON.stringify(body) }),

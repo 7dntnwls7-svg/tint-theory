@@ -1,4 +1,4 @@
-// Figma 진단 허브(564:52517). 지금은 퍼스널컬러 진단만 연결되어 있고 나머지 3개는 다음 단계에서 연결한다.
+// Figma 진단 허브(564:52517). 퍼스널컬러·피부 진단이 연결되어 있고 나머지 2개는 다음 단계에서 연결한다.
 import { useEffect, useState } from "react";
 import iconChevronRight from "../assets/figma/icon-chevron-right.svg";
 import orb from "../assets/figma/orb.svg";
@@ -8,17 +8,20 @@ import { BottomNav } from "../components/BottomNav";
 import { SeasonUnit } from "../components/SeasonUnit";
 import { SEASONS } from "../data/seasons";
 import { navigate } from "../lib/router";
+import { useLastSkin } from "../lib/store";
 
 export function DiagnosisHub() {
   const [beauty, setBeauty] = useState<BeautyId | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lastSkin] = useLastSkin();
 
   useEffect(() => {
     api.beautyId().then(setBeauty, (e: Error) => setError(e.message));
   }, []);
 
   const tone = beauty?.tone ?? null;
-  const done = tone ? 1 : 0;
+  const bauman = beauty?.skin?.bauman ?? null;
+  const done = (tone ? 1 : 0) + (bauman ? 1 : 0);
 
   return (
     <>
@@ -80,8 +83,9 @@ export function DiagnosisHub() {
                 <span>W</span>
               </span>
             }
-            status={tone ? "다음 추천" : "아직 안 했어요"}
-            statusKind={tone ? "ink" : "surface"}
+            status={bauman ? `완료 · ${bauman}` : tone ? "다음 추천" : "아직 안 했어요"}
+            statusKind={bauman ? "berry" : tone ? "ink" : "surface"}
+            onClick={() => navigate(bauman && lastSkin ? "/skin/result" : "/skin")}
           />
           <HubCard
             step={4}
