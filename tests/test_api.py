@@ -51,6 +51,27 @@ def test_post_diagnoses_self_method(client):
     assert response.json()["suggest_self_diagnosis"] is False
 
 
+def test_post_diagnoses_self_extended_lip_option(client):
+    """웹 화면(08-q4)이 보내는 확장 선택지도 API에서 받는다."""
+    response = client.post(
+        "/diagnoses",
+        headers=USER,
+        json={
+            "type": "personal_color",
+            "method": "self",
+            "metrics": {
+                "vein": "mixed",
+                "accessory": "both",
+                "skin_brightness": "deep",
+                "lip_color": "none",
+            },
+            "consent": True,
+        },
+    )
+    assert response.status_code == 201
+    assert response.json()["result"]["tone_id"] == "winter_deep"
+
+
 def test_low_confidence_suggests_self_diagnosis(client):
     response = client.post(
         "/diagnoses",

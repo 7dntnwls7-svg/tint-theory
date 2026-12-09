@@ -12,7 +12,7 @@
 - 핵심 기능: 퍼스널컬러 추정, Beauty ID, 립 추천, 무드 기반 추천, 가상 발색, 상품 스캔·매칭, 쉐이드 변환, 구매 링크 및 혜택 안내
 - 차별점: 색차 기반 추천 근거, 퍼스널컬러와 무드의 분리 반영, 얼굴 이미지의 기기 내부 처리, 실측값과 추정값의 구분
 
-현재 저장소는 백엔드와 Python 분석 라이브러리를 중심으로 구성한다. 모바일 앱 탑재 및 UI 연동 완료 여부는 별도 확인이 필요하다. 자동 감정 분석은 현재 문서에서 구현이 확인되지 않는다.
+현재 저장소는 백엔드와 Python 분석 라이브러리를 중심으로 구성하고, Figma 'App Screens · tint theory 2'의 화면을 `web/`(React 웹)으로 기능별로 하나씩 연결하는 중이다(연결 현황은 5절 '웹 UI'). 모바일 앱 탑재는 아직 하지 않았다. 자동 감정 분석은 현재 문서에서 구현이 확인되지 않는다.
 
 ### 디자인 및 자료
 
@@ -29,6 +29,7 @@
 | 이미지·수치 처리 | NumPy, OpenCV headless 4.x |
 | 패키지·빌드 | uv, Hatchling |
 | 테스트·린트 | Pytest, HTTPX, Ruff |
+| 웹 UI | React 19, Vite, TypeScript (`web/`, 별도 CSS 토큰 · 추가 UI 라이브러리 없음) |
 | 저장소 | Repository Protocol + In-memory |
 | 외부 모델 | subprocess 어댑터, 선택 패키지 `skin-tone-classifier` |
 
@@ -109,6 +110,27 @@ uv run tint diagnose face.jpg --patch 0,0,40,40   # 기준 패치(y0,x0,y1,x1)�
 - `tint diagnose`는 사진을 저장하거나 전송하지 않고 수치 JSON만 출력한다. 품질 체크에 걸리면 재촬영 사유를 출력하고 종료 코드 2를 돌려준다.
 - `.jpg`/`.png`를 읽으려면 `vision` extra(opencv)가 필요하다. `.npy`(H×W×3 RGB uint8)는 extra 없이 읽는다.
 
+### 웹 UI (Figma 연동)
+
+```bash
+uv run tint serve                 # API 서버 (127.0.0.1:8000)
+cd web && npm install && npm run dev   # http://localhost:5173 — /api 요청을 API 서버로 넘김
+npm run build                     # 타입 검사 + 배포 빌드(web/dist)
+```
+
+- 출처: Figma `App Screens · tint theory 2`(node 564:48747). 색·글자 스타일은 `web/src/styles/tokens.css`, 이미지·아이콘은 `web/src/assets/figma/`에 받아 두었다.
+- 사용자 식별은 기기별 임의 ID를 `X-User-Id`로 보낸다(인증 전 단계). 사진은 보내지 않는다.
+- 진단 결과는 마지막 질문에서 저장 동의를 받아야 서버에 저장된다(`consent=true`, 동의 없으면 버튼 비활성).
+
+| 기능 | Figma 화면 | 웹 경로 | API | 상태 |
+|---|---|---|---|---|
+| 홈 | 01 홈 | `#/` | — | 연결(퀵 진단·진단 바로가기만 동작. 무드 선택·AI 인사이트·톤별 행은 표시만) |
+| 진단 허브 | 진단 허브 | `#/diagnosis` | `GET /me/beauty-id` | 퍼스널컬러만 연결. 감정·피부·체형 카드는 표시만 |
+| 퍼스널컬러 셀프 진단 | 08-q1~q4, 08-5 | `#/diagnosis/self/1~4` | `POST /diagnoses` | 연결 |
+| 진단 결과 | 08-6 (4계절) | `#/result` | (진단 응답) | 연결. 학생 추천 필터·결과 카드 공유·직접 선택하기는 미연결 |
+| 장바구니(추천 립) | 장바구니 · 계절별 추천 | `#/cart` | `GET /recommendations`, `GET /products/{id}/link` | 연결. 룩·호수 변환 탭은 미연결. 상품 사진 대신 쉐이드 색 |
+| 감정(MOOD PICK)·피부·체형·공유·MY 뷰티 | ②·④·⑤ 나머지 | — | `POST /mood-logs` 등 | 다음 단계 |
+
 ### OpenCV 의존성 관리
 
 - OpenCV는 **`opencv-python-headless` 하나만** 설치한다. `skin-tone-classifier`는 `opencv-python`(GUI판)을 요구하는데, 두 배포판은 같은 `cv2/` 폴더를 덮어써 함께 깔리면 한쪽을 지울 때 `cv2`가 통째로 사라진다. 그래서 `pyproject.toml`의 `[tool.uv] override-dependencies = ["opencv-python; sys_platform == 'never'"]`로 `opencv-python`을 해석에서 빼고, `skin` extra에 headless를 직접 넣었다. `stone`은 headless 위에서 실제로 돌려 확인했다(얼굴 검출·`CascadeClassifier` 정상).
@@ -149,7 +171,7 @@ uv run tint diagnose face.jpg --patch 0,0,40,40   # 기준 패치(y0,x0,y1,x1)�
 
 | 메서드·경로 | 설명 |
 |---|---|
-| `POST /diagnoses` | `{type, method, metrics, consent}`. `personal_color`+`camera`(파이프라인 지표), `personal_color`+`self`(셀프 진단 4문항), `skin`+`camera`(광택·홍조·색소). 신뢰도 < 0.6이면 `suggest_self_diagnosis: true` |
+| `POST /diagnoses` | `{type, method, metrics, consent}`. `personal_color`+`camera`(파이프라인 지표), `personal_color`+`self`(셀프 진단 4문항, `lip_color`는 coral_peach·rose_pink·nude_beige·brick_brown·red_berry·fuchsia_plum·none), `skin`+`camera`(광택·홍조·색소). 신뢰도 < 0.6이면 `suggest_self_diagnosis: true` |
 | `GET /me/beauty-id` | 톤·피부 Lab·ITA·베이스 호수(추정)·바우만·파우치 |
 | `GET /recommendations?category=lip&context=tone\|skin\|mood` | 신상 필터(출시 60일 안, 없으면 전체·`candidate_scope="all"`), 점수(톤 ΔE 40·리뷰 25·인기 15·가격 10·무드 10), 다양성 재정렬, 이유 3줄, A/B 버킷 |
 | `POST /scans` | `mode=barcode\|text\|color` → `status`: `confirmed`·`product_confirmed`·`candidates`·`not_found` (아래 '스캔 확정 규칙') + 내 정보 연결 + 구매처 + `notes` |

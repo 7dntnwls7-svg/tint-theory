@@ -1,0 +1,118 @@
+/* 앱 공통 레이아웃과 Figma 공통 컴포넌트 */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font-kr);
+  color: var(--ink);
+  background: var(--surface);
+  -webkit-font-smoothing: antialiased;
+}
+p, h1, h2, h3 { margin: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+a { color: inherit; text-decoration: none; }
+img { display: block; }
+
+/* 데스크톱에서는 Figma 프레임(402×874, 흰 테두리 6, 반경 48)처럼 보이고, 모바일에서는 전체 화면 */
+.device {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 520px) {
+  body { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 24px 0; }
+  .device {
+    width: 402px;
+    height: 874px;
+    min-height: 0;
+    border: 6px solid var(--white);
+    border-radius: 48px;
+    box-shadow: var(--shadow-frame);
+    overflow: hidden;
+  }
+}
+
+.screen { flex: 1; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; padding-top: 8px; }
+.screen--with-nav { padding-bottom: 112px; }
+.body { display: flex; flex-direction: column; padding: 16px 20px 0; }
+.stack-8 { display: flex; flex-direction: column; gap: 8px; }
+.stack-12 { display: flex; flex-direction: column; gap: 12px; }
+.stack-16 { display: flex; flex-direction: column; gap: 16px; }
+.stack-24 { display: flex; flex-direction: column; gap: 24px; }
+.stack-32 { display: flex; flex-direction: column; gap: 32px; }
+.row { display: flex; align-items: center; }
+.row-between { display: flex; align-items: center; justify-content: space-between; }
+.nowrap { white-space: nowrap; }
+.grow { flex: 1 0 0; min-width: 0; }
+
+/* NavBar: 뒤로 · 제목 · 오른쪽 */
+.navbar { height: 48px; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; background: var(--white); }
+.navbar__side { width: 24px; height: 24px; display: flex; align-items: center; justify-content: flex-end; }
+.icon-24 { width: 24px; height: 24px; }
+.icon-20 { width: 20px; height: 20px; }
+
+/* 카드(글래스 흰 배경 + 얇은 선 + 그림자 + 위쪽 하이라이트) */
+.card {
+  position: relative;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow-card), var(--inner-highlight);
+  backdrop-filter: blur(12px);
+}
+.card--28 { border-radius: 28px; }
+.glass {
+  background: var(--white);
+  border: 1.2px solid var(--white);
+  backdrop-filter: blur(12px);
+  filter: drop-shadow(0 8px 12px rgba(23, 19, 27, 0.06));
+}
+
+/* 버튼 */
+.btn-primary, .btn-secondary {
+  height: 56px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
+  font: 700 16px/24px var(--font-kr); letter-spacing: -0.16px; white-space: nowrap;
+  filter: drop-shadow(0 8px 12px rgba(23, 19, 27, 0.06));
+}
+.btn-primary { background: var(--ink); color: var(--white); }
+.btn-primary:disabled { background: var(--gray-300); cursor: not-allowed; }
+.btn-secondary { background: var(--white); border: 1.2px solid var(--white); color: var(--ink); }
+.btn-pill {
+  height: 48px; padding: 0 16px; border-radius: 24px; display: flex; align-items: center; justify-content: center;
+  background: var(--white); border: 1px solid var(--line); font: 700 13px/20px var(--font-kr); white-space: nowrap;
+}
+
+/* 진행 막대 */
+.progress { display: flex; gap: 8px; width: 100%; }
+.progress__seg { flex: 1 0 0; height: 4px; border-radius: 4px; background: var(--line); }
+.progress__seg--on { background: var(--ink); }
+
+/* 상태 알약 */
+.pill { display: inline-flex; padding: 2px 8px; border-radius: 999px; font: 700 12px/20px var(--font-kr); white-space: nowrap; align-self: flex-start; }
+.pill--berry { background: var(--berry-100); color: var(--berry-700); }
+.pill--surface { background: var(--surface); color: var(--text-sub); }
+.pill--ink { background: var(--ink); color: var(--white); }
+
+/* 하단 내비: 글래스 알약 + 활성 탭 잉크 알약 */
+.bottom-nav {
+  position: absolute; left: 10px; right: 10px; bottom: 22px; height: 68px; padding: 8px;
+  display: flex; gap: 4px; border-radius: 36px; z-index: 10;
+}
+@media (max-width: 519px) { .bottom-nav { position: fixed; } }
+.bottom-nav__tab {
+  flex: 1 0 0; min-width: 0; height: 100%; border-radius: 28px; display: flex; align-items: center; justify-content: center;
+  font: 500 13px/20px var(--font-kr); color: var(--text-sub); white-space: nowrap;
+}
+.bottom-nav__tab--active { background: var(--ink); color: var(--white); font-weight: 700; }
+.bottom-nav__tab--en { font-family: var(--font-en); font-weight: 700; letter-spacing: 0.78px; }
+
+/* 칩 */
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 16px; background: var(--white); border: 1px solid var(--line); font: 500 13px/20px var(--font-kr); white-space: nowrap; }
+.chip--filter { font-weight: 700; color: var(--text-sub); }
+.chip--on { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.chip__dot { width: 12px; height: 12px; }
+
+.error-box { padding: 16px; border-radius: 16px; background: var(--berry-100); color: var(--berry-700); font: 500 13px/20px var(--font-kr); }
+.note { font: 400 11px/16px var(--font-kr); color: var(--text-muted); }

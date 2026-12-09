@@ -1,0 +1,53 @@
+/* Figma 'tint theory' 변수·텍스트 스타일을 그대로 옮긴 디자인 토큰 */
+:root {
+  --ink: #17131b;
+  --white: #ffffff;
+  --line: #ece6ea;
+  --surface: #faf7f4;
+  --text-sub: #645d68;
+  --text-muted: #757078;
+  --gray-300: #cfccd3;
+  --berry: #c8325f;
+  --berry-100: #fbe3eb;
+  --berry-700: #a82650;
+  --lilac-100: #ece8ff;
+  --coral-100: #ffe6de;
+  --mood-100: #f6f1fb;
+  --aura-pink: #ffc9d8;
+
+  --font-kr: "Noto Sans KR", system-ui, sans-serif;
+  --font-en: "Inter", "Noto Sans KR", system-ui, sans-serif;
+
+  --shadow-card: 0 8px 24px rgba(23, 19, 27, 0.08);
+  --shadow-soft: 0 8px 12px rgba(23, 19, 27, 0.06);
+  --shadow-frame: 0 16px 40px rgba(23, 19, 27, 0.08);
+  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* 텍스트 스타일 (Figma 이름: 크기·행간 — 언어 굵기) */
+.t-headline { font: 700 28px/36px var(--font-kr); letter-spacing: -0.56px; }
+.t-title-l { font: 700 24px/32px var(--font-kr); letter-spacing: -0.48px; }
+.t-title-m { font: 700 20px/28px var(--font-kr); letter-spacing: -0.4px; }
+.t-title-s { font: 700 18px/28px var(--font-kr); letter-spacing: -0.18px; }
+.t-subhead { font: 700 16px/24px var(--font-kr); letter-spacing: -0.16px; }
+.t-body { font: 400 14px/24px var(--font-kr); }
+.t-body-b { font: 700 14px/24px var(--font-kr); }
+.t-small { font: 400 13px/20px var(--font-kr); }
+.t-small-m { font: 500 13px/20px var(--font-kr); }
+.t-small-b { font: 700 13px/20px var(--font-kr); }
+.t-caption { font: 400 12px/20px var(--font-kr); }
+.t-caption-m { font: 500 12px/20px var(--font-kr); }
+.t-caption-b { font: 700 12px/20px var(--font-kr); }
+.t-micro { font: 400 11px/16px var(--font-kr); }
+.t-micro-m { font: 500 11px/16px var(--font-kr); }
+.t-micro-b { font: 700 11px/16px var(--font-kr); }
+.t-eyebrow { font: 600 11px/16px var(--font-en); letter-spacing: 0.66px; color: var(--berry); }
+.t-en-small-m { font: 500 13px/20px var(--font-en); }
+.t-en-caption-sb { font: 600 12px/20px var(--font-en); }
+.t-en-body-sb { font: 600 14px/24px var(--font-en); }
+
+.c-ink { color: var(--ink); }
+.c-sub { color: var(--text-sub); }
+.c-muted { color: var(--text-muted); }
+.c-berry { color: var(--berry); }
+.c-white { color: var(--white); }

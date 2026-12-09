@@ -64,6 +64,32 @@ def test_self_diagnosis_rules():
         judge_self_diagnosis({"vein": "red"})
 
 
+def test_self_diagnosis_extended_lip_options():
+    """Figma 08-q4의 7개 선택지: 푸시아·플럼은 쿨·딥 계열, 누드 베이지·없음은 중립 투표."""
+    plum = judge_self_diagnosis(
+        {
+            "vein": "blue",
+            "accessory": "silver",
+            "skin_brightness": "medium",
+            "lip_color": "fuchsia_plum",
+        }
+    )
+    assert plum["tone_id"] == "winter_bright" and plum["confidence"] == 0.8
+    nude = judge_self_diagnosis(
+        {
+            "vein": "green",
+            "accessory": "gold",
+            "skin_brightness": "light",
+            "lip_color": "nude_beige",
+        }
+    )
+    assert nude["undertone"] == "warm" and nude["tone_id"] == "spring_light"
+    none = judge_self_diagnosis(
+        {"vein": "blue", "accessory": "silver", "skin_brightness": "light", "lip_color": "none"}
+    )
+    assert none["tone_id"] == "summer_light"
+
+
 def test_skin_judgement_partial_bauman():
     result = judge_skin({"shine": 0.8, "redness": 0.1, "pigmentation": 0.6})
     assert result["bauman"] == "ORP?" and result["axes"]["wrinkle"] is None

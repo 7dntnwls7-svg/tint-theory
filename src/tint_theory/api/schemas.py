@@ -57,7 +57,15 @@ class SelfDiagnosisAnswers(StrictModel):
     vein: Literal["blue", "purple", "green", "mixed"]
     accessory: Literal["silver", "gold", "both"]
     skin_brightness: Literal["light", "medium", "deep"]
-    lip_color: Literal["coral_peach", "rose_pink", "brick_brown", "red_berry"]
+    lip_color: Literal[
+        "coral_peach",
+        "rose_pink",
+        "nude_beige",
+        "brick_brown",
+        "red_berry",
+        "fuchsia_plum",
+        "none",
+    ]
 
 
 _METRIC_MODELS: dict[tuple[str, str], type[StrictModel]] = {

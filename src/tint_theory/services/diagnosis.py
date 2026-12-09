@@ -25,11 +25,30 @@ SELF_QUESTIONS: dict[str, tuple[str, ...]] = {
     "vein": ("blue", "purple", "green", "mixed"),
     "accessory": ("silver", "gold", "both"),
     "skin_brightness": ("light", "medium", "deep"),
-    "lip_color": ("coral_peach", "rose_pink", "brick_brown", "red_berry"),
+    # nude_beige·none은 웜/쿨 근거가 약해 중립(0) 투표로 둔다. fuchsia_plum은 쿨 계열.
+    "lip_color": (
+        "coral_peach",
+        "rose_pink",
+        "nude_beige",
+        "brick_brown",
+        "red_berry",
+        "fuchsia_plum",
+        "none",
+    ),
 }
 _VEIN_VOTE = {"blue": -1, "purple": -1, "green": 1, "mixed": 0}
 _ACCESSORY_VOTE = {"silver": -1, "gold": 1, "both": 0}
-_LIP_VOTE = {"coral_peach": 1, "brick_brown": 1, "rose_pink": -1, "red_berry": -1}
+_LIP_VOTE = {
+    "coral_peach": 1,
+    "brick_brown": 1,
+    "rose_pink": -1,
+    "red_berry": -1,
+    "fuchsia_plum": -1,
+    "nude_beige": 0,
+    "none": 0,
+}
+_DEEP_COOL_LIPS = ("red_berry", "fuchsia_plum")
+_VIVID_LIPS = ("coral_peach", "red_berry", "fuchsia_plum")
 
 
 def judge_self_diagnosis(answers: dict[str, str]) -> dict[str, Any]:
@@ -49,14 +68,14 @@ def judge_self_diagnosis(answers: dict[str, str]) -> dict[str, Any]:
     if warm:
         season = Season.AUTUMN if brightness == "deep" or lip == "brick_brown" else Season.SPRING
     else:
-        season = Season.WINTER if brightness == "deep" or lip == "red_berry" else Season.SUMMER
+        season = Season.WINTER if brightness == "deep" or lip in _DEEP_COOL_LIPS else Season.SUMMER
 
     if brightness == "light":
         sub = SubTone.LIGHT
     elif brightness == "deep":
         sub = SubTone.DEEP
     else:
-        sub = SubTone.BRIGHT if lip in ("coral_peach", "red_berry") else SubTone.MUTE
+        sub = SubTone.BRIGHT if lip in _VIVID_LIPS else SubTone.MUTE
 
     sign = 1 if warm else -1
     agreement = sum(1 for v in votes if v == sign) / 3

@@ -1,0 +1,132 @@
+// FastAPI 백엔드 호출. 개발 서버는 /api를 백엔드로 프록시한다(vite.config.ts).
+// 서버에는 사진을 보내지 않고 수치·답변만 보낸다(백엔드가 이미지 본문을 415로 거부).
+
+import type { SelfAnswers } from "../data/selfDiagnosis";
+
+const BASE = import.meta.env.VITE_API_BASE ?? "/api";
+const USER_KEY = "tint.user_id";
+
+/** 인증 전 단계라 기기별 임의 ID를 X-User-Id로 쓴다(백엔드 deps.current_user 규칙: 영문·숫자·_·- 1~64자). */
+export function userId(): string {
+  let id = localStorage.getItem(USER_KEY);
+  if (!id) {
+    id = `web_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    localStorage.setItem(USER_KEY, id);
+  }
+  return id;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${BASE}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", "X-User-Id": userId(), ...init.headers },
+  });
+  if (!response.ok) {
+    let detail = `요청이 실패했어요 (${response.status})`;
+    try {
+      const body = await response.json();
+      if (typeof body.detail === "string") detail = body.detail;
+    } catch {
+      // 본문이 JSON이 아니면 기본 문구를 쓴다.
+    }
+    throw new ApiError(response.status, detail);
+  }
+  return response.json() as Promise<T>;
+}
+
+export type Season = "spring" | "summer" | "autumn" | "winter";
+
+export interface SelfDiagnosisResult {
+  tone_id: string;
+  label: string;
+  undertone: "warm" | "cool";
+  warmth: number;
+  confidence: number;
+}
+
+export interface DiagnosisResponse {
+  id: string;
+  type: string;
+  method: string;
+  result: SelfDiagnosisResult;
+  confidence: number;
+  created_at: string;
+}
+
+export interface BeautyId {
+  tone: { id: string; label: string; season: Season; sub: string; confidence: number } | null;
+  undertone: string | null;
+  diagnosis_count: number;
+}
+
+export interface ProductView {
+  id: string;
+  brand: string;
+  name: string;
+  sale_price: number | null;
+  price_is_starting: boolean;
+  discount_pct: number | null;
+  season_tags: string[];
+}
+
+export interface ShadeView {
+  id: string;
+  name: string;
+  hex: string;
+  lab_source: string;
+  season_tags: string[];
+}
+
+export interface RecommendationItem {
+  product_id: string;
+  shade_id: string;
+  score: number;
+  reasons: string[];
+  delta_e: number;
+  product: ProductView;
+  shade: ShadeView;
+}
+
+export interface RecommendationResponse {
+  id: string;
+  candidate_scope: string;
+  items: RecommendationItem[];
+}
+
+export interface ProductLink {
+  url: string;
+  partner: string;
+  partnership: string;
+}
+
+export const api = {
+  /** POST /diagnoses — 셀프 진단 4문항. consent=false면 서버가 403으로 저장을 거부한다. */
+  submitSelfDiagnosis: (answers: SelfAnswers, consent: boolean) =>
+    request<DiagnosisResponse>("/diagnoses", {
+      method: "POST",
+      body: JSON.stringify({ type: "personal_color", method: "self", metrics: answers, consent }),
+    }),
+  /** GET /me/beauty-id — 아직 진단 기록이 없으면 null. */
+  beautyId: async (): Promise<BeautyId | null> => {
+    try {
+      return await request<BeautyId>("/me/beauty-id");
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 404 || error.status === 409)) return null;
+      throw error;
+    }
+  },
+  /** GET /recommendations — 톤 기준 립 추천. */
+  recommendations: (limit: number) =>
+    request<RecommendationResponse>(`/recommendations?category=lip&context=tone&limit=${limit}`),
+  /** GET /products/{id}/link — 구매 링크(올리브영 검색, 제휴 가정). */
+  productLink: (productId: string) => request<ProductLink>(`/products/${encodeURIComponent(productId)}/link`),
+};
