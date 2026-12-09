@@ -29,8 +29,8 @@ export interface MoodDraft {
   note: string;
   /** M4에서 저장한 기록 */
   log?: MoodLogItem;
-  /** R에서 받은 추천(log.id 기준). P·C가 같은 결과를 다시 쓴다. */
-  rec?: { logId: string; items: RecommendationItem[] };
+  /** R에서 받은 추천(log.id 기준). P·C가 같은 결과를 다시 쓴다. id는 추천 기록 ID(찜 피드백용, 이전 세션 사본에는 없을 수 있다). */
+  rec?: { logId: string; id?: string; items: RecommendationItem[] };
   /** C에 보여 줄 방금 담은 수량 */
   added?: number;
 }
@@ -44,10 +44,17 @@ export interface CartItem {
   selected: boolean;
 }
 
+/** 찜한 추천 상품. 찜·장바구니 목록에서 장바구니 상품과 함께 고르고 담도록 같은 모양을 쓴다. */
+export interface WishItem extends CartItem {
+  /** 찜할 때 like 피드백을 보낸 추천 기록 ID */
+  recommendationId: string;
+}
+
 const KEYS = {
   answers: "tint.self_answers",
   diagnosis: "tint.last_diagnosis",
   cart: "tint.cart",
+  wishlist: "tint.wishlist",
   mood: "tint.mood_draft",
   skinAnswers: "tint.skin_answers",
   skin: "tint.last_skin",
@@ -137,6 +144,12 @@ export function useCart() {
     [setItems],
   );
   return { items, setItems, addMany };
+}
+
+/** 찜 목록(기기 안에만 저장) */
+export function useWishlist() {
+  const [items, setItems] = useStored<WishItem[]>(localStorage, KEYS.wishlist, []);
+  return { items, setItems };
 }
 
 /** 진행 중인 무드 기록(탭을 닫으면 사라짐) */

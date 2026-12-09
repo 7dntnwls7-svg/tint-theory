@@ -20,12 +20,12 @@ type RecState =
   | { kind: "error"; message: string };
 
 /** StrictMode 이중 실행에도 같은 기록으로 추천을 두 번 만들지 않게 진행 중 요청을 나눠 쓴다. */
-const pending = new Map<string, Promise<RecommendationItem[]>>();
+const pending = new Map<string, Promise<{ id: string; items: RecommendationItem[] }>>();
 
 function fetchMoodRecommendations(logId: string) {
   let request = pending.get(logId);
   if (!request) {
-    request = api.recommendations(RECOMMEND_COUNT, "mood").then((r) => r.items);
+    request = api.recommendations(RECOMMEND_COUNT, "mood").then((r) => ({ id: r.id, items: r.items }));
     pending.set(logId, request);
     request.finally(() => pending.delete(logId)).catch(() => undefined);
   }
@@ -60,9 +60,9 @@ export function MoodResult() {
       .catch(() => active && setLogsError(true));
     if (!cached) {
       fetchMoodRecommendations(log.id)
-        .then((items) => {
+        .then(({ id, items }) => {
           if (!active) return;
-          setDraft((prev) => ({ ...prev, rec: { logId: log.id, items } }));
+          setDraft((prev) => ({ ...prev, rec: { logId: log.id, id, items } }));
           setRec(items.length ? { kind: "ok" } : { kind: "empty" });
         })
         .catch(async (e) => {

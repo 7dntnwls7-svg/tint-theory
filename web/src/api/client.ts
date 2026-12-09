@@ -167,6 +167,39 @@ export interface MoodLogsResponse {
 
 export type RecommendContext = "tone" | "mood";
 
+/** 색조 추천 카테고리(GET /recommendations category) */
+export type ColorCategory = "lip" | "blusher" | "eyeshadow";
+
+/** POST /recommendations/{id}/feedback action. like는 찜, purchase는 구매, dislike는 '안 어울려요'. */
+export type FeedbackAction = "like" | "purchase" | "dislike";
+
+/** GET /promotions/winter 쿠폰(services/promotion.COUPONS). 제휴가 없어 source="example_policy"인 예시 정책이다. */
+export interface PromotionCoupon {
+  code: string;
+  name: string;
+  kind: "percent" | "fixed";
+  value: number;
+  min_spend: number;
+  max_discount: number | null;
+  categories: string[] | null;
+  source: string;
+}
+
+export interface WinterPromotion {
+  coupons: PromotionCoupon[];
+}
+
+/** POST /benefits/calculate 응답(services/promotion.calculate) */
+export interface BenefitResult {
+  lines: { product_id: string; unit_price: number; quantity: number; amount: number }[];
+  subtotal: number;
+  coupon_discount: number;
+  card_discount: number;
+  total: number;
+  policy_source: string;
+  notes: string[];
+}
+
 /** GET /recommendations?category=skincare 상품(services/skincare._item_view). 상품 사진은 없다. */
 export interface SkincareItem {
   product_id: string;
@@ -224,9 +257,23 @@ export const api = {
       throw error;
     }
   },
-  /** GET /recommendations — 립 추천. 기본은 톤 기준, context=mood면 최근 무드 기록까지 반영한다. */
-  recommendations: (limit: number, context: RecommendContext = "tone") =>
-    request<RecommendationResponse>(`/recommendations?category=lip&context=${context}&limit=${limit}`),
+  /** GET /recommendations — 색조 추천(기본 립). 기본은 톤 기준, context=mood면 최근 무드 기록까지 반영한다. */
+  recommendations: (limit: number, context: RecommendContext = "tone", category: ColorCategory = "lip") =>
+    request<RecommendationResponse>(`/recommendations?category=${category}&context=${context}&limit=${limit}`),
+  /** POST /recommendations/{id}/feedback — 찜(like) 등 반응으로 내 추천 가중치를 조정한다. 같은 반응은 한 번만 반영된다. */
+  feedback: (recommendationId: string, shadeId: string, action: FeedbackAction) =>
+    request<{ applied: boolean }>(`/recommendations/${encodeURIComponent(recommendationId)}/feedback`, {
+      method: "POST",
+      body: JSON.stringify({ shade_id: shadeId, action }),
+    }),
+  /** GET /promotions/winter — 겨울 프로모션(쿠폰은 예시 정책). */
+  winterPromotion: () => request<WinterPromotion>("/promotions/winter"),
+  /** POST /benefits/calculate — 상품 금액·쿠폰 할인·결제 예정 금액(쿠폰은 예시 정책). */
+  calculateBenefits: (items: { product_id: string; quantity: number }[], couponCode?: string) =>
+    request<BenefitResult>("/benefits/calculate", {
+      method: "POST",
+      body: JSON.stringify({ items, coupon_code: couponCode }),
+    }),
   /** GET /recommendations?category=skincare — 내 바우만 타입 4단계 루틴. 피부 진단 전이면 409. */
   skincareRoutine: (limit = 1) =>
     request<SkincareRoutine>(`/recommendations?category=skincare&context=skin&limit=${limit}`),

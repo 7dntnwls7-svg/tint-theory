@@ -8,7 +8,7 @@ const TABS: { key: Tab; label: string; path: string; en?: boolean }[] = [
   { key: "diagnosis", label: "진단", path: "/diagnosis" },
   { key: "result", label: "결과", path: "/result" },
   { key: "share", label: "공유", path: "/share" },
-  { key: "profile", label: "내 프로필", path: "/cart", en: true },
+  { key: "profile", label: "내 프로필", path: "/my", en: true },
 ];
 
 export function BottomNav({ active }: { active: Tab }) {

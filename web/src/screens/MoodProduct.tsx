@@ -1,13 +1,17 @@
 // Figma MOOD PICK P 상품 상세(576:26517). R에서 받은 추천 항목(상품·쉐이드·이유)을 그대로 보여 준다.
 // 카탈로그에 상품 사진이 없어 쉐이드 색(hex)으로 이미지 자리를 채운다(장바구니와 같은 방식).
 // Figma의 '오늘의 무드 매칭 92%' 배지는 0~1 매칭값이 있을 때만 쓰는데, API score가 0~100 종합 점수라 넣지 않았다.
+// 찜: P 프레임에는 없고 Figma 'Save / Heart'(564:58708, 추천 상품 찜)를 추천 상품 시트처럼 가격 줄 오른쪽에 둔다.
+// 찜은 기기에만 저장하고, 찜할 때 POST /recommendations/{id}/feedback(like)로 추천 가중치에 반영한다.
 import { useState } from "react";
+import iconHeart from "../assets/figma/icon-heart.svg";
+import iconHeartOn from "../assets/figma/icon-heart-on.svg";
 import { api } from "../api/client";
 import { MoodTexture, Pending } from "../components/Mood";
 import { NavBar } from "../components/NavBar";
 import { BANDS, TEXTURES, levelInfo } from "../data/mood";
 import { navigate } from "../lib/router";
-import { useCart, useMoodDraft } from "../lib/store";
+import { useCart, useMoodDraft, useWishlist } from "../lib/store";
 import { won } from "./Cart";
 import { hasEstimatedColor } from "./MoodResult";
 
@@ -18,6 +22,7 @@ const QUANTITY_MAX = 99;
 export function MoodProduct({ index }: { index: number }) {
   const [draft, setDraft] = useMoodDraft();
   const { setItems } = useCart();
+  const wishlist = useWishlist();
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const item = draft.log && draft.rec?.logId === draft.log.id ? draft.rec.items[index] : undefined;
@@ -40,6 +45,23 @@ export function MoodProduct({ index }: { index: number }) {
   const band = BANDS[levelInfo(draft.log?.level ?? draft.level).band];
   const texture = TEXTURES[band.texture];
   const finish = shade.finish ? FINISH_LABEL[shade.finish] : undefined;
+  const recommendationId = draft.rec?.id;
+  const saved = wishlist.items.some((it) => it.shade.id === shade.id);
+
+  const toggleWish = async () => {
+    setError(null);
+    if (saved) {
+      wishlist.setItems((prev) => prev.filter((it) => it.shade.id !== shade.id));
+      return;
+    }
+    if (!recommendationId) return;
+    wishlist.setItems((prev) => [...prev, { product, shade, quantity: 1, selected: true, recommendationId }]);
+    try {
+      await api.feedback(recommendationId, shade.id, "like");
+    } catch (e) {
+      setError(`찜은 저장했지만 추천에 반영하지 못했어요. ${(e as Error).message}`);
+    }
+  };
 
   const add = () => {
     setItems((prev) =>
@@ -70,13 +92,21 @@ export function MoodProduct({ index }: { index: number }) {
         <div className="stack-4">
           <p className="mood-eyebrow-s">LIP · {product.brand}</p>
           <h2 className="mood-product-title">{product.name}</h2>
-          <p className="row" style={{ gap: 6, alignItems: "baseline" }}>
-            {product.discount_pct ? <span className="mood-price c-rose">{product.discount_pct}%</span> : null}
-            <span className="mood-price">
-              {product.sale_price != null ? won(product.sale_price) : "가격 정보 없음"}
-              {product.price_is_starting ? "~" : ""}
-            </span>
-          </p>
+          <div className="row-between" style={{ gap: 8 }}>
+            <p className="row" style={{ gap: 6, alignItems: "baseline" }}>
+              {product.discount_pct ? <span className="mood-price c-rose">{product.discount_pct}%</span> : null}
+              <span className="mood-price">
+                {product.sale_price != null ? won(product.sale_price) : "가격 정보 없음"}
+                {product.price_is_starting ? "~" : ""}
+              </span>
+            </p>
+            {(saved || recommendationId) && (
+              <button type="button" className={`save-heart${saved ? " save-heart--on" : ""}`} aria-pressed={saved} onClick={toggleWish}>
+                <img src={saved ? iconHeartOn : iconHeart} alt="" width={16} height={16} />
+                {saved ? "찜했어요" : "찜하기"}
+              </button>
+            )}
+          </div>
         </div>
 
         <section className="stack-12">

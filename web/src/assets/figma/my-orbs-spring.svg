@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="62" height="26" viewBox="0 0 62 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Orbs" clip-path="url(#clip0_0_88)">
+<circle id="Ellipse" cx="13" cy="13" r="12" fill="#F7A48B" stroke-width="2" stroke="#17131B"/>
+<circle id="Ellipse_2" cx="31" cy="13" r="12" fill="#C8325F" stroke-width="2" stroke="#17131B"/>
+<circle id="Ellipse_3" cx="49" cy="13" r="12" fill="#E8A06C" stroke-width="2" stroke="#17131B"/>
+</g>
+<defs>
+<clipPath id="clip0_0_88">
+<rect width="62" height="26" fill="white"/>
+</clipPath>
+</defs>
+</svg>

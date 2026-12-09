@@ -10,6 +10,7 @@ import { MoodHome } from "./screens/MoodHome";
 import { MoodProduct } from "./screens/MoodProduct";
 import { MoodResult } from "./screens/MoodResult";
 import { MoodStart } from "./screens/MoodStart";
+import { MyBeauty } from "./screens/MyBeauty";
 import { MoodEmotion, MoodFactor, MoodLevel } from "./screens/MoodSteps";
 import { Result } from "./screens/Result";
 import { SelfQuestion } from "./screens/SelfQuestion";
@@ -78,6 +79,8 @@ function Screen({ path }: { path: string }) {
       return <BodyTee />;
     case "/result":
       return <Result />;
+    case "/my":
+      return <MyBeauty />;
     case "/cart":
       return <Cart />;
     case "/share":
