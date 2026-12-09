@@ -1,4 +1,4 @@
-// Figma 진단 허브(564:52517). 퍼스널컬러·피부 진단이 연결되어 있고 나머지 2개는 다음 단계에서 연결한다.
+// Figma 진단 허브(564:52517). 퍼스널컬러·피부·체형 진단이 연결되어 있고 감정 기반 진단은 다음 단계에서 연결한다.
 import { useEffect, useState } from "react";
 import iconChevronRight from "../assets/figma/icon-chevron-right.svg";
 import orb from "../assets/figma/orb.svg";
@@ -6,14 +6,16 @@ import basicTee from "../assets/figma/basic-tee.svg";
 import { api, type BeautyId } from "../api/client";
 import { BottomNav } from "../components/BottomNav";
 import { SeasonUnit } from "../components/SeasonUnit";
+import { BODY_TYPES } from "../data/body";
 import { SEASONS } from "../data/seasons";
 import { navigate } from "../lib/router";
-import { useLastSkin } from "../lib/store";
+import { useLastBody, useLastSkin } from "../lib/store";
 
 export function DiagnosisHub() {
   const [beauty, setBeauty] = useState<BeautyId | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastSkin] = useLastSkin();
+  const [lastBody] = useLastBody();
 
   useEffect(() => {
     api.beautyId().then(setBeauty, (e: Error) => setError(e.message));
@@ -21,7 +23,8 @@ export function DiagnosisHub() {
 
   const tone = beauty?.tone ?? null;
   const bauman = beauty?.skin?.bauman ?? null;
-  const done = (tone ? 1 : 0) + (bauman ? 1 : 0);
+  const bodyType = beauty?.body_type ?? null;
+  const done = (tone ? 1 : 0) + (bauman ? 1 : 0) + (bodyType ? 1 : 0);
 
   return (
     <>
@@ -93,8 +96,9 @@ export function DiagnosisHub() {
             desc="골격 3타입 → 맞춤 기본 티 · 질문 5개"
             iconBg="var(--coral-100)"
             icon={<img src={basicTee} alt="" width={44} height={44} />}
-            status="아직 안 했어요"
-            statusKind="surface"
+            status={bodyType ? `완료 · ${BODY_TYPES[bodyType].label}` : "아직 안 했어요"}
+            statusKind={bodyType ? "berry" : "surface"}
+            onClick={() => navigate(bodyType && lastBody ? "/body/result" : "/body")}
           />
         </div>
       </div>

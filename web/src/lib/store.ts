@@ -1,6 +1,7 @@
 // 기기 안에만 두는 화면 상태. 진단 결과의 원본은 서버(Beauty ID)에 있고, 여기에는 화면 표시에 필요한 사본만 둔다.
 import { useCallback, useState } from "react";
-import type { DiagnosisResponse, MoodFactor, MoodLogItem, ProductView, RecommendationItem, ShadeView, SkinDiagnosisResult } from "../api/client";
+import type { BodyDiagnosisResult, DiagnosisResponse, MoodFactor, MoodLogItem, ProductView, RecommendationItem, ShadeView, SkinDiagnosisResult } from "../api/client";
+import type { BodyAnswers } from "../data/body";
 import type { SelfAnswers } from "../data/selfDiagnosis";
 import type { SkinAnswers } from "../data/skin";
 
@@ -12,6 +13,12 @@ export interface LastDiagnosis {
 export interface LastSkinDiagnosis {
   answers: SkinAnswers;
   response: DiagnosisResponse<SkinDiagnosisResult>;
+}
+
+/** answers는 질문형(15-1)일 때만 있다. 직접 선택(15-0b)이면 없다. */
+export interface LastBodyDiagnosis {
+  answers?: BodyAnswers;
+  response: DiagnosisResponse<BodyDiagnosisResult>;
 }
 
 /** MOOD PICK 진행 상태(M1~C). 기록 원본은 동의 후 서버(POST /mood-logs)에 있다. */
@@ -44,6 +51,8 @@ const KEYS = {
   mood: "tint.mood_draft",
   skinAnswers: "tint.skin_answers",
   skin: "tint.last_skin",
+  bodyAnswers: "tint.body_answers",
+  body: "tint.last_body",
 } as const;
 
 function read<T>(storage: Storage, key: string, fallback: T): T {
@@ -96,6 +105,20 @@ export function clearSkinAnswers() {
 /** 마지막 피부 진단(동의 후 서버에 저장된 결과의 화면용 사본) */
 export function useLastSkin() {
   return useStored<LastSkinDiagnosis | null>(localStorage, KEYS.skin, null);
+}
+
+/** 진행 중인 체형 진단 답(탭을 닫으면 사라짐) */
+export function useBodyAnswers() {
+  return useStored<Partial<BodyAnswers>>(sessionStorage, KEYS.bodyAnswers, {});
+}
+
+export function clearBodyAnswers() {
+  sessionStorage.removeItem(KEYS.bodyAnswers);
+}
+
+/** 마지막 체형 진단(동의 후 서버에 저장된 결과의 화면용 사본) */
+export function useLastBody() {
+  return useStored<LastBodyDiagnosis | null>(localStorage, KEYS.body, null);
 }
 
 export function useCart() {

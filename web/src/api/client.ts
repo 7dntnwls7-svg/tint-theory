@@ -1,6 +1,7 @@
 // FastAPI 백엔드 호출. 개발 서버는 /api를 백엔드로 프록시한다(vite.config.ts).
 // 서버에는 사진을 보내지 않고 수치·답변만 보낸다(백엔드가 이미지 본문을 415로 거부).
 
+import type { BodyAnswers, BodyType } from "../data/body";
 import type { SelfAnswers } from "../data/selfDiagnosis";
 import type { SkinAnswers, SkinScores } from "../data/skin";
 
@@ -64,6 +65,18 @@ export interface SkinDiagnosisResult {
   confidence: number;
 }
 
+/** 체형 진단 결과(services/diagnosis.judge_body_self · judge_body_manual). 질문 답이나 직접 고른 값이라 측정값이 아니다. */
+export interface BodyDiagnosisResult {
+  body_type: BodyType;
+  label: string;
+  /** 질문형만: 고른 체형을 가리킨 답 수 / 전체 문항 수 */
+  match?: number;
+  total?: number;
+  votes?: Record<BodyType, number>;
+  note: string;
+  confidence: number;
+}
+
 export interface DiagnosisResponse<R = SelfDiagnosisResult> {
   id: string;
   type: string;
@@ -78,6 +91,8 @@ export interface BeautyId {
   undertone: string | null;
   /** bauman: 저장된 바우만 타입(피부 진단 전이면 null) */
   skin: { bauman: string | null } | null;
+  /** 체형 진단 전이면 null */
+  body_type: BodyType | null;
   diagnosis_count: number;
 }
 
@@ -187,6 +202,18 @@ export const api = {
     request<DiagnosisResponse<SkinDiagnosisResult>>("/diagnoses", {
       method: "POST",
       body: JSON.stringify({ type: "skin", method: "self", metrics: answers, consent }),
+    }),
+  /** POST /diagnoses — 체형 질문 5개 답(각 답이 가리키는 체형). consent=false면 서버가 403으로 저장을 거부한다. */
+  submitBodyDiagnosis: (answers: BodyAnswers, consent: boolean) =>
+    request<DiagnosisResponse<BodyDiagnosisResult>>("/diagnoses", {
+      method: "POST",
+      body: JSON.stringify({ type: "body", method: "self", metrics: answers, consent }),
+    }),
+  /** POST /diagnoses — 체형 직접 선택(15-0b). consent=false면 서버가 403으로 저장을 거부한다. */
+  submitBodyManual: (bodyType: BodyType, consent: boolean) =>
+    request<DiagnosisResponse<BodyDiagnosisResult>>("/diagnoses", {
+      method: "POST",
+      body: JSON.stringify({ type: "body", method: "manual", metrics: { body_type: bodyType }, consent }),
     }),
   /** GET /me/beauty-id — 아직 진단 기록이 없으면 null. */
   beautyId: async (): Promise<BeautyId | null> => {

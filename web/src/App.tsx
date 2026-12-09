@@ -1,4 +1,6 @@
 import { useRoute } from "./lib/router";
+import { BodyManual, BodyQuestion, BodyStart } from "./screens/BodyDiagnosis";
+import { BodyResult, BodyTee } from "./screens/BodyResult";
 import { Cart } from "./screens/Cart";
 import { DiagnosisHub } from "./screens/DiagnosisHub";
 import { Home } from "./screens/Home";
@@ -15,6 +17,7 @@ import { SkinQuestion, SkinStart } from "./screens/SkinDiagnosis";
 import { SkinMap, SkinResult, SkinRoutine } from "./screens/SkinResult";
 import { SELF_QUESTIONS } from "./data/selfDiagnosis";
 import { SKIN_STEPS } from "./data/skin";
+import { BODY_QUESTIONS } from "./data/body";
 
 function Screen({ path }: { path: string }) {
   const self = path.match(/^\/diagnosis\/self\/(\d+)$/);
@@ -26,6 +29,11 @@ function Screen({ path }: { path: string }) {
   if (skin) {
     const index = Number(skin[1]) - 1;
     if (index >= 0 && index < SKIN_STEPS.length) return <SkinQuestion key={index} index={index} />;
+  }
+  const body = path.match(/^\/body\/q\/(\d+)$/);
+  if (body) {
+    const index = Number(body[1]) - 1;
+    if (index >= 0 && index < BODY_QUESTIONS.length) return <BodyQuestion key={index} index={index} />;
   }
   const moodProduct = path.match(/^\/mood\/product\/(\d+)$/);
   if (moodProduct) return <MoodProduct key={moodProduct[1]} index={Number(moodProduct[1])} />;
@@ -56,6 +64,14 @@ function Screen({ path }: { path: string }) {
       return <SkinMap />;
     case "/skin/routine":
       return <SkinRoutine />;
+    case "/body":
+      return <BodyStart />;
+    case "/body/manual":
+      return <BodyManual />;
+    case "/body/result":
+      return <BodyResult />;
+    case "/body/tee":
+      return <BodyTee />;
     case "/result":
       return <Result />;
     case "/cart":
