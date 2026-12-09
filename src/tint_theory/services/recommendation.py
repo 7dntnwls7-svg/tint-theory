@@ -51,6 +51,15 @@ DEFAULT_WEIGHTS: dict[str, float] = {
     "price": 10.0,
     "mood": 10.0,
 }
+# context=mood 전용 가중치(설계 추정치). 기본 가중치로는 톤이 순위를 정해 기분이 바뀌어도 추천이 같았다.
+# 피드백으로 학습하지 않는 고정값이며, 학습된 가중치는 tone·skin 추천에만 쓴다.
+MOOD_CONTEXT_WEIGHTS: dict[str, float] = {
+    "mood": 35.0,
+    "tone": 25.0,
+    "review": 20.0,
+    "popularity": 10.0,
+    "price": 10.0,
+}
 CONTEXTS = ("tone", "skin", "mood")
 CATEGORIES = ("lip", "blusher", "eyeshadow")
 FEEDBACK_ACTIONS = {"like": 1.0, "purchase": 1.5, "dislike": -1.0}
@@ -193,7 +202,7 @@ class RecommendationService:
         else:
             mood = self._moods.top_mood(user_id)
         tone_anchors, tone_label = self._tone_target(profile, context)
-        weights = self.weights_for(user_id)
+        weights = dict(MOOD_CONTEXT_WEIGHTS) if context == "mood" else self.weights_for(user_id)
         bucket = ab_bucket(user_id)
 
         pairs, scope = self._candidates(user_id, category, profile)

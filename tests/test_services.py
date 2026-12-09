@@ -22,6 +22,7 @@ from tint_theory.services.events import EventLog
 from tint_theory.services.mood_log import resolve_mood
 from tint_theory.services.recommendation import (
     DEFAULT_WEIGHTS,
+    MOOD_CONTEXT_WEIGHTS,
     RecommendationConfig,
     ab_bucket,
     normalize_weights,
@@ -510,3 +511,15 @@ def test_skin_self_diagnosis_four_axes():
     assert "레티놀" in resistant["ingredients"]
     with pytest.raises(InvalidInputError):
         judge_skin_self({"oil": "all_shiny"})
+
+
+def test_mood_context_uses_mood_weights_and_changes_with_mood(c):
+    """무드 추천은 무드 비중을 키운 고정 가중치를 써서, 기분이 바뀌면 추천 순위도 바뀐다."""
+    c.moods.add("u1", "confident", None, None, True)
+    bold = c.recommendations.recommend("u1", "lip", "mood", limit=3)
+    c.moods.add("u1", "calm", None, None, True)
+    calm = c.recommendations.recommend("u1", "lip", "mood", limit=3)
+    assert bold.weights == calm.weights == MOOD_CONTEXT_WEIGHTS
+    assert [i.shade_id for i in bold.items] != [i.shade_id for i in calm.items]
+    tone = c.recommendations.recommend("u1", "lip", "tone", limit=3)
+    assert tone.weights["tone"] == 40.0  # 톤 추천은 기존 가중치 그대로
