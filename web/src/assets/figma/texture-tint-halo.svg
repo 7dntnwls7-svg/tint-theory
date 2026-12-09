@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="345" height="345" viewBox="0 0 345 345" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle id="Halo" cx="172.5" cy="172.5" r="172.5" fill="url(#paint0_radial_0_296)"/>
+<defs>
+<radialGradient id="paint0_radial_0_296" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(172.5 172.5) scale(172.5)">
+<stop stop-color="#C5E1F9" stop-opacity="0.55"/>
+<stop offset="1" stop-color="#C5E1F9" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>

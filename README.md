@@ -125,12 +125,13 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 
 | 기능 | Figma 화면 | 웹 경로 | API | 상태 |
 |---|---|---|---|---|
-| 홈 | 01 홈 | `#/` | — | 연결(퀵 진단·진단 바로가기만 동작. 무드 선택·AI 인사이트·톤별 행은 표시만) |
+| 홈 | 01 홈 | `#/` | — | 연결(퀵 진단·진단 바로가기·무드 바로가기 동작. AI 인사이트·톤별 행은 표시만) |
 | 진단 허브 | 진단 허브 | `#/diagnosis` | `GET /me/beauty-id` | 퍼스널컬러만 연결. 감정·피부·체형 카드는 표시만 |
 | 퍼스널컬러 셀프 진단 | 08-q1~q4, 08-5 | `#/diagnosis/self/1~4` | `POST /diagnoses` | 연결 |
 | 진단 결과 | 08-6 (4계절) | `#/result` | (진단 응답) | 연결. 학생 추천 필터·결과 카드 공유·직접 선택하기는 미연결 |
 | 장바구니(추천 립) | 장바구니 · 계절별 추천 | `#/cart` | `GET /recommendations`, `GET /products/{id}/link` | 연결. 룩·호수 변환 탭은 미연결. 상품 사진 대신 쉐이드 색 |
-| 감정(MOOD PICK)·피부·체형·공유·MY 뷰티 | ②·④·⑤ 나머지 | — | `POST /mood-logs` 등 | 다음 단계 |
+| 감정 진단(MOOD PICK) | MOOD PICK M0~M4·R·P·C·H·MH | `#/mood`(홈), `#/mood/start`·`level`·`emotion`·`factor`·`result`·`product/:index`·`added`·`history` | `POST /mood-logs`, `GET /me/mood-logs`, `GET /recommendations?context=mood` | 연결. M3에 저장 동의 체크 추가. 인사이트·주간 흐름은 실제 기록으로 계산. 제형 라이브러리(MT)·공유·제형 영상은 미연결. 상품 사진 대신 쉐이드 색 |
+| 피부·체형·공유·MY 뷰티 | ②·④·⑤ 나머지 | — | `POST /diagnoses`(skin+self), `GET /recommendations?category=skincare` 등 | 다음 단계 |
 
 ### OpenCV 의존성 관리
 

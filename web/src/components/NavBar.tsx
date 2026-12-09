@@ -1,14 +1,16 @@
 // 상단 NavBar: 뒤로 · 가운데 제목 · 오른쪽(진행 표시 등)
 import type { ReactNode } from "react";
 import iconBack from "../assets/figma/icon-back.svg";
+import iconBackClear from "../assets/figma/icon-back-clear.svg";
 
-export function NavBar({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
+/** clear: 배경을 비우고 흰 바탕 없는 뒤로 아이콘을 쓴다(그라디언트 화면용). */
+export function NavBar({ title, onBack, right, clear }: { title: string; onBack?: () => void; right?: ReactNode; clear?: boolean }) {
   return (
-    <header className="navbar">
+    <header className={`navbar${clear ? " navbar--clear" : ""}`}>
       <div className="navbar__side" style={{ justifyContent: "flex-start" }}>
         {onBack && (
           <button type="button" aria-label="뒤로" onClick={onBack}>
-            <img src={iconBack} alt="" className="icon-24" />
+            <img src={clear ? iconBackClear : iconBack} alt="" className="icon-24" />
           </button>
         )}
       </div>

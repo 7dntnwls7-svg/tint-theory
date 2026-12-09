@@ -1,0 +1,61 @@
+// Figma MOOD PICK C 담기 완료(576:26590).
+// 담은 상품과 무드 기록을 서버에서 잇지는 않으므로 '함께 기록해 둘게요' 대신 실제로 저장된 것(무드 기록)만 알린다.
+import { NavBar } from "../components/NavBar";
+import { levelInfo } from "../data/mood";
+import { navigate } from "../lib/router";
+import { useMoodDraft } from "../lib/store";
+
+export function MoodAdded() {
+  const [draft] = useMoodDraft();
+  const log = draft.log;
+  const label = log ? levelInfo(log.level ?? draft.level).label : null;
+
+  return (
+    <div className="screen mood-screen">
+      <NavBar title="" onBack={() => navigate("/mood/result")} />
+      <div className="body mood-added">
+        <div className="grow" />
+        <span className="mood-added__check" aria-hidden>
+          ✓
+        </span>
+        <h2 className="mood-title" style={{ textAlign: "center" }}>
+          장바구니에 담았어요
+        </h2>
+        <p className="mood-sub" style={{ textAlign: "center" }}>
+          {log ? "오늘의 무드 기록은 저장되어 있어요." : "담은 상품은 장바구니에서 확인할 수 있어요."}
+          <br />
+          무드 기록에서 기분 흐름을 돌아볼 수 있어요.
+        </p>
+        <section className="mood-insight glass-mood" style={{ alignSelf: "stretch" }}>
+          <div className="row-between mood-row">
+            <span className="c-warm-500">담은 상품</span>
+            <span className="t-body-b">{draft.added ?? 0}개</span>
+          </div>
+          {log && (
+            <div className="row-between mood-row" style={{ gap: 12 }}>
+              <span className="c-warm-500 nowrap">무드 태그</span>
+              <span className="row" style={{ gap: 6, minWidth: 0 }}>
+                <span className="t-body-b mood-ellipsis">{[label, ...log.emotions].join(" · ")}</span>
+                <span className="mood-saved nowrap">기록 저장됨</span>
+              </span>
+            </div>
+          )}
+          <div className="row-between mood-row">
+            <span className="c-warm-500">결제</span>
+            <span className="t-body-b">올리브영 앱에서 진행</span>
+          </div>
+        </section>
+        <div className="grow" />
+        <button type="button" className="btn-mood" onClick={() => navigate("/mood/history")}>
+          무드 기록 보기
+        </button>
+        <button type="button" className="btn-mood btn-mood--glass glass-mood" onClick={() => navigate("/cart")}>
+          장바구니로 이동
+        </button>
+        <button type="button" className="mood-link" onClick={() => navigate("/")}>
+          홈으로
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="21" height="21" viewBox="0 0 21 21" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Bead3">
+<circle cx="10.5" cy="10.5" r="10.5" fill="url(#paint0_radial_0_281)"/>
+<circle cx="10.5" cy="10.5" r="9.6" stroke-width="1.8" stroke="white" stroke-opacity="0.95"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_0_281" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(10.5 10.5) scale(10.5)">
+<stop stop-color="white" stop-opacity="0.1"/>
+<stop offset="1" stop-color="white" stop-opacity="0.5"/>
+</radialGradient>
+</defs>
+</svg>

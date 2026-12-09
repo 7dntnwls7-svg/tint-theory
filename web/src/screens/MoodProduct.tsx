@@ -1,0 +1,138 @@
+// Figma MOOD PICK P 상품 상세(576:26517). R에서 받은 추천 항목(상품·쉐이드·이유)을 그대로 보여 준다.
+// 카탈로그에 상품 사진이 없어 쉐이드 색(hex)으로 이미지 자리를 채운다(장바구니와 같은 방식).
+// Figma의 '오늘의 무드 매칭 92%' 배지는 0~1 매칭값이 있을 때만 쓰는데, API score가 0~100 종합 점수라 넣지 않았다.
+import { useState } from "react";
+import { api } from "../api/client";
+import { MoodTexture, Pending } from "../components/Mood";
+import { NavBar } from "../components/NavBar";
+import { BANDS, TEXTURES, levelInfo } from "../data/mood";
+import { navigate } from "../lib/router";
+import { useCart, useMoodDraft } from "../lib/store";
+import { won } from "./Cart";
+import { hasEstimatedColor } from "./MoodResult";
+
+/** 서버 finish 값(규칙 기반 추정) 한국어 */
+const FINISH_LABEL: Record<string, string> = { matte: "매트", glossy: "글로시", sheer: "시어", satin: "새틴" };
+const QUANTITY_MAX = 99;
+
+export function MoodProduct({ index }: { index: number }) {
+  const [draft, setDraft] = useMoodDraft();
+  const { setItems } = useCart();
+  const [quantity, setQuantity] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+  const item = draft.log && draft.rec?.logId === draft.log.id ? draft.rec.items[index] : undefined;
+
+  if (!item) {
+    return (
+      <div className="screen mood-screen">
+        <NavBar title="상품 상세" onBack={() => navigate("/mood/result")} />
+        <div className="body mood-body stack-16">
+          <p className="mood-sub">상품 정보를 찾지 못했어요. 무드 추천에서 다시 골라 주세요.</p>
+          <button type="button" className="btn-mood" onClick={() => navigate("/mood/result")}>
+            무드 추천 보기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const { product, shade } = item;
+  const band = BANDS[levelInfo(draft.log?.level ?? draft.level).band];
+  const texture = TEXTURES[band.texture];
+  const finish = shade.finish ? FINISH_LABEL[shade.finish] : undefined;
+
+  const add = () => {
+    setItems((prev) =>
+      prev.some((it) => it.shade.id === shade.id)
+        ? prev.map((it) => (it.shade.id === shade.id ? { ...it, quantity: Math.min(QUANTITY_MAX, it.quantity + quantity), selected: true } : it))
+        : [...prev, { product, shade, quantity, selected: true }],
+    );
+    setDraft((prev) => ({ ...prev, added: quantity }));
+    navigate("/mood/added");
+  };
+
+  const openStore = async () => {
+    setError(null);
+    try {
+      const link = await api.productLink(product.id);
+      window.open(link.url, "_blank", "noopener");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  return (
+    <div className="screen mood-screen">
+      <NavBar title="상품 상세" onBack={() => navigate("/mood/result")} right={<Pending className="mood-nav-link">공유</Pending>} />
+      <div className="body mood-body mood-result">
+        <div className="mood-hero" style={{ background: shade.hex }} role="img" aria-label={`${shade.name} 색`} />
+
+        <div className="stack-4">
+          <p className="mood-eyebrow-s">LIP · {product.brand}</p>
+          <h2 className="mood-product-title">{product.name}</h2>
+          <p className="row" style={{ gap: 6, alignItems: "baseline" }}>
+            {product.discount_pct ? <span className="mood-price c-rose">{product.discount_pct}%</span> : null}
+            <span className="mood-price">
+              {product.sale_price != null ? won(product.sale_price) : "가격 정보 없음"}
+              {product.price_is_starting ? "~" : ""}
+            </span>
+          </p>
+        </div>
+
+        <section className="stack-12">
+          <div className="row" style={{ gap: 8 }}>
+            <h3 className="mood-card-title">제형 미리보기</h3>
+            <Pending className="mood-pill">▶ 제형 영상</Pending>
+          </div>
+          <div className="texture-media" style={{ height: 220 }}>
+            <MoodTexture kind={band.texture} size={354} />
+            <span className="texture-media__label">TEXTURE · {texture.name}</span>
+          </div>
+          <p className="mood-caption">
+            오늘 무드 텍스처 예시예요 · 실제 상품 제형과 다를 수 있어요{finish ? ` · 이 쉐이드는 ${finish} 제형으로 추정돼요(이름 기반 추정치)` : ""}
+          </p>
+        </section>
+
+        <section className="mood-insight glass-mood">
+          <h3 className="mood-card-title">왜 추천했나요?</h3>
+          {item.reasons.map((reason) => (
+            <p key={reason} className="mood-reason">
+              <span className="mood-reason__dot" aria-hidden />
+              {reason}
+            </p>
+          ))}
+        </section>
+
+        <section className="stack-12">
+          <p className="row" style={{ gap: 8, alignItems: "baseline" }}>
+            <span className="mood-card-title">컬러</span>
+            <span className="mood-caption-13">{shade.name} 선택됨</span>
+          </p>
+          <span className="mood-shade" style={{ background: shade.hex }} aria-hidden />
+          {hasEstimatedColor([item]) && <p className="mood-micro">쉐이드 색은 실측이 아닌 이름 키워드 추정치예요.</p>}
+        </section>
+
+        <div className="row-between">
+          <span className="mood-card-title">수량</span>
+          <div className="mood-stepper glass-mood">
+            <button type="button" aria-label="수량 줄이기" disabled={quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>
+              −
+            </button>
+            <span>{quantity}</span>
+            <button type="button" aria-label="수량 늘리기" className="c-rose" onClick={() => setQuantity((q) => Math.min(QUANTITY_MAX, q + 1))}>
+              +
+            </button>
+          </div>
+        </div>
+
+        {error && <p className="error-box">{error}</p>}
+        <button type="button" className="btn-mood" onClick={add}>
+          장바구니 담기
+        </button>
+        <button type="button" className="btn-mood btn-mood--glass glass-mood" onClick={openStore}>
+          올리브영에서 보기
+        </button>
+      </div>
+    </div>
+  );
+}

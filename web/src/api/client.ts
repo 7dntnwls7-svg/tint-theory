@@ -84,6 +84,8 @@ export interface ShadeView {
   hex: string;
   lab_source: string;
   season_tags: string[];
+  /** 규칙 기반 추정 제형(matte·glossy·sheer·satin) */
+  finish?: string;
 }
 
 export interface RecommendationItem {
@@ -108,6 +110,35 @@ export interface ProductLink {
   partnership: string;
 }
 
+/** 서버 MoodLogRequest.factors 값 */
+export type MoodFactor = "일·학업" | "연애" | "가족" | "친구" | "건강" | "날씨" | "수면" | "돈" | "자기관리";
+
+export interface MoodLogRequest {
+  level: number;
+  emotions: string[];
+  factors: MoodFactor[];
+  note: string | null;
+  consent: boolean;
+}
+
+export interface MoodLogItem {
+  id: string;
+  mood: string;
+  level: number | null;
+  emotions: string[];
+  factors: MoodFactor[];
+  shade_id: string | null;
+  note: string | null;
+  /** UTC ISO 시각 */
+  created_at: string;
+}
+
+export interface MoodLogsResponse {
+  items: MoodLogItem[];
+}
+
+export type RecommendContext = "tone" | "mood";
+
 export const api = {
   /** POST /diagnoses — 셀프 진단 4문항. consent=false면 서버가 403으로 저장을 거부한다. */
   submitSelfDiagnosis: (answers: SelfAnswers, consent: boolean) =>
@@ -124,9 +155,14 @@ export const api = {
       throw error;
     }
   },
-  /** GET /recommendations — 톤 기준 립 추천. */
-  recommendations: (limit: number) =>
-    request<RecommendationResponse>(`/recommendations?category=lip&context=tone&limit=${limit}`),
+  /** GET /recommendations — 립 추천. 기본은 톤 기준, context=mood면 최근 무드 기록까지 반영한다. */
+  recommendations: (limit: number, context: RecommendContext = "tone") =>
+    request<RecommendationResponse>(`/recommendations?category=lip&context=${context}&limit=${limit}`),
+  /** POST /mood-logs — consent=false면 서버가 403으로 저장을 거부한다. */
+  postMoodLog: (body: MoodLogRequest) =>
+    request<MoodLogItem>("/mood-logs", { method: "POST", body: JSON.stringify(body) }),
+  /** GET /me/mood-logs — 내 무드 기록(최근 것부터). */
+  moodLogs: (limit = 30) => request<MoodLogsResponse>(`/me/mood-logs?limit=${limit}`),
   /** GET /products/{id}/link — 구매 링크(올리브영 검색, 제휴 가정). */
   productLink: (productId: string) => request<ProductLink>(`/products/${encodeURIComponent(productId)}/link`),
 };

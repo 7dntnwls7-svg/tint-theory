@@ -16,7 +16,7 @@ function seasonOfProduct(item: CartItem): Season | null {
   return (tag as Season | undefined) ?? null;
 }
 
-const won = (value: number) => `${value.toLocaleString("ko-KR")}원`;
+export const won = (value: number) => `${value.toLocaleString("ko-KR")}원`;
 
 export function Cart() {
   const { items, setItems } = useCart();

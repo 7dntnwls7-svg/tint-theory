@@ -86,17 +86,17 @@ export function Home() {
             <button type="button" className="btn-pill grow" onClick={() => navigate("/diagnosis")}>
               피부 · 체형 진단
             </button>
-            <span className="btn-pill grow is-pending" title="다음 단계에서 연결해요">
+            <button type="button" className="btn-pill grow" onClick={() => navigate("/mood/start")}>
               오늘 기분으로 고르기
-            </span>
+            </button>
           </div>
 
           <div className="mood-picker glass" style={{ marginTop: -8 }}>
             {MOODS.map((mood, i) => (
-              <div key={mood.label} className={`mood-card${i === 0 ? " mood-card--on" : ""}`}>
+              <button type="button" key={mood.label} className={`mood-card${i === 0 ? " mood-card--on" : ""}`} onClick={() => navigate("/mood")}>
                 <img src={mood.logo} alt="" width={52} height={52} />
                 <span className="t-caption-b">{mood.label}</span>
-              </div>
+              </button>
             ))}
           </div>
 

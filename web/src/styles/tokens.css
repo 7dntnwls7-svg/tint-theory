@@ -15,6 +15,19 @@
   --mood-100: #f6f1fb;
   --aura-pink: #ffc9d8;
 
+  /* MOOD PICK 프레임 색(Figma rose · warm gray) */
+  --rose-50: #fbefee;
+  --rose-100: #f7dedb;
+  --rose-600: #b0505a;
+  --rose-700: #9e3f48;
+  --warm-900: #1f1d22;
+  --warm-700: #4a3b3d;
+  --warm-500: #6e5f61;
+  --warm-400: #8a7b7d;
+  --warm-100: #f1e8e7;
+  --mood-ink: #1e1a21;
+  --shadow-mood: 0 10px 14px rgba(26, 51, 56, 0.07);
+
   --font-kr: "Noto Sans KR", system-ui, sans-serif;
   --font-en: "Inter", "Noto Sans KR", system-ui, sans-serif;
 
@@ -51,3 +64,6 @@
 .c-muted { color: var(--text-muted); }
 .c-berry { color: var(--berry); }
 .c-white { color: var(--white); }
+.c-rose { color: var(--rose-600); }
+.c-warm-500 { color: var(--warm-500); }
+.c-warm-700 { color: var(--warm-700); }

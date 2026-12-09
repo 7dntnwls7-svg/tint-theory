@@ -7,7 +7,7 @@
 | Figma 계층 | 구성 요소 | 코드 위치 | 상태 |
 |---|---|---|---|
 | CLIENT · 온디바이스 ML | 얼굴 검출·피부 영역 분할 | `tint_theory.vision` (`parsing`, `pipeline`) | 파이썬 라이브러리로 구현. 모바일 이식은 범위 밖 |
-| CLIENT · 앱 화면 | 홈·진단·결과·장바구니 UI | `web/`(React·Vite, Figma 'App Screens · tint theory 2') | 핵심 흐름(셀프 진단 → 결과 → 추천) 연결. 나머지 화면은 README 5절 표 기준으로 순차 연결 |
+| CLIENT · 앱 화면 | 홈·진단·결과·장바구니·감정 진단(MOOD PICK) UI | `web/`(React·Vite, Figma 'App Screens · tint theory 2') | 핵심 흐름(셀프 진단 → 결과 → 추천)과 MOOD PICK(기분 → 감정 → 요인 → 무드 추천 → 기록) 연결. 나머지 화면은 README 5절 표 기준으로 순차 연결 |
 | CLIENT · 카메라 모듈 | 가이드·품질 체크·사진 미저장 | `vision/quality.py`, `cli.py`(분석 후 `del image`) | 품질 체크 구현. 촬영 가이드 UI는 범위 밖 |
 | CLIENT · 바코드 | 바코드 인식 | 범위 밖(클라이언트가 GTIN 문자열만 보냄) | `POST /scans` barcode 모드가 GTIN을 받음 |
 | EDGE · API Gateway/BFF | 인증·속도제한·응답 조합 | `api/deps.py`(`X-User-Id`), `api/app.py`(이미지 차단·본문 크기 제한) | 인증은 헤더로 대신함. 속도 제한·CDN은 구현하지 않음 |

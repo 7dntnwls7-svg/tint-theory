@@ -1,12 +1,28 @@
 // 기기 안에만 두는 화면 상태. 진단 결과의 원본은 서버(Beauty ID)에 있고, 여기에는 화면 표시에 필요한 사본만 둔다.
 import { useCallback, useState } from "react";
-import type { DiagnosisResponse, ProductView, ShadeView } from "../api/client";
+import type { DiagnosisResponse, MoodFactor, MoodLogItem, ProductView, RecommendationItem, ShadeView } from "../api/client";
 import type { SelfAnswers } from "../data/selfDiagnosis";
 
 export interface LastDiagnosis {
   answers: SelfAnswers;
   response: DiagnosisResponse;
 }
+
+/** MOOD PICK 진행 상태(M1~C). 기록 원본은 동의 후 서버(POST /mood-logs)에 있다. */
+export interface MoodDraft {
+  level: number;
+  emotions: string[];
+  factors: MoodFactor[];
+  note: string;
+  /** M4에서 저장한 기록 */
+  log?: MoodLogItem;
+  /** R에서 받은 추천(log.id 기준). P·C가 같은 결과를 다시 쓴다. */
+  rec?: { logId: string; items: RecommendationItem[] };
+  /** C에 보여 줄 방금 담은 수량 */
+  added?: number;
+}
+
+export const EMPTY_MOOD_DRAFT: MoodDraft = { level: 3, emotions: [], factors: [], note: "" };
 
 export interface CartItem {
   product: ProductView;
@@ -19,6 +35,7 @@ const KEYS = {
   answers: "tint.self_answers",
   diagnosis: "tint.last_diagnosis",
   cart: "tint.cart",
+  mood: "tint.mood_draft",
 } as const;
 
 function read<T>(storage: Storage, key: string, fallback: T): T {
@@ -75,4 +92,13 @@ export function useCart() {
     [setItems],
   );
   return { items, setItems, addMany };
+}
+
+/** 진행 중인 무드 기록(탭을 닫으면 사라짐) */
+export function useMoodDraft() {
+  return useStored<MoodDraft>(sessionStorage, KEYS.mood, EMPTY_MOOD_DRAFT);
+}
+
+export function clearMoodDraft() {
+  sessionStorage.removeItem(KEYS.mood);
 }
