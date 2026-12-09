@@ -163,6 +163,40 @@ def judge_skin_self(answers: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+BODY_TYPES = {"straight": "스트레이트", "wave": "웨이브", "natural": "내추럴"}
+BODY_QUESTIONS = ("wrist", "collarbone", "flesh", "waist", "style")
+
+
+def judge_body_self(answers: dict[str, Any]) -> dict[str, Any]:
+    """체형 5문항(자기 보고) 다수결. 동점이면 앞 문항(골격을 묻는 손목부터)에서 먼저 고른 체형."""
+    picked = [answers.get(q) for q in BODY_QUESTIONS]
+    if any(p not in BODY_TYPES for p in picked):
+        raise InvalidInputError(f"체형 답은 {sorted(BODY_TYPES)} 중 하나여야 합니다.")
+    votes = {t: picked.count(t) for t in BODY_TYPES}
+    top = max(picked, key=lambda t: (votes[t], -picked.index(t)))
+    return {
+        "body_type": top,
+        "label": BODY_TYPES[top],
+        "match": votes[top],
+        "total": len(picked),
+        "votes": votes,
+        "note": "질문 답(자기 보고)으로 정한 체형이며 측정값이 아닙니다.",
+        "confidence": round(votes[top] / len(picked), 4),
+    }
+
+
+def judge_body_manual(choice: dict[str, Any]) -> dict[str, Any]:
+    body_type = choice.get("body_type")
+    if body_type not in BODY_TYPES:
+        raise InvalidInputError(f"체형은 {sorted(BODY_TYPES)} 중 하나여야 합니다.")
+    return {
+        "body_type": body_type,
+        "label": BODY_TYPES[body_type],
+        "note": "사용자가 직접 고른 체형입니다.",
+        "confidence": 1.0,
+    }
+
+
 class DiagnosisService:
     def __init__(
         self, records: RecordRepository, profiles: ProfileService, events: EventLog
@@ -191,6 +225,10 @@ class DiagnosisService:
             result = judge_skin_self(metrics)
             confidence = result["confidence"]
             suggest = False
+        elif diagnosis_type == "body" and method in ("self", "manual"):
+            result = (judge_body_self if method == "self" else judge_body_manual)(metrics)
+            confidence = result["confidence"]
+            suggest = False
         else:
             raise InvalidInputError(
                 f"지원하지 않는 진단 조합입니다: type={diagnosis_type}, method={method}"
@@ -209,8 +247,10 @@ class DiagnosisService:
         self._records.add_diagnosis(diagnosis)
         if diagnosis_type == "personal_color":
             self._profiles.apply_personal_color(diagnosis)
-        else:
+        elif diagnosis_type == "skin":
             self._profiles.apply_skin(diagnosis)
+        else:
+            self._profiles.apply_body(diagnosis)
         self._events.record(
             "diagnosis_saved",
             user_id,

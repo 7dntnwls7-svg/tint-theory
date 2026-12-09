@@ -82,19 +82,40 @@ class SkinSelfAnswers(StrictModel):
     wrinkle_marks: Literal["stays", "after_sleep", "fades_fast", "rarely"]
 
 
+BodyType = Literal["straight", "wave", "natural"]
+
+
+class BodySelfAnswers(StrictModel):
+    """체형 질문형 진단(Figma 15-1~15-1e). 각 답은 그 선택지가 가리키는 체형이다."""
+
+    wrist: BodyType  # 손목과 손
+    collarbone: BodyType  # 쇄골과 어깨
+    flesh: BodyType  # 살의 질감
+    waist: BodyType  # 허리선과 무게중심
+    style: BodyType  # '잘 어울린다'는 말을 들었던 옷
+
+
+class BodyManualChoice(StrictModel):
+    """체형 직접 선택(Figma 15-0b)."""
+
+    body_type: BodyType
+
+
 _METRIC_MODELS: dict[tuple[str, str], type[StrictModel]] = {
     ("personal_color", "camera"): CameraPersonalColorMetrics,
     ("personal_color", "self"): SelfDiagnosisAnswers,
     ("skin", "camera"): SkinMetrics,
     ("skin", "self"): SkinSelfAnswers,
+    ("body", "self"): BodySelfAnswers,
+    ("body", "manual"): BodyManualChoice,
 }
 
 
 class DiagnosisRequest(StrictModel):
     """`metrics`는 수치(셀프 진단이면 4문항 답)만. 조합별 스키마로 다시 검증한다."""
 
-    type: Literal["personal_color", "skin"]
-    method: Literal["camera", "self"]
+    type: Literal["personal_color", "skin", "body"]
+    method: Literal["camera", "self", "manual"]
     metrics: dict[ShortText, float | ShortText | None] = Field(max_length=40)
     consent: bool = Field(description="진단 결과 저장 동의. false면 저장하지 않는다.")
 
@@ -116,7 +137,7 @@ class DiagnosisRequest(StrictModel):
 
 class PreferencesUpdate(StrictModel):
     caution_ingredients: list[Ingredient] | None = Field(default=None, max_length=50)
-    body_type: str | None = Field(default=None, max_length=32)
+    body_type: BodyType | None = None
 
 
 class FeedbackRequest(StrictModel):

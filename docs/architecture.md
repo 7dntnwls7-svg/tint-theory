@@ -88,7 +88,7 @@ tone 구성 점수의 기준 색: `context=tone`·`mood`는 16톤 립 앵커, `s
 
 | 메서드·경로 | 라우터 | 서비스 |
 |---|---|---|
-| `POST /diagnoses` | `api/routers/diagnoses.py` | `DiagnosisService.submit`(피부 질문형 `skin`+`self` → `judge_skin_self`) |
+| `POST /diagnoses` | `api/routers/diagnoses.py` | `DiagnosisService.submit`(피부 질문형 `skin`+`self` → `judge_skin_self`, 체형 `body`+`self`·`manual` → `judge_body_self`·`judge_body_manual` → `ProfileService.apply_body`) |
 | `GET /me/beauty-id` | `api/routers/me.py` | `ProfileService.beauty_id` |
 | `GET /recommendations?category=lip&context=tone\|skin\|mood` | `api/routers/recommendations.py` | `RecommendationService.recommend`. `category=skincare`(context=skin)는 `SkincareService.routine` |
 | `POST /scans` | `api/routers/scans.py` | `ScanService.scan` |

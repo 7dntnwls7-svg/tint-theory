@@ -64,6 +64,14 @@ class ProfileService:
         self._users.save_profile(profile)
         return profile
 
+    def apply_body(self, diagnosis: Diagnosis) -> BeautyProfile:
+        profile = self.get_or_create(diagnosis.user_id)
+        profile.body_type = diagnosis.result["body_type"]
+        profile.last_diagnosis_id = diagnosis.id
+        profile.updated_at = utcnow()
+        self._users.save_profile(profile)
+        return profile
+
     def update_preferences(
         self, user_id: str, caution_ingredients: list[str] | None, body_type: str | None
     ) -> BeautyProfile:

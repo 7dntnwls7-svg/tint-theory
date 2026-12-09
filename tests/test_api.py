@@ -567,3 +567,56 @@ def test_skincare_routine_requires_skin_diagnosis(client, diagnosed_client):
     assert response.status_code == 409
     wrong = diagnosed_client.get("/recommendations?category=skincare&context=tone", headers=USER)
     assert wrong.status_code == 422
+
+
+def test_post_diagnoses_body_self_and_manual(client):
+    answers = {
+        "wrist": "straight",
+        "collarbone": "straight",
+        "flesh": "natural",
+        "waist": "straight",
+        "style": "straight",
+    }
+    response = client.post(
+        "/diagnoses",
+        headers=USER,
+        json={"type": "body", "method": "self", "metrics": answers, "consent": True},
+    )
+    assert response.status_code == 201
+    assert response.json()["result"]["match"] == 4
+    assert client.get("/me/beauty-id", headers=USER).json()["body_type"] == "straight"
+    manual = client.post(
+        "/diagnoses",
+        headers=USER,
+        json={
+            "type": "body",
+            "method": "manual",
+            "metrics": {"body_type": "natural"},
+            "consent": True,
+        },
+    )
+    assert manual.status_code == 201
+    assert client.get("/me/beauty-id", headers=USER).json()["body_type"] == "natural"
+    for bad in (
+        {"type": "body", "method": "self", "metrics": {**answers, "waist": "pear"}},
+        {"type": "body", "method": "camera", "metrics": answers},
+        {"type": "skin", "method": "manual", "metrics": {"body_type": "wave"}},
+    ):
+        assert (
+            client.post("/diagnoses", headers=USER, json={**bad, "consent": True}).status_code
+            == 422
+        )
+    refused = client.post(
+        "/diagnoses",
+        headers=USER,
+        json={
+            "type": "body",
+            "method": "manual",
+            "metrics": {"body_type": "wave"},
+            "consent": False,
+        },
+    )
+    assert refused.status_code == 403
+    assert (
+        client.patch("/me/beauty-id", headers=USER, json={"body_type": "pear"}).status_code == 422
+    )

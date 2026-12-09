@@ -10,7 +10,12 @@ from conftest import CAMERA_METRICS
 from tint_theory.api.deps import build_container
 from tint_theory.models import Product
 from tint_theory.services.catalog import CatalogService
-from tint_theory.services.diagnosis import judge_self_diagnosis, judge_skin, judge_skin_self
+from tint_theory.services.diagnosis import (
+    judge_body_self,
+    judge_self_diagnosis,
+    judge_skin,
+    judge_skin_self,
+)
 from tint_theory.services.errors import (
     ConsentRequiredError,
     ExternalServiceError,
@@ -523,3 +528,29 @@ def test_mood_context_uses_mood_weights_and_changes_with_mood(c):
     assert [i.shade_id for i in bold.items] != [i.shade_id for i in calm.items]
     tone = c.recommendations.recommend("u1", "lip", "tone", limit=3)
     assert tone.weights["tone"] == 40.0  # 톤 추천은 기존 가중치 그대로
+
+
+def test_body_self_diagnosis_majority_and_tie_break():
+    """체형 5문항 다수결(Figma 15-2 예시: 5개 중 4개가 웨이브 → 일치도 4/5)."""
+    wave = judge_body_self(
+        {
+            "wrist": "wave",
+            "collarbone": "wave",
+            "flesh": "wave",
+            "waist": "wave",
+            "style": "straight",
+        }
+    )
+    assert (wave["body_type"], wave["match"], wave["total"]) == ("wave", 4, 5)
+    tie = judge_body_self(
+        {
+            "wrist": "natural",
+            "collarbone": "straight",
+            "flesh": "straight",
+            "waist": "natural",
+            "style": "wave",
+        }
+    )
+    assert tie["body_type"] == "natural"  # 2:2 동점이면 손목(첫 문항) 답 쪽
+    with pytest.raises(InvalidInputError):
+        judge_body_self({"wrist": "wave"})
