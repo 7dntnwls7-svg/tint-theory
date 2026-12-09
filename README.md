@@ -132,7 +132,7 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 | 장바구니(추천 립) | 장바구니 · 계절별 추천 | `#/cart` | `GET /recommendations`, `GET /products/{id}/link` | 연결. 룩·호수 변환 탭은 미연결. 상품 사진 대신 쉐이드 색 |
 | 감정 진단(MOOD PICK) | MOOD PICK M0~M4·R·P·C·H·MH | `#/mood`(홈), `#/mood/start`·`level`·`emotion`·`factor`·`result`·`product/:index`·`added`·`history` | `POST /mood-logs`, `GET /me/mood-logs`, `GET /recommendations?context=mood` | 연결. M3에 저장 동의 체크 추가. 인사이트·주간 흐름은 실제 기록으로 계산. 제형 라이브러리(MT)·공유·제형 영상은 미연결. 상품 사진 대신 쉐이드 색 |
 | 피부 진단(바우만 16타입) | 10-0~10-5 | `#/skin`, `#/skin/q/1~4`, `#/skin/result`, `#/skin/map`, `#/skin/routine` | `POST /diagnoses`(skin+self), `GET /recommendations?category=skincare&context=skin` | 연결. 마지막 질문에 저장 동의 체크 추가. 상품 사진 대신 단계 이름 박스, 가격은 확인일과 함께 표시. 루틴 상단의 립·블러셔·섀도우 탭은 미연결 |
-| 체형 진단 | 15-0~15-4e, 15-0b | `#/body`, `#/body/q/1~5`, `#/body/manual`, `#/body/result`, `#/body/tee` | `POST /diagnoses`(body+self·manual), `GET /me/beauty-id` | 연결. 마지막 질문·직접 선택에 저장 동의 체크 추가. 기본 티는 상품이 아닌 스타일 예시(가격·링크 없음). Figma에 없는 체형×계절 색은 `web/src/data/seasons.ts` 색. '코디 보기'는 미연결 |
+| 체형 진단 | 15-0~15-4e, 15-0b | `#/body`, `#/body/q/1~5`, `#/body/manual`, `#/body/result`, `#/body/tee` | `POST /diagnoses`(body+self·manual), `GET /me/beauty-id` | 연결. 마지막 질문·직접 선택에 저장 동의 체크 추가. 기본 티는 상품이 아닌 스타일 예시(가격·링크 없음). 티 색은 퍼스널컬러 계절로만 정함(봄·여름·가을은 Figma 색, Figma에 없는 겨울은 `web/src/data/seasons.ts` 색). '코디 보기'는 미연결 |
 | 공유·MY 뷰티 | ⑤ 나머지 | — | `GET /me/beauty-id` 등 | 다음 단계 |
 
 ### OpenCV 의존성 관리

@@ -1,6 +1,6 @@
 // Figma 15 체형 진단(골격 3타입). value는 백엔드 BodySelfAnswers(api/schemas.py)의 값과 같다.
 // 판정·일치도는 서버(POST /diagnoses type=body)가 정하고, 여기에는 화면 문구만 둔다.
-// 핏·넥라인·소재는 체형으로, 색은 퍼스널컬러로 고른다(15-4). Figma에 없는 체형 × 계절 조합과 겨울은 seasons.ts 색만 쓴다.
+// 핏·넥라인·소재는 체형으로, 색은 퍼스널컬러 계절로만 고른다(15-4). Figma에 없는 겨울은 seasons.ts 색을 쓴다.
 
 import teeWave from "../assets/figma/body-tee-wave.svg";
 import teeStraight from "../assets/figma/body-tee-straight.svg";
@@ -210,9 +210,11 @@ export interface TeePalette {
   cards: TeeColor[];
 }
 
-/** Figma 15-4 세 조합(웨이브 × 봄 · 스트레이트 × 여름 · 내추럴 × 가을)의 옷 색 그대로 */
-const FIGMA_PALETTES: Partial<Record<`${BodyType}_${Season}`, TeePalette>> = {
-  wave_spring: {
+/** Figma 15-4 계절 색(웨이브 × 봄 · 스트레이트 × 여름 · 내추럴 × 가을 예시). 색은 계절로만 정하므로 체형과 상관없이 쓴다.
+ *  img는 그 예시 체형의 Figma 그림이고, 다른 체형이면 fill로 실루엣을 칠한다. */
+const FIGMA_PALETTES: Partial<Record<Season, TeePalette & { body: BodyType }>> = {
+  spring: {
+    body: "wave",
     tones: [
       { label: "아이보리", dot: dotIvory },
       { label: "코랄 핑크", dot: dotCoralPink },
@@ -220,12 +222,13 @@ const FIGMA_PALETTES: Partial<Record<`${BodyType}_${Season}`, TeePalette>> = {
     ],
     avoid: "블랙 · 회청색",
     cards: [
-      { colors: "아이보리 · 코랄 핑크 · 카멜", tone: "봄 웜 아이보리", img: teeWave },
-      { colors: "코랄 핑크 · 아이보리", tone: "봄 웜 코랄", img: teeWave },
-      { colors: "라이트 카멜 · 피치", tone: "봄 웜 카멜", img: teeWave },
+      { colors: "아이보리 · 코랄 핑크 · 카멜", tone: "봄 웜 아이보리", fill: "#FFF4E3", img: teeWave },
+      { colors: "코랄 핑크 · 아이보리", tone: "봄 웜 코랄", fill: "#FF9E85", img: teeWave },
+      { colors: "라이트 카멜 · 피치", tone: "봄 웜 카멜", fill: "#D9A86C", img: teeWave },
     ],
   },
-  straight_summer: {
+  summer: {
+    body: "straight",
     tones: [
       { label: "화이트", dot: dotWhite },
       { label: "라벤더", dot: dotLavender },
@@ -233,12 +236,13 @@ const FIGMA_PALETTES: Partial<Record<`${BodyType}_${Season}`, TeePalette>> = {
     ],
     avoid: "오렌지 · 머스터드",
     cards: [
-      { colors: "화이트 · 라벤더", tone: "여름 쿨 화이트", img: teeStraight },
-      { colors: "라벤더 · 소프트 그레이", tone: "여름 쿨 라벤더", img: teeStraightLavender },
-      { colors: "소프트 스카이 · 화이트", tone: "여름 쿨 스카이", img: teeStraightSky },
+      { colors: "화이트 · 라벤더", tone: "여름 쿨 화이트", fill: "#FFFFFF", img: teeStraight },
+      { colors: "라벤더 · 소프트 그레이", tone: "여름 쿨 라벤더", fill: "#CFC4F5", img: teeStraightLavender },
+      { colors: "소프트 스카이 · 화이트", tone: "여름 쿨 스카이", fill: "#BCD8F5", img: teeStraightSky },
     ],
   },
-  natural_autumn: {
+  autumn: {
+    body: "natural",
     tones: [
       { label: "오트밀", dot: dotOatmeal },
       { label: "카키", dot: dotKhaki },
@@ -246,9 +250,9 @@ const FIGMA_PALETTES: Partial<Record<`${BodyType}_${Season}`, TeePalette>> = {
     ],
     avoid: "쿨 핑크 · 형광",
     cards: [
-      { colors: "오트밀 · 베이지", tone: "가을 웜 오트밀", img: teeNaturalOatmeal },
-      { colors: "카키 · 올리브", tone: "가을 웜 카키", img: teeNaturalKhaki },
-      { colors: "테라코타 · 브라운", tone: "가을 웜 테라코타", img: teeNaturalTerracotta },
+      { colors: "오트밀 · 베이지", tone: "가을 웜 오트밀", fill: "#E8DCC8", img: teeNaturalOatmeal },
+      { colors: "카키 · 올리브", tone: "가을 웜 카키", fill: "#8C8A5A", img: teeNaturalKhaki },
+      { colors: "테라코타 · 브라운", tone: "가을 웜 테라코타", fill: "#C2683F", img: teeNaturalTerracotta },
     ],
   },
 };
@@ -269,10 +273,14 @@ const CHIP_FILL: Record<string, string> = {
   푸시아: "#C02C8A",
 };
 
-/** 15-4 체형 × 계절 색. Figma에 없는 조합은 seasons.ts의 어울리는 색 3개와 피할 색만 쓴다. */
+/** 15-4 계절 색. 봄·여름·가을은 Figma 색, Figma에 없는 겨울은 seasons.ts의 어울리는 색 3개와 피할 색. */
 export function teePalette(body: BodyType, season: Season): TeePalette {
-  const figma = FIGMA_PALETTES[`${body}_${season}`];
-  if (figma) return figma;
+  const figma = FIGMA_PALETTES[season];
+  if (figma) {
+    const { body: example, ...palette } = figma;
+    if (example === body) return palette;
+    return { ...palette, cards: palette.cards.map(({ img: _img, ...card }) => card) };
+  }
   const info = SEASONS[season];
   const [a, b, c] = info.good;
   const lines = [[a, b, c], [b, a], [c, b]];
