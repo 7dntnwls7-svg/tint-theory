@@ -39,6 +39,14 @@ Claude in Chrome으로 Colab에 노트북을 올리고 런타임을 Python 3과 
   - 해결: MAVE 셀에서 clone한 뒤 `git lfs pull --include "labels/*_sample.jsonl"`로 샘플 두 파일(약 10KB)만 받는다. Colab에 git-lfs가 없으면 apt로 설치한다.
   - 검증: 로컬에서 LFS를 생략한 새 clone으로 에러를 재현하고, 수정 후 샘플 20개가 파싱되는 것을 확인했다. 이어서 Colab 2차 실행에서 ✅를 확인했다.
 
+## 로컬 재실행 (2026-12-11, 경로 오류 수정 후)
+
+- **에러 → 원인 → 해결**: 로컬 실행 시 결과(`results/`, `summary.json`)가 이 저장소가 아니라 다른 clone(`C:\Users\aaa\Documents\GitHub\tint-theory\notebooks`)에 저장됐다 → 0번 셀의 로컬 `NB_DIR` 기본값이 그 경로로 고정돼 있었다 → 노트북 폴더(Jupyter) 또는 실행 폴더의 `notebooks/`(papermill)를 쓰도록 바꿨다(`TINT_NB_DIR`로 덮어쓰기 가능).
+- 첫 셀에 Colab 배지(GitHub에서 바로 열기)를 추가했다. 저장소가 비공개라 처음 열 때 Colab의 GitHub 권한 승인이 필요하다.
+- 같은 env(`tint-papers`, RTX 3050)에서 papermill로 '모두 실행': 8개 ✅, CatchTone ⚠️(부분 재현, 이전과 같음), 에러 셀 0개. 시간(초): CASCo 3.3 · BiSeNet 7.4 · face-makeup 21.1 · EleGANt 11.8 · CPM 97.5 · SpMT 54.2 · BeautyGAN 16.1 · MAVE 18.7 · CatchTone 8.5.
+- SpMT는 참조를 무작위로 고르므로 저장된 예시 3장이 바뀌었다(`06_spmt_normal_0~2_demo.jpg`). 이번 실행에서 만들어지지 않은 이전 `06_spmt_normal_3_demo.jpg`는 지웠다.
+- 이 노트북의 입력은 각 저장소의 예시 이미지이며 028 한국인 사진이 아니다. 028은 [`kr028_korean_skin.ipynb`](kr028_korean_skin.ipynb)에서 본인 드라이브의 zip으로 돌린다.
+
 ## 결과 이미지
 
 | 파일 | 내용 |

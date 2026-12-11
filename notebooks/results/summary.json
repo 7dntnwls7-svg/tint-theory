@@ -9,88 +9,88 @@
   "SkinToneClassifier": {
    "status": "✅",
    "device": "CPU",
-   "seconds": 4.5,
+   "seconds": 3.3,
    "note": "stone CLI, docs/demo.png → skin #E5C8A6 라벨 CH 정확도 86.53",
    "outputs": [
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\01_stone_demo-1.jpg"
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\01_stone_demo-1.jpg"
    ]
   },
   "face-parsing (BiSeNet)": {
    "status": "✅",
    "device": "GPU",
-   "seconds": 10.5,
+   "seconds": 7.4,
    "note": "116_ori.png → 19클래스 마스크, 입술(12,13) 픽셀 2972개, 입술 평균 RGB [165.0, 92.0, 99.0]",
    "outputs": [
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\02_faceparsing_116_compare.jpg"
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\02_faceparsing_116_compare.jpg"
    ]
   },
   "face-makeup": {
    "status": "✅",
    "device": "GPU",
-   "seconds": 34.0,
+   "seconds": 21.1,
    "note": "116.jpg 입술만 3색(코랄·로즈·브릭) 변경. 원본|코랄|로즈|브릭",
    "outputs": [
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\03_facemakeup_116_lips.jpg"
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\03_facemakeup_116_lips.jpg"
    ]
   },
   "EleGANt": {
    "status": "✅",
    "device": "GPU",
-   "seconds": 16.9,
+   "seconds": 11.8,
    "note": "assets source×reference 3쌍 (원본|참조|결과)",
    "outputs": [
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\04_elegant_result_0.jpg",
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\04_elegant_result_1.jpg",
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\04_elegant_result_2.jpg"
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\04_elegant_result_0.jpg",
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\04_elegant_result_1.jpg",
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\04_elegant_result_2.jpg"
    ]
   },
   "CPM": {
    "status": "✅",
    "device": "GPU(torch)+CPU(TF PRNet)",
-   "seconds": 190.0,
+   "seconds": 97.5,
    "note": "style-1 → non-makeup, 색만 / 색+패턴 (참조|입력|결과). tf.compat.v1+tf_slim, smp 0.1.3",
    "outputs": [
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\05_cpm_color.jpg",
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\05_cpm_color_pattern.jpg"
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\05_cpm_color.jpg",
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\05_cpm_color_pattern.jpg"
    ]
   },
   "SpMT": {
    "status": "✅",
    "device": "GPU",
-   "seconds": 65.4,
+   "seconds": 54.2,
    "note": "MT-Dataset 예시 normal 모드 4회(참조 무작위, 서로 다른 쌍 3개 저장: 원본|참조|결과) + 임의 이미지(beyond_mt) 모드 4장(윗줄 원본·참조, 아랫줄 결과)",
    "outputs": [
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\06_spmt_normal_0_demo.jpg",
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\06_spmt_normal_2_demo.jpg",
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\06_spmt_normal_3_demo.jpg",
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\06_spmt_general_strip.jpg"
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\06_spmt_normal_0_demo.jpg",
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\06_spmt_normal_1_demo.jpg",
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\06_spmt_normal_2_demo.jpg",
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\06_spmt_general_strip.jpg"
    ]
   },
   "BeautyGAN (honlan)": {
    "status": "✅",
    "device": "CPU",
-   "seconds": 22.2,
+   "seconds": 16.1,
    "note": "xfsy_0068 에 makeup 9장 각각 적용(윗줄 참조, 아랫줄 결과). tf.compat.v1 패치",
    "outputs": [
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\07_beautygan_result.jpg"
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\07_beautygan_result.jpg"
    ]
   },
   "MAVE": {
    "status": "✅",
    "device": "CPU",
-   "seconds": 27.3,
+   "seconds": 18.7,
    "note": "라벨(속성·근거 span)만 공개. 원문 paragraphs 는 Amazon 2018 메타데이터 별도 신청 필요. 립·메이크업 카테고리: {'Lip Makeup': 2}",
    "outputs": [
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\mave_sample_attributes.txt"
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\mave_sample_attributes.txt"
    ]
   },
   "CatchTone": {
    "status": "⚠️",
    "device": "CPU",
-   "seconds": 15.3,
+   "seconds": 8.5,
    "note": "부분 재현: classifier.sav·Pantone 데이터 미공개 → 앙상블 노트북 데이터로 재학습 후 Main 로직 실행. 볼 Lab(a,b)=(146.0,139.5) → cool | 눈 영역 dark, L std=23.63 → dark | 계절=winter | PCCS=dark_grayish  (피부 RGB=[161, 114, 106], S=87, V=161)",
    "outputs": [
-    "C:\\Users\\aaa\\Documents\\GitHub\\tint-theory\\notebooks\\results\\09_catchtone_116.jpg"
+    "C:\\Users\\aaa\\tint-theory\\notebooks\\results\\09_catchtone_116.jpg"
    ]
   }
  }
