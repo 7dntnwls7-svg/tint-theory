@@ -98,6 +98,8 @@
 
 ### 환경 설정 및 실행
 
+**한 번에 실행(Windows)**: 저장소 폴더의 `start-dev.bat`을 더블클릭하면 API(8000)·셀카 분석 엔진(8001)·웹(5173) 창이 열리고 브라우저에 http://localhost:5173 이 뜬다. 셀카 엔진 경로(`TINT_SKINTONE_PYTHON`·`TINT_SKINTONE_REPO`·`TINT_SKINTONE_RUN`)는 git에서 제외된 `.env`에 적는다. 서버가 켜져 있을 때만 이 주소가 열린다(검색창이 아니라 주소창에 입력).
+
 요구 사항: Python ≥ 3.11, [uv](https://docs.astral.sh/uv/). 개발·검증은 3.14이며 `.python-version`으로 고정했다(고정하지 않으면 uv가 설치된 다른 버전을 고를 수 있다).
 
 ```bash
