@@ -9,6 +9,7 @@
 | CLIENT · 온디바이스 ML | 얼굴 검출·피부 영역 분할 | `tint_theory.vision` (`parsing`, `pipeline`) | 파이썬 라이브러리로 구현. 모바일 이식은 범위 밖 |
 | CLIENT · 앱 화면 | 홈·진단(퍼스널컬러·감정·피부·체형)·결과·공유·MY 뷰티(찜·장바구니) UI | `web/`(React·Vite, Figma 'App Screens · tint theory 2') | 핵심 흐름(셀프 진단 → 결과 → 추천), MOOD PICK, 피부·체형 진단, 결과 카드 공유, MY 뷰티 연결. 화면별 상태와 미연결 항목은 README '웹 UI (Figma 연동)' 표. 찜은 기기 저장 + 피드백 like, 공유 링크는 톤 값만 |
 | CLIENT · 카메라 모듈 | 가이드·품질 체크·사진 미저장 | `vision/quality.py`, `cli.py`(분석 후 `del image`) | 품질 체크 구현. 촬영 가이드 UI는 범위 밖 |
+| CLIENT · 기기 안 엔진 브리지(로컬 개발용) | 웹 셀카 → 모델 추정 → 셀카 참고 결과 | `vision/bridge.py`(`tint ondevice serve`, 127.0.0.1:8001 고정, API 서버와 별개 프로세스), `vision/selfie.py` | 실제 앱의 온디바이스 엔진 역할을 PC에서 대신한다. 아래 3절 파이프라인 1-b |
 | CLIENT · 바코드 | 바코드 인식 | 범위 밖(클라이언트가 GTIN 문자열만 보냄) | `POST /scans` barcode 모드가 GTIN을 받음 |
 | EDGE · API Gateway/BFF | 인증·속도제한·응답 조합 | `api/deps.py`(`X-User-Id`), `api/app.py`(이미지 차단·본문 크기 제한) | 인증은 헤더로 대신함. 속도 제한·CDN은 구현하지 않음 |
 | SERVICES | 도메인 서비스 8개 | `tint_theory.services` | 아래 2절 |
@@ -41,8 +42,21 @@
 | ③ 색 보정 | `vision/white_balance.py` — 기준 패치 우선, 없으면 얼굴 밖 배경 gray-world(게인 0.8~1.25 제한) |
 | ④ 영역 분할 | `vision/parsing.py` — `HeuristicFaceParser`(기본), `BiSeNetFaceParser`(외부 저장소 어댑터). T존·볼·턱·눈가 + 입술·눈 |
 | ⑤ 지표 추출 | `vision/skin_tone.py`(k-means 주색 → Lab·ITA·색상각, 광택·홍조·색소), `vision/lip_color.py`(입술 Lab·광택, 눈 밝기) |
-| ⑥ 분류·신뢰도 | `vision/season.py::classify_season` — 웜/쿨 투표 앙상블 + 밝기·채도·대비 → 16톤, 신뢰도 < 0.6이면 낮음 |
-| ⑦ Beauty ID 저장(수치만) | `PipelineResult.to_api_payload()` → `POST /diagnoses` → `services/profile.py::apply_personal_color` |
+| ⑥ 분류·신뢰도 | `vision/season.py::classify_season(features, device="all")` — 웜/쿨 투표 앙상블 + 밝기·채도·대비 → 16톤, 신뢰도 < 0.6이면 낮음. 피부 기준(색상각·b*·a*/b*·L*·채도)은 `vision/calibration.py`가 `data/korean_skin_calibration.json`에서 읽는 **한국인 기준값**(028 기기별 중앙값, 스케일은 사분위 범위). 결과에 `device`·`calibration_source`. 입술·눈 대비 기준은 028에 없어 경험값. 선택: `run_camera_diagnosis(..., skin_model=KoreanSkinToneModel())`이면 판정에 ResNet18 추정 Lab(`vision/skintone_model.py`, `lab_source="resnet18_kr_estimate"`)을 쓰고, metrics의 skin_*는 파이프라인 측정값 그대로 둔다 |
+| ⑦ Beauty ID 저장(수치만) | `PipelineResult.to_api_payload()`(metrics에 `device` 포함) → `POST /diagnoses` → `services/profile.py::apply_personal_color` |
+
+### 파이프라인 1-b 셀카 참고 결과 (웹 → 기기 안 엔진 브리지, `vision/bridge.py`)
+
+셀카는 선택 보조 지표다. 최종 톤(계절·16톤)은 질문 진단이 정하고, 셀카는 웜/쿨 참고값만 낸다. 판정은 **모델 기준만** 쓴다: 모델을 못 쓰거나 얼굴을 못 찾으면 휴리스틱 측정(파이프라인 1)으로 대신 판정하지 않고 실패로 돌려준다.
+
+| 단계 | 구현 |
+|---|---|
+| ① 촬영 | 웹 `#/selfie`(Figma 00-8a 나이 → 00-8 촬영): `getUserMedia` 영상 → 캔버스 JPEG(긴 변 1280), 또는 파일 선택. 권한 거부·카메라 없음 → 00-8p. 만 14세 미만은 보호자 동의 절차가 없어 셀카를 막는다 |
+| ② 전송(기기 안) | `POST /ondevice/selfie?device=phone&question_undertone=warm\|cool`, 본문은 원본 바이트(image/jpeg·png, 8MB 이하). Vite가 `/ondevice`를 브리지로 프록시한다. API 서버로는 가지 않는다 |
+| ③ 모델 추정 | 브리지가 임시 파일에 쓰고 `KoreanSkinToneModel.estimate_file(path, device)` → predict.py가 jpg·png를 직접 읽는다(이 저장소 환경은 이미지를 디코딩하지 않음). finally에서 임시 파일 삭제 |
+| ④ 참고 결과 | `vision/selfie.py::selfie_reference(lab, device, question_undertone)` — `classify_season(SeasonFeatures(skin_lab=모델 Lab), device)`의 웜/쿨·warmth·확신도만 쓴다. 확신도 구간: 낮음 < `LOW_CONFIDENCE`(0.6) ≤ 보통 < `HIGH_CONFIDENCE`(0.8, 설계 추정치) ≤ 높음. 질문 결과와 same·different(어느 쪽이 neutral이면 unclear). 밝기는 lightness 축 ±0.5(대략 사분위)로 평균보다 밝음/평균/어두움. 계절은 응답에 넣지 않는다 |
+| ⑤ 응답 | 숫자와 출처만: undertone, warmth, confidence, confidence_level, lightness, direction, device, skin_lab(모델 추정), lab_source=`resnet18_kr_estimate`, calibration_source. 오류는 `{code, message}`: 422 face_not_found, 503 engine_unavailable(내부 사유 미포함), 415 unsupported_media_type, 413 too_large, 400 empty_body·invalid_device·invalid_undertone |
+| ⑥ 화면 | 00-9r(웜/쿨·확신도·기준 기기·같은/다른 방향). "결과에 참고로 함께 보기"는 localStorage(`tint.selfie_reference`, 질문 진단 ID와 함께)에만 저장하고 결과 화면에 참고 행으로 표시한다. 서버 전송·API 명세 변경 없음. 실패 → 00-9e |
 
 ### 파이프라인 2 상품 스캔 (`services/scan.py::ScanService.scan`)
 
@@ -75,6 +89,7 @@ tone 구성 점수의 기준 색: `context=tone`·`mood`는 16톤 립 앵커, `s
 | Figma 저장소 | 지금 | 이후 |
 |---|---|---|
 | User DB(Postgres) | `InMemoryUserRepository`, `InMemoryRecordRepository` | 같은 프로토콜(`UserRepository`, `RecordRepository`)로 Postgres 구현 |
+| 한국인 기준값 | `data/korean_skin_calibration.json`(028 train 858명·정면·loops, 기기 all·camera·pad·phone별 분위수와 기준). 온디바이스 `vision/calibration.py`만 읽고 서버는 읽지 않는다 | 새 데이터로 다시 구하면 JSON만 교체(`id`가 결과의 `calibration_source`로 남음) |
 | Product DB(쉐이드 Lab) | `InMemoryCatalogRepository` ← `data/catalog_source.tsv` | 실측 Lab으로 교체 시 `lab_source` 값만 바뀜 |
 | 스킨케어 상품 | `InMemoryCatalogRepository.list_skincare` ← `data/skincare_source.tsv`(`load_skincare`) | 효능 키워드만 있음(전성분 미확인). 바우만 축 매칭은 `services/skincare.py::AXIS_NEEDS`(설계 추정치) |
 | Vector Index | 없음(쉐이드 수가 적어 ΔE 전수 비교) | 이미지 임베딩 도입 시 |
@@ -88,7 +103,7 @@ tone 구성 점수의 기준 색: `context=tone`·`mood`는 16톤 립 앵커, `s
 
 | 메서드·경로 | 라우터 | 서비스 |
 |---|---|---|
-| `POST /diagnoses` | `api/routers/diagnoses.py` | `DiagnosisService.submit`(피부 질문형 `skin`+`self` → `judge_skin_self`, 체형 `body`+`self`·`manual` → `judge_body_self`·`judge_body_manual` → `ProfileService.apply_body`) |
+| `POST /diagnoses` | `api/routers/diagnoses.py` | `DiagnosisService.submit`(personal_color+camera의 선택 필드 `device`는 `api/schemas.py`가 `core/tones.py::CalibrationDevice`(all·camera·pad·phone)로 검증하고 metrics와 함께 저장. 서버는 vision을 import하지 않는다. 피부 질문형 `skin`+`self` → `judge_skin_self`, 체형 `body`+`self`·`manual` → `judge_body_self`·`judge_body_manual` → `ProfileService.apply_body`) |
 | `GET /me/beauty-id` | `api/routers/me.py` | `ProfileService.beauty_id` |
 | `GET /recommendations?category=lip&context=tone\|skin\|mood` | `api/routers/recommendations.py` | `RecommendationService.recommend`. `category=skincare`(context=skin)는 `SkincareService.routine` |
 | `POST /scans` | `api/routers/scans.py` | `ScanService.scan` |
@@ -107,6 +122,7 @@ tone 구성 점수의 기준 색: `context=tone`·`mood`는 16톤 립 앵커, `s
 | 원칙 | 강제 방법 |
 |---|---|
 | 얼굴 사진은 온디바이스 분석 후 즉시 폐기, 서버에는 수치만 | `api/`·`services/`·`repositories/`가 `vision`·`tryon`·`cv2` 등을 import하지 않음(`tests/test_privacy.py`의 AST·런타임 검사). multipart·image/*·octet-stream 본문 415, 64KB 초과 413(`api/app.py::PrivacyGuardMiddleware`가 본문 스트림을 누적해 세므로 chunked도 차단, 통과한 본문은 다시 넘김), 모든 요청 스키마 `extra="forbid"`·`allow_inf_nan=False`·문자열 길이 상한, 422 응답에 입력값 미반사 |
+| 셀카는 기기 안에서만, 처리 후 삭제 | 브리지는 `127.0.0.1`에만 바인딩(CLI에 host 옵션 없음), 접근 로그 끔, 임시 파일은 finally에서 삭제, 응답·로그에 사진·경로·내부 사유 없음(`tests/test_selfie.py`가 가짜 모델로 삭제·거부·에러 코드 확인). 웹은 응답 후 사진 참조를 버리고 숫자만 기기에 저장. API 서버는 그대로 이미지 본문 415 |
 | 진단·무드 기록은 동의 기반, 언제든 삭제 | `consent=true` 없으면 403. `DELETE /me/beauty-id` → `RecordRepository.purge_user`(진단·무드·스캔·추천·가중치·'안 어울려요'·피드백·이벤트 삭제, 익명화가 아니라 삭제) + `UserRepository.delete_user`. `DELETE /me/mood-logs`는 `mood_logged` 이벤트까지 삭제. `footprint(user_id)`로 잔존 0을 테스트에서 확인 |
 | 외부 토큰은 BFF에만 | 이 서버는 외부 토큰을 받지도 저장하지도 않음 |
 

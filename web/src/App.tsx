@@ -13,6 +13,7 @@ import { MoodStart } from "./screens/MoodStart";
 import { MyBeauty } from "./screens/MyBeauty";
 import { MoodEmotion, MoodFactor, MoodLevel } from "./screens/MoodSteps";
 import { Result } from "./screens/Result";
+import { RecommendRetry, Selfie } from "./screens/Selfie";
 import { SelfQuestion } from "./screens/SelfQuestion";
 import { ShareMe, SharePicker, SharePublic } from "./screens/Share";
 import { SkinQuestion, SkinStart } from "./screens/SkinDiagnosis";
@@ -79,6 +80,10 @@ function Screen({ path }: { path: string }) {
       return <BodyTee />;
     case "/result":
       return <Result />;
+    case "/result/retry":
+      return <RecommendRetry />;
+    case "/selfie":
+      return <Selfie />;
     case "/my":
       return <MyBeauty />;
     case "/cart":

@@ -9,6 +9,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from tint_theory.core.tones import CalibrationDevice
+
 Unit = Field(ge=0.0, le=1.0)
 
 ShortText = Annotated[str, Field(max_length=32)]
@@ -44,6 +46,8 @@ class CameraPersonalColorMetrics(StrictModel):
     lip_gloss: float | None = Field(default=None, ge=0, le=1)
     eye_l: float | None = Field(default=None, ge=0, le=100)
     contrast: float | None = Field(default=None, ge=-100, le=100)
+    # 온디바이스 판정에 쓴 한국인 기준값의 촬영 기기 구분(생략하면 저장하지 않는다)
+    device: CalibrationDevice | None = None
 
 
 class SkinMetrics(StrictModel):

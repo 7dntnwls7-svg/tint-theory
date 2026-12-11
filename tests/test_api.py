@@ -30,6 +30,26 @@ def test_pipeline_output_is_accepted_by_api_as_is(client):
     assert response.json()["beauty_id"]["skin"]["bauman"].endswith("?")
 
 
+def test_camera_diagnosis_device_is_validated_and_stored(client, container):
+    """personal_color+camera의 선택 필드 device(한국인 기준값 기기)는 허용 값만 받고 지표와 함께 저장한다."""
+    body = {"type": "personal_color", "method": "camera", "consent": True}
+    response = client.post(
+        "/diagnoses", headers=USER, json={**body, "metrics": {**CAMERA_METRICS, "device": "phone"}}
+    )
+    assert response.status_code == 201, response.text
+    (saved,) = container.records.list_diagnoses(USER["X-User-Id"])
+    assert saved.metrics["device"] == "phone"
+    for bad in ("tablet", "", 1.0):
+        response = client.post(
+            "/diagnoses", headers=USER, json={**body, "metrics": {**CAMERA_METRICS, "device": bad}}
+        )
+        assert response.status_code == 422, bad
+    # 생략하면 저장하지 않는다(기존 클라이언트 호환)
+    response = client.post("/diagnoses", headers=USER, json={**body, "metrics": CAMERA_METRICS})
+    assert response.status_code == 201
+    assert "device" not in container.records.list_diagnoses(USER["X-User-Id"])[-1].metrics
+
+
 def test_post_diagnoses_self_method(client):
     response = client.post(
         "/diagnoses",

@@ -189,3 +189,158 @@ def test_stone_adapter_runs_with_skin_extra(tmp_path):
     result = StoneSkinToneAdapter().estimate(path)
     assert str(result["hex"]).startswith("#") and len(result["lab"]) == 3
     assert result["face_detected"] is True and isinstance(result["accuracy"], float)
+
+
+def test_korean_calibration_matches_source_and_devices():
+    """data/korean_skin_calibration.json: 기기 4종, 출처·의미 필드, 판정 기준값."""
+    from tint_theory.core.tones import CALIBRATION_DEVICES
+    from tint_theory.vision.calibration import device_calibration, load_calibration
+
+    data = load_calibration()
+    assert set(data["by_device"]) == set(CALIBRATION_DEVICES)
+    assert data["label_free"] is True and "중앙값" in data["meaning"]
+    assert data["source"]["split"] == "train" and data["source"]["n_subjects"] == 858
+    cal = device_calibration()
+    assert cal.device == "all" and cal.source_id == data["id"]
+    assert cal.hue_threshold == pytest.approx(60.125) and cal.l_threshold == pytest.approx(60.87)
+    # 색상각·밝기 기준은 그 분포의 중앙값이다
+    for device in CALIBRATION_DEVICES:
+        dc = device_calibration(device)
+        assert dc.hue_threshold == pytest.approx(dc.median("hue"))
+        assert dc.l_threshold == pytest.approx(dc.median("skin_L"))
+        assert dc.iqr("hue") > 0 and dc.ab_ratio_iqr > 0
+    assert cal.ab_ratio_median == pytest.approx(8.817 / 14.164)
+    with pytest.raises(ValueError, match="기기"):
+        device_calibration("tablet")
+
+
+def test_season_uses_device_calibration_and_records_source():
+    """같은 피부 Lab도 기기 기준이 다르면 판정이 달라질 수 있고, 결과에 기기·기준값 출처가 남는다."""
+    from tint_theory.vision.calibration import device_calibration
+
+    # pad 중앙값 근처 피부: pad 기준으로는 평균, camera 기준(더 밝고 노란 분포)으로는 깊고 쿨 쪽
+    features = SeasonFeatures((57.0, 7.9, 13.4))
+    pad = classify_season(features, device="pad")
+    camera = classify_season(features, device="camera")
+    assert pad.device == "pad" and camera.device == "camera"
+    assert pad.calibration_source == device_calibration("pad").source_id != ""
+    assert abs(pad.axes["lightness"]) < 0.1 and camera.axes["lightness"] == -1.0
+    assert camera.votes["skin_b"] == -1.0 and abs(pad.votes["skin_b"]) < 0.1
+    with pytest.raises(ValueError):
+        classify_season(features, device="tablet")
+
+
+def test_season_korean_median_skin_is_near_neutral():
+    """한국인 중앙값 피부는 피부 투표가 0 근처다(기준이 중앙값이라는 뜻)."""
+    from tint_theory.vision.calibration import device_calibration
+
+    cal = device_calibration()
+    median_skin = (cal.median("skin_L"), cal.median("skin_a"), cal.median("skin_b"))
+    result = classify_season(SeasonFeatures(median_skin))
+    assert abs(result.votes["skin_b"]) < 1e-6 and abs(result.votes["skin_ab_ratio"]) < 1e-6
+    assert abs(result.votes["skin_hue"]) < 0.5  # 색상각 중앙값과 중앙값 Lab의 색상각은 약간 다르다
+    assert abs(result.axes["lightness"]) < 1e-6
+    assert result.low_confidence
+
+
+def test_pipeline_metrics_include_device():
+    result = run_camera_diagnosis(make_face(), device="phone")
+    assert result.ok and result.metrics["device"] == "phone"
+    assert result.season is not None and result.season.device == "phone"
+    assert result.skin_model is None
+    assert run_camera_diagnosis(make_face()).metrics["device"] == "all"
+
+
+def _fake_skintone_repo(tmp_path, lab=(58.0, 8.0, 18.0)):
+    """가짜 korean_skintone 폴더: predict.py가 입력 .npy를 확인하고 정해진 Lab JSON을 쓴다(모델 아님)."""
+    repo, run = tmp_path / "korean_skintone", tmp_path / "kr_wb"
+    repo.mkdir()
+    run.mkdir()
+    (run / "skintone_resnet18.pt").write_bytes(b"")
+    (run / "calibration.json").write_text("{}", encoding="utf-8")
+    (repo / "predict.py").write_text(
+        "import argparse, json, pathlib, numpy as np\n"
+        "ap = argparse.ArgumentParser()\n"
+        "for k in ('--run', '--img', '--device', '--source', '--json-out'):\n"
+        "    ap.add_argument(k)\n"
+        "a = ap.parse_args()\n"
+        "img = np.load(a.img)\n"
+        "assert img.ndim == 3 and img.dtype == np.uint8\n"
+        f"res = {{'source': a.source, 'skin_Lab': {list(lab)}, 'calibration_device': a.device}}\n"
+        "pathlib.Path(a.json_out).write_text(json.dumps(res), encoding='utf-8')\n"
+        "(pathlib.Path(a.run) / 'seen_input.txt').write_text(a.img, encoding='utf-8')\n",
+        encoding="utf-8",
+    )
+    return repo, run
+
+
+def test_skintone_model_without_env_raises_engine_unavailable(monkeypatch):
+    from tint_theory.vision.skintone_model import KoreanSkinToneModel
+
+    for key in ("TINT_SKINTONE_PYTHON", "TINT_SKINTONE_REPO", "TINT_SKINTONE_RUN"):
+        monkeypatch.delenv(key, raising=False)
+    with pytest.raises(EngineUnavailable, match="TINT_SKINTONE_PYTHON"):
+        KoreanSkinToneModel().estimate(make_face())
+
+
+def test_skintone_model_without_repo_or_run_raises(tmp_path):
+    import sys
+
+    from tint_theory.vision.skintone_model import KoreanSkinToneModel
+
+    with pytest.raises(EngineUnavailable, match="TINT_SKINTONE_REPO"):
+        KoreanSkinToneModel(python=sys.executable, repo=str(tmp_path)).estimate(make_face())
+    repo, _ = _fake_skintone_repo(tmp_path)
+    with pytest.raises(EngineUnavailable, match="TINT_SKINTONE_RUN"):
+        KoreanSkinToneModel(python=sys.executable, repo=str(repo), run=str(tmp_path)).estimate(
+            make_face()
+        )
+
+
+def test_skintone_model_runs_fake_script_and_cleans_up(tmp_path):
+    """가짜 predict.py로 subprocess 연결부(입력 저장·명령 조립·JSON 읽기·임시 폴더 삭제)를 검증한다."""
+    import sys
+    from pathlib import Path
+
+    from tint_theory.vision.skintone_model import MODEL_LAB_SOURCE, KoreanSkinToneModel
+
+    repo, run = _fake_skintone_repo(tmp_path)
+    model = KoreanSkinToneModel(python=sys.executable, repo=str(repo), run=str(run))
+    estimate = model.estimate(make_face(size=64), device="phone")
+    assert estimate.lab == (58.0, 8.0, 18.0) and estimate.device == "phone"
+    assert estimate.lab_source == MODEL_LAB_SOURCE
+    seen = Path((run / "seen_input.txt").read_text(encoding="utf-8"))
+    assert not seen.exists() and not seen.parent.exists()  # 입력 사진은 임시 폴더째 지워진다
+    with pytest.raises(ValueError):
+        model.estimate(make_face(size=64), device="tablet")
+
+
+def test_skintone_model_failure_raises_engine_unavailable(tmp_path):
+    import sys
+
+    from tint_theory.vision.skintone_model import KoreanSkinToneModel
+
+    repo, run = _fake_skintone_repo(tmp_path)
+    (repo / "predict.py").write_text(
+        "import sys\nprint('face_not_found', file=sys.stderr)\nsys.exit(3)\n", encoding="utf-8"
+    )
+    model = KoreanSkinToneModel(python=sys.executable, repo=str(repo), run=str(run))
+    with pytest.raises(EngineUnavailable, match="face_not_found"):
+        model.estimate(make_face(size=64))
+
+
+def test_pipeline_can_classify_with_model_lab(tmp_path):
+    """모델을 주면 계절 판정은 모델 추정 Lab으로 하고, metrics의 skin_*는 파이프라인 측정값 그대로다."""
+    import sys
+
+    from tint_theory.vision.skintone_model import KoreanSkinToneModel
+
+    repo, run = _fake_skintone_repo(tmp_path, lab=(66.0, 12.0, 9.0))  # 쿨한 피부 추정값
+    model = KoreanSkinToneModel(python=sys.executable, repo=str(repo), run=str(run))
+    measured = run_camera_diagnosis(make_face())
+    with_model = run_camera_diagnosis(make_face(), skin_model=model)
+    assert measured.season is not None and with_model.season is not None
+    assert with_model.skin_model is not None and with_model.skin_model.lab == (66.0, 12.0, 9.0)
+    assert with_model.metrics["skin_l"] == measured.metrics["skin_l"]
+    assert with_model.season.votes["skin_hue"] == -1.0
+    assert with_model.season.warmth < measured.season.warmth

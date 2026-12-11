@@ -1,6 +1,7 @@
 // 기기 안에만 두는 화면 상태. 진단 결과의 원본은 서버(Beauty ID)에 있고, 여기에는 화면 표시에 필요한 사본만 둔다.
 import { useCallback, useState } from "react";
 import type { BodyDiagnosisResult, DiagnosisResponse, MoodFactor, MoodLogItem, ProductView, RecommendationItem, ShadeView, SkinDiagnosisResult } from "../api/client";
+import type { SelfieReference } from "../api/ondevice";
 import type { BodyAnswers } from "../data/body";
 import type { SelfAnswers } from "../data/selfDiagnosis";
 import type { SkinAnswers } from "../data/skin";
@@ -60,6 +61,7 @@ const KEYS = {
   skin: "tint.last_skin",
   bodyAnswers: "tint.body_answers",
   body: "tint.last_body",
+  selfie: "tint.selfie_reference",
 } as const;
 
 function read<T>(storage: Storage, key: string, fallback: T): T {
@@ -159,4 +161,15 @@ export function useMoodDraft() {
 
 export function clearMoodDraft() {
   sessionStorage.removeItem(KEYS.mood);
+}
+
+/** 셀카 참고값(00-9r "결과에 참고로 함께 보기"). 기기 안에만 두고 서버로 보내지 않는다. 사진은 없고 숫자만 있다. */
+export interface SavedSelfieReference {
+  /** 어느 질문 진단 결과에 붙인 참고값인지(다시 진단하면 숨긴다) */
+  diagnosisId: string;
+  reference: SelfieReference;
+}
+
+export function useSelfieReference() {
+  return useStored<SavedSelfieReference | null>(localStorage, KEYS.selfie, null);
 }

@@ -19,6 +19,7 @@
 - [Figma — Tint Theory](https://www.figma.com/design/XLpXUHm1rfuSAftHW5JfNV/tint-theory?node-id=0-1): 디자인 수정 중. 03 System Architecture, 04 System Design을 기술 설계의 참조로 사용한다.
 - 구글시트 「자료」: '퍼컬 ppt' 논문 표 및 계절별 상품 탭
 - 상품 원본: `data/catalog_source.tsv` (원본 수정 금지)
+- 한국인 기준값: `data/korean_skin_calibration.json` (AI Hub 028 한국인 피부상태 측정 데이터 train 858명·정면·white balance loops로 구한 기기별 피부 Lab 분포의 분위수와 웜/쿨·밝기 기준. 정답 라벨 없는 **분포 중앙값**이며 이미지·개인 식별 정보는 없다. 생성 2026-12-09)
 - 스킨케어 상품: `data/skincare_source.tsv` (올리브영 공개 정보 10개. 올리브영 상품 페이지는 자동 조회가 막혀 검색 결과 요약과 브랜드 공식 페이지로 확인. 가격은 2026-12-09 확인한 정가로, 바뀔 수 있음. 출처는 `source` 열)
 
 ## 2. 기술 스택
@@ -53,7 +54,7 @@
 | `src/tint_theory/services/` | 서비스 및 비즈니스 로직 |
 | `src/tint_theory/repositories/` | 데이터 저장 및 조회 |
 | `src/tint_theory/extraction/` | 상품 속성 추출 |
-| `data/` | 상품 원본 데이터 |
+| `data/` | 상품 원본 데이터, 한국인 기준값(`korean_skin_calibration.json`) |
 | `tests/` | 기능·회귀·보안 테스트 |
 | `docs/` | 설계 및 연구 문서 |
 
@@ -72,7 +73,7 @@
 
 | Figma | 코드 |
 |---|---|
-| CLIENT 온디바이스 ML · 카메라 품질 체크 | `vision/` (`quality`, `white_balance`, `parsing`, `skin_tone`, `lip_color`, `season`, `pipeline`) |
+| CLIENT 온디바이스 ML · 카메라 품질 체크 | `vision/` (`quality`, `white_balance`, `parsing`, `skin_tone`, `lip_color`, `calibration`, `season`, `skintone_model`, `selfie`, `bridge`, `pipeline`) |
 | EDGE BFF(인증·응답 조합) | `api/deps.py`(`X-User-Id` 헤더), `api/app.py`(이미지 업로드 415, 본문 64KB 제한) |
 | 서비스 8개 | `services/` — profile · diagnosis · recommendation · catalog · scan · shade_conversion · promotion · mood_log (+ events) |
 | User DB · Product DB · Event Log | `repositories/memory.py`(프로토콜 + 인메모리 구현, Postgres는 이후) |
@@ -89,7 +90,8 @@
 | ② 입술·얼굴 분할 | BiSeNet face-parsing, face-makeup | `vision/parsing.py`, `tryon/recolor.py` | 자체 구현(휴리스틱 파서, Lab 립 리컬러) + BiSeNet 어댑터 |
 | ③ 가상 발색(VTO) | EleGANt · CPM · SpMT · BeautyGAN | `tryon/gan_adapters.py` | 어댑터만(외부 저장소 subprocess, 없으면 `EngineUnavailable`) |
 | ④ 상품 속성 추출 | MAVE | `extraction/` | 자체 구현(규칙 추출 + MAVE JSONL + F1) |
-| ⑤ 4계절 판정 | CatchTone | `vision/season.py` | 자체 구현(웜/쿨 투표 앙상블 → 16톤 + 신뢰도) |
+| ⑤ 4계절 판정 | CatchTone | `vision/season.py`, `vision/calibration.py` | 자체 구현(웜/쿨 투표 앙상블 → 16톤 + 신뢰도). 피부 기준은 한국인 기준값(028 기기별 중앙값·사분위 범위) |
+| 피부 Lab 추정(선택) | 028로 파인튜닝한 ResNet18(korean_skintone) | `vision/skintone_model.py` | 어댑터만(학습 폴더 `predict.py --json-out`을 subprocess, 없으면 `EngineUnavailable`). 결과는 모델 추정값 |
 | 참고 | Deep Armocromia, Colors Matter, Alashkar, Kawakami | 문서만 | Kawakami → 호수 키워드 분류 근거 |
 
 ## 5. 설치 및 실행
@@ -106,6 +108,7 @@ uv run tint serve           # API 서버 → http://127.0.0.1:8000/docs
 uv run tint diagnose face.jpg            # 온디바이스 진단 → POST /diagnoses 본문(JSON) 출력
 uv run tint diagnose face.jpg --type skin
 uv run tint diagnose face.jpg --patch 0,0,40,40   # 기준 패치(y0,x0,y1,x1)로 화이트밸런스
+uv run tint diagnose face.jpg --device phone      # 한국인 기준값의 기기 선택(all·camera·pad·phone, 기본 all)
 ```
 
 - `tint diagnose`는 사진을 저장하거나 전송하지 않고 수치 JSON만 출력한다. 품질 체크에 걸리면 재촬영 사유를 출력하고 종료 코드 2를 돌려준다.
@@ -115,22 +118,26 @@ uv run tint diagnose face.jpg --patch 0,0,40,40   # 기준 패치(y0,x0,y1,x1)�
 
 ```bash
 uv run tint serve                 # API 서버 (127.0.0.1:8000)
-cd web && npm install && npm run dev   # http://localhost:5173 — /api 요청을 API 서버로 넘김
+uv run tint ondevice serve        # (셀카 쓸 때) 기기 안 엔진 브리지 (127.0.0.1:8001 고정, TINT_SKINTONE_* 환경변수 필요)
+cd web && npm install && npm run dev   # http://localhost:5173 — /api는 API 서버로, /ondevice는 브리지로 넘김
 npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 ```
 
 - 출처: Figma `App Screens · tint theory 2`(node 564:48747). 색·글자 스타일은 `web/src/styles/tokens.css`, 이미지·아이콘은 `web/src/assets/figma/`에 받아 두었다.
 - 사용자 식별은 기기별 임의 ID를 `X-User-Id`로 보낸다(인증 전 단계). 사진은 보내지 않는다.
 - 진단 결과는 마지막 질문에서 저장 동의를 받아야 서버에 저장된다(`consent=true`, 동의 없으면 버튼 비활성).
+- 셀카는 API 서버가 아니라 기기 안 엔진 브리지(`vision/bridge.py`)로만 간다. 실제 앱에서 온디바이스 엔진이 할 일을 PC에서 대신하는 로컬 개발용 별도 프로세스다.
 
 | 기능 | Figma 화면 | 웹 경로 | API | 상태 |
 |---|---|---|---|---|
 | 홈 | 01 홈 | `#/` | — | 연결(퀵 진단·진단 바로가기·무드 바로가기 동작. AI 인사이트·톤별 행은 표시만) |
 | 진단 허브 | 진단 허브 | `#/diagnosis` | `GET /me/beauty-id` | 퍼스널컬러·피부·체형 연결. 감정 카드는 표시만 |
 | 퍼스널컬러 셀프 진단 | 08-q1~q4, 08-5 | `#/diagnosis/self/1~4` | `POST /diagnoses` | 연결 |
-| 진단 결과 | 08-6 (4계절) | `#/result` | (진단 응답) | 연결. 학생 추천 필터·결과 카드 공유·직접 선택하기는 미연결 |
+| 진단 결과 | 08-6 (4계절) | `#/result` | (진단 응답) | 연결. 웜/쿨을 계절보다 먼저 표시, 판정 근거(질문 답변 4개 요약)·확신도·"셀프 진단·사진 판정은 참고용, 기기·조명에 따라 달라질 수 있어요" 안내. 학생 추천 필터·결과 카드 공유·직접 선택하기는 미연결 |
 | 장바구니(추천 립) | 장바구니 · 계절별 추천 | `#/cart`(MY 뷰티의 찜 · 장바구니와 같은 화면) | `GET /recommendations`, `GET /products/{id}/link` | 연결. 룩·호수 변환 탭은 미연결. 상품 사진 대신 쉐이드 색 |
 | 감정 진단(MOOD PICK) | MOOD PICK M0~M4·R·P·C·H·MH | `#/mood`(홈), `#/mood/start`·`level`·`emotion`·`factor`·`result`·`product/:index`·`added`·`history` | `POST /mood-logs`, `GET /me/mood-logs`, `GET /recommendations?context=mood` | 연결. M3에 저장 동의 체크 추가. 인사이트·주간 흐름은 실제 기록으로 계산. 제형 라이브러리(MT)·공유·제형 영상은 미연결. 상품 사진 대신 쉐이드 색 |
+| 셀카 참고(선택) | 00-8a 나이 · 00-8 촬영 · 00-9 분석 · 00-9r 참고 결과 · 00-9e 실패 · 00-8p 권한 거부 · 08-6 입구 행 | `#/selfie` | 브리지 `POST /ondevice/selfie`(API 서버 아님) | 연결(PC 웹캠·파일 선택). 웜/쿨·확신도(높음/보통/낮음)·질문 결과와 같은/다른 방향만 표시, 계절은 질문 결과로. "결과에 참고로 함께 보기"는 기기 안(localStorage)에만 저장하고 결과 화면에 참고 행으로 보임(서버 전송 없음). 얼굴 못 찾음(422)·엔진 없음(503)·브리지 꺼짐 → 00-9e, 카메라 거부·없음 → 00-8p. 만 14세 미만은 보호자 동의 절차가 없어 셀카를 막고 결과로 돌려보냄. 00-8의 품질 칩은 측정하지 않으므로 ✓ 없이 안내로만, 플래시·모드 탭은 표시만 |
+| 추천 연결 실패 | 00-9n | `#/result/retry` | `GET /recommendations` | 결과 화면 '추천 립 담기'가 네트워크 오류·5xx면 이동. 다시 시도·결과만 먼저 보기 동작. 자동 재시도는 없음 |
 | 피부 진단(바우만 16타입) | 10-0~10-5 | `#/skin`, `#/skin/q/1~4`, `#/skin/result`, `#/skin/map`, `#/skin/routine` | `POST /diagnoses`(skin+self), `GET /recommendations?category=skincare&context=skin` | 연결. 마지막 질문에 저장 동의 체크 추가. 상품 사진 대신 단계 이름 박스, 가격은 확인일과 함께 표시. 루틴 상단의 립·블러셔·섀도우 탭은 미연결 |
 | 체형 진단 | 15-0~15-4e, 15-0b | `#/body`, `#/body/q/1~5`, `#/body/manual`, `#/body/result`, `#/body/tee` | `POST /diagnoses`(body+self·manual), `GET /me/beauty-id` | 연결. 마지막 질문·직접 선택에 저장 동의 체크 추가. 기본 티는 상품이 아닌 스타일 예시(가격·링크 없음). 티 색은 퍼스널컬러 계절로만 정함(봄·여름·가을은 Figma 색, Figma에 없는 겨울은 `web/src/data/seasons.ts` 색). '코디 보기'는 미연결 |
 | 공유(결과 카드) | 공유 · 결과 카드 고르기, 08-7 | `#/share`, `#/share/me`, `#/share/card?tone=` | `GET /me/beauty-id`, `GET /me/mood-logs` | 연결(퍼스널컬러 카드). 카드 이미지는 기기에서 그려 공유·PNG 저장, 링크에는 톤 값만(사용자 ID·사진 없음, 서버 저장 없음). 감정·피부·체형 카드는 Figma 디자인이 없어 준비 중 |
@@ -150,6 +157,7 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 |---|---|
 | `TINT_CATALOG_PATH` | 카탈로그 경로 지정 |
 | `TINT_<KEY>_CMD` | 외부 모델 실행 명령 템플릿 (상세: `docs/research-map.md`) |
+| `TINT_SKINTONE_PYTHON`, `TINT_SKINTONE_REPO`, `TINT_SKINTONE_RUN` | 한국인 피부톤 ResNet18 어댑터: torch가 있는 파이썬, korean_skintone 폴더, 학습 결과 폴더(예: kr_wb) |
 | `JIRA_SESSION_LOG=0` | Jira 세션 기록 훅 비활성화 |
 
 실제 API Key 및 Token은 문서나 Git에 포함하지 않는다.
@@ -176,7 +184,7 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 
 | 메서드·경로 | 설명 |
 |---|---|
-| `POST /diagnoses` | `{type, method, metrics, consent}`. `personal_color`+`camera`(파이프라인 지표), `personal_color`+`self`(셀프 진단 4문항, `lip_color`는 coral_peach·rose_pink·nude_beige·brick_brown·red_berry·fuchsia_plum·none), `skin`+`camera`(광택·홍조·색소), `skin`+`self`(피부 질문 4단계: 유수분·민감도 3문항·색소·주름 → 바우만 4축·축별 점수·찾아볼 성분), `body`+`self`(체형 5문항 다수결 → straight·wave·natural, 일치도), `body`+`manual`(체형 직접 선택). 신뢰도 < 0.6이면 `suggest_self_diagnosis: true` |
+| `POST /diagnoses` | `{type, method, metrics, consent}`. `personal_color`+`camera`(파이프라인 지표, 선택 필드 `device`: all·camera·pad·phone — 판정에 쓴 한국인 기준값의 촬영 기기. 허용 값만 받고 지표와 함께 저장, 생략 가능), `personal_color`+`self`(셀프 진단 4문항, `lip_color`는 coral_peach·rose_pink·nude_beige·brick_brown·red_berry·fuchsia_plum·none), `skin`+`camera`(광택·홍조·색소), `skin`+`self`(피부 질문 4단계: 유수분·민감도 3문항·색소·주름 → 바우만 4축·축별 점수·찾아볼 성분), `body`+`self`(체형 5문항 다수결 → straight·wave·natural, 일치도), `body`+`manual`(체형 직접 선택). 신뢰도 < 0.6이면 `suggest_self_diagnosis: true` |
 | `GET /me/beauty-id` | 톤·피부 Lab·ITA·베이스 호수(추정)·바우만·파우치 |
 | `GET /recommendations?category=lip&context=tone\|skin\|mood` | `category=skincare&context=skin`이면 바우만 타입 맞춤 루틴(토너·세럼·크림·선케어, 상품명·효능 키워드 매칭, 민감(S)이면 레티놀 제외, 주의 성분 제외). 그 밖에는 신상 필터(출시 60일 안, 없으면 전체·`candidate_scope="all"`), 점수(톤 ΔE 40·리뷰 25·인기 15·가격 10·무드 10. `context=mood`는 무드 35·톤 25·리뷰 20·인기 10·가격 10 고정값, 피드백 학습 제외), 다양성 재정렬, 이유 3줄, A/B 버킷 |
 | `POST /scans` | `mode=barcode\|text\|color` → `status`: `confirmed`·`product_confirmed`·`candidates`·`not_found` (아래 '스캔 확정 규칙') + 내 정보 연결 + 구매처 + `notes` |
@@ -236,6 +244,8 @@ curl "http://localhost:8000/recommendations?category=lip&context=tone" -H "X-Use
 | 리뷰·인기·재고 | `metrics_source="estimated"` | 시트에 없는 값의 기본값: 리뷰·인기 0.5, 재고 있음(실제 재고 확인 아님) |
 | 16톤 립 앵커, 무드 앵커 | `PALETTE_SOURCE="design_estimate"` | 시트 톤 키워드를 따른 설계값 |
 | 베이스 호수 | `base_hosu_source="lstar_rule_estimate"` | 피부 L* 구간 규칙 |
+| 계절 판정 피부 기준 | `SeasonResult.calibration_source`(기준값 id), `device` | 028 한국인 분포 중앙값. 정답 라벨 없음 → "한국인 평균보다 웜/쿨·밝은가"이지 전문가 진단 기준이 아니다 |
+| 모델 피부 Lab(선택) | `lab_source="resnet18_kr_estimate"` | ResNet18 추정값. 학습 정답도 색 측정기 값이 아닌 사진 속 피부색 |
 | 쿠폰·카드 | `source="example_policy"` | 제휴 가정의 예시 정책 |
 | 구매 링크 | `partnership="assumed"` | 올리브영 공개 검색 URL |
 
@@ -265,6 +275,7 @@ curl "http://localhost:8000/recommendations?category=lip&context=tone" -H "X-Use
 - 진단 및 무드 기록은 `consent=true`일 때 저장한다.
 - `DELETE /me/beauty-id`로 프로필, 진단, 무드, 스캔, 추천, 학습 가중치, 피드백, 이벤트를 삭제한다(익명화가 아닌 삭제).
 - `DELETE /me/mood-logs`는 무드 기록과 관련 이벤트를 삭제한다.
+- 웹 셀카: 캡처 JPEG(긴 변 1280)를 기기 안 엔진 브리지(`tint ondevice serve`, 127.0.0.1 고정)에 원본 바이트로 보낸다. 브리지는 image/jpeg·png만, 8MB까지 받고, 임시 파일에 한 번 써서 모델을 돌린 뒤 finally에서 바로 지운다. 접근 로그를 끄고 사진·경로를 로그나 응답에 남기지 않으며, 응답은 숫자와 출처 문자열뿐이다. 웹은 응답 후 사진 참조를 버리고, 셀카 참고값(숫자)만 동의한 경우 localStorage에 둔다.
 - 수치 JSON 및 사용자 식별 정보도 민감하게 관리한다. 실제 개인정보를 로그나 Git에 포함하지 않는다.
 
 ### API 입력 경계
@@ -286,12 +297,19 @@ curl "http://localhost:8000/recommendations?category=lip&context=tone" -H "X-Use
 
 - `uv run pytest`: 색 변환·ΔE2000(Sharma 2005 테스트 벡터 10쌍), 16톤, 카탈로그 로딩(38행 → 상품 15개), 호수 키워드 분류, 합성 얼굴 이미지(numpy 타원)로 품질 체크·분할·화이트밸런스·피부톤·계절 판정·파이프라인, 립 리컬러, 속성 추출·MAVE F1, 서비스 규칙, API 9개 해피패스·이미지 업로드 거부·동의·삭제, 개인정보 import 금지(정적·런타임), CLI, 추천 API p95(TestClient, 인메모리).
 - `stone` 어댑터는 합성 이미지 한 장으로 `opencv-python-headless` 위에서 실제 호출까지 확인했다(얼굴 검출됨).
+- 한국인 기준값 적용(2026-12-11): 계절 판정의 피부 기준을 경험값에서 028 기기별 중앙값·사분위 범위로 바꿨다. 기존 합성 테스트는 수정 없이 통과했다.
+- 피부톤 ResNet18 어댑터(2026-12-11): conda `tint-papers` 파이썬으로 028 검증 사진 1장(phone, 정면)을 실제로 돌려 Lab 추정값 (61.37, 8.32, 11.09)를 받았다(같은 사진의 학습 코드 측정값 (62.27, 8.04, 10.87)). 입력은 임시 폴더 .npy로만 쓰고 지워졌다. 자동 테스트는 가짜 스크립트로 연결부만 검증한다.
+
+- 셀카 참고 결과·브리지(2026-12-11): `tests/test_selfie.py`(판정 함수, 가짜 predict.py로 `estimate_file`, 가짜 모델로 브리지 임시 파일 삭제·타입/크기 거부·에러 코드). 실제 모델로 028 검증 사진 2장(phone, 정면)을 `estimate_file`로 돌려 0001: 쿨(warmth −0.60, 확신도 0.76 보통), 0004: 쿨(−0.14, 0.39 낮음)을 받았다. Edge(가짜 카메라에 028 사진)로 결과 → 입구 → 나이 → 촬영 → 분석 → 00-9r → 결과 참고 행, 파일 선택, 얼굴 없음·브리지 꺼짐 → 00-9e, 권한 거부 → 00-8p, API 꺼짐 → 00-9n을 확인했다.
 
 ### 미검증 항목 및 한계
 
+- 셀카 확신도 높음 기준(≥ 0.8)은 설계 추정치로 정답 라벨 검증이 없다. "10명 중 2~4명은 웜/쿨이 달라져요"(Figma 문구)는 028 검증의 기기 간 웜/쿨 일치율 64~80%(GLOSSARY '기기 기준')에 근거한다. 실제 폰 카메라·폰 브라우저에서는 확인하지 않았다(PC 웹캠 경로만).
 - **GAN(EleGANt·CPM·SpMT·BeautyGAN)은 실행하지 않았다.** 이 환경에 저장소·가중치·torch가 없다. 저장소가 없을 때 `EngineUnavailable`을 내는 것과, 가짜 스크립트로 subprocess 연결부(입력 저장·명령 조립·결과 읽기·임시 폴더 삭제)가 동작하는 것만 확인했다.
 - **BiSeNet 파서도 실행하지 않았다.** 같은 이유로 `EngineUnavailable`만 확인했다. 라벨 번호는 face-parsing.PyTorch의 CelebAMask-HQ 19클래스 표를 따랐다.
-- 실제 사람 얼굴 사진으로 정확도를 재지 않았다. 휴리스틱 파서와 계절 판정 임계값은 경험값이며, 정면·균일 조명을 전제로 한다.
+- 실제 사람 얼굴 사진으로 정확도를 재지 않았다. 휴리스틱 파서는 경험값이며, 정면·균일 조명을 전제로 한다.
+- 계절 판정의 피부 기준은 한국인 분포 중앙값이라 정답 라벨로 검증한 기준이 아니다. 028 검증 split에서 기기가 바뀌면 웜/쿨 일치율 64~80%, 시즌 일치율 40~53%라 결과 화면은 웜/쿨을 먼저, 계절은 확신도와 함께 보여 준다. 입술 색상각·입술 채도·눈 대비 기준은 028에 해당 지표가 없어 경험값 그대로다.
+- 기준값은 BiSeNet 마스크 + loops 보정으로 잰 Lab 분포인데, 기본 파이프라인은 휴리스틱 파서 + k-means 주색 + 배경 gray-world 보정으로 잰다. 측정 방식이 달라 치우침이 남을 수 있다(위 검증 사진: 파이프라인 측정 (68.76, 10.56, 14.74) vs 학습 코드 측정 (62.27, 8.04, 10.87)).
 - 쉐이드 Lab은 실측이 아니라 키워드 추정치라서 톤 ΔE도 추정치다.
 - MAVE 원 데이터셋으로 평가하지 않았다(형식과 평가 코드만 맞췄다).
 - 저장소는 인메모리라 서버를 재시작하면 기록이 사라진다. Postgres·Vector Index·Model Registry·속도 제한·실제 인증은 구현하지 않았다.

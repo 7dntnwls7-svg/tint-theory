@@ -50,13 +50,13 @@ documentLanguage: ko
 - 해결된 모호함: 서버는 사진을 받지 않으므로 카메라 진단을 재분류하지 않고 온디바이스가 낸 `tone_id`·`confidence`를 검증해 저장한다.
 
 ## 어댑터
-- 정의: 외부 논문 저장소나 선택 패키지(BiSeNet, EleGANt·CPM·SpMT·BeautyGAN, skin-tone-classifier)를 코드 복사 없이 호출하는 얇은 감싸개. 경로·패키지가 없으면 `EngineUnavailable`.
+- 정의: 외부 논문 저장소나 선택 패키지(BiSeNet, EleGANt·CPM·SpMT·BeautyGAN, skin-tone-classifier, 한국인 피부톤 ResNet18)를 코드 복사 없이 호출하는 얇은 감싸개. 경로·패키지가 없으면 `EngineUnavailable`.
 - 경계: 외부 코드를 실행만 하지, 그 코드를 이 저장소에 넣거나(벤더링) 다시 구현한 것이 아니다. 직접 구현한 대체물(휴리스틱 파서, 립 리컬러, k-means 피부톤)은 어댑터라 부르지 않는다.
 - 쓰지 않는 말: 래퍼 모델, 플러그인
 - 해결된 모호함: 저장소별 실행 인자는 추측해 넣지 않고 `TINT_<KEY>_CMD` 템플릿으로 사용자가 지정한다.
 
 ## 추정값 출처 표기
-- 정의: 실측이 아닌 값에 붙이는 출처 필드. `lab_source="keyword_estimate"`, `metrics_source="estimated"`, `design_estimate`, `lstar_rule_estimate`, `source="example_policy"`, `partnership="assumed"`.
+- 정의: 실측이 아닌 값에 붙이는 출처 필드. `lab_source="keyword_estimate"`, `lab_source="resnet18_kr_estimate"`(모델 추정 피부 Lab), `calibration_source`(한국인 기준값 id), `metrics_source="estimated"`, `design_estimate`, `lstar_rule_estimate`, `source="example_policy"`, `partnership="assumed"`.
 - 경계: 값이 어디서 왔는지를 밝히는 표시이지, 신뢰도 점수가 아니다.
 - 쓰지 않는 말: 더미 데이터, 가데이터
 - 해결된 모호함: 시트에 없는 리뷰·인기·재고는 결정적 기본값(중립 0.5, 재고 있음)으로 두고 반드시 `estimated`로 표기한다.
@@ -72,6 +72,29 @@ documentLanguage: ko
 - 경계: 후보 필터이지, 점수 가점이 아니다. 가중치(40/25/15/10/10)는 그대로다.
 - 쓰지 않는 말: 신제품, 최신 상품
 - 해결된 모호함: 신상이 하나도 없으면 전체 재고 상품으로 넓히고 응답 `candidate_scope="all"`로 알린다.
+
+## 한국인 기준값
+- 정의: AI Hub 028 한국인 피부상태 측정 데이터(train 858명, 정면, white balance loops)에서 구한 기기별 피부 Lab·ITA·색상각·채도 분위수와 웜/쿨(색상각)·밝기(L*) 기준. `data/korean_skin_calibration.json`, 코드는 `vision/calibration.py`(`DeviceCalibration`). 계절 판정의 피부 투표 기준은 그 중앙값, 점수 스케일은 사분위 범위다.
+- 경계: 정답 라벨 없이 구한 **분포 중앙값**이지, 전문가 진단과 맞춘 임계값이 아니다. "한국인 평균보다 웜/쿨·밝은가"를 뜻한다. 입술 색상각·입술 채도·눈 대비 기준은 028에 없어 포함하지 않는다(경험값 유지).
+- 쓰지 않는 말: 정답 기준, 표준 피부색, 실측 기준
+- 해결된 모호함: 판정 결과에는 기준값 id(`calibration_source`)와 기기(`device`)를 남긴다. 기준값 JSON에는 이미지·개인 식별 정보가 없다.
+
+## 기기 기준
+- 정의: 한국인 기준값을 고를 때 쓰는 촬영 기기 구분. `all`(세 기기 합침, 기본)·`camera`(디지털카메라)·`pad`(태블릿)·`phone`(스마트폰). 허용 값은 `core/tones.py::CALIBRATION_DEVICES`, API는 `POST /diagnoses` personal_color+camera의 선택 필드 `device`.
+- 경계: 판정에 쓴 기준 분포를 고르는 값이지, 사용자 기기 정보(모델명·OS)를 수집하는 것이 아니다.
+- 쓰지 않는 말: 단말 정보, 디바이스 ID
+- 해결된 모호함: 모르는 값은 조용히 all로 바꾸지 않고 거부한다(온디바이스 ValueError, API 422). 셀카는 phone 기준이 맞다. 028 검증에서 기기가 바뀌면 웜/쿨 일치율 64~80%, 시즌 일치율 40~53%라 화면은 웜/쿨을 먼저 보여 준다.
+
+## 셀카 참고 결과
+- 정의: 셀카 1장을 파인튜닝 ResNet18로 추정한 피부 Lab과 한국인 기준값으로 낸 웜/쿨 참고값. 웜/쿨·확신도 구간(높음·보통·낮음)·기준 기기·질문 결과와 같은/다른 방향만 담는다(`vision/selfie.py::selfie_reference`).
+- 경계: 최종 톤이 아니다. 계절·16톤은 질문 진단이 정하고, 셀카 참고 결과는 판정에 쓰지 않는다. 기기 안(localStorage)에만 두고 서버로 보내지 않는다. 모델을 못 쓰거나 얼굴을 못 찾으면 휴리스틱 측정으로 대신하지 않고 실패로 둔다.
+- 쓰지 않는 말: 셀카 진단 결과, 사진 판정 결과, 피부 측정값(모델 추정값이므로)
+- 해결된 모호함: 확신도 낮음은 `LOW_CONFIDENCE`(0.6) 미만, 높음은 0.8 이상(설계 추정치). 질문 결과나 셀카 중 하나가 neutral이면 같다/다르다고 하지 않는다(unclear).
+
+## 기기 안 엔진 브리지
+- 정의: 웹 화면의 셀카를 받아 모델 추정 → 셀카 참고 결과 숫자만 돌려주는 로컬 개발용 프로세스(`vision/bridge.py`, `tint ondevice serve`, 127.0.0.1:8001). 실제 앱의 온디바이스 엔진 역할을 PC에서 대신한다.
+- 경계: API 서버가 아니다. API 서버는 사진을 받지 않고 vision을 import하지 않는다. 브리지는 받은 사진을 임시 파일로 한 번 쓰고 처리 후 바로 지운다.
+- 쓰지 않는 말: 이미지 업로드 서버, 분석 API
 
 
 

@@ -12,7 +12,7 @@
 | ② 입술·얼굴 영역 분할 | 50 | BiSeNet face-parsing.PyTorch, face-makeup.PyTorch (zllrunning) | `vision/parsing.py`, `tryon/recolor.py` | `FaceParser` 프로토콜. **직접 구현**: YCrCb 피부 범위 + Lab a*(입술)·L*(눈) 휴리스틱 파서, Lab 공간 립 리컬러(face-makeup처럼 입술 마스크 영역만 색 치환). **어댑터**: `BiSeNetFaceParser`가 외부 저장소의 `model.BiSeNet`을 subprocess로 import·실행(`TINT_BISENET_REPO`, `TINT_BISENET_WEIGHTS`) | 사용 전 확인 | 휴리스틱 파서·리컬러 테스트 통과. BiSeNet은 경로 없음 → `EngineUnavailable`만 검증 |
 | ③ 가상 발색(VTO) | 51–54 | EleGANt(ECCV 2022), CPM(CVPR 2021), SpMT, BeautyGAN(ACM MM 2018, 기준선) | `tryon/gan_adapters.py` | "향후 확장". 공통 `TryOnEngine` 프로토콜 + 어댑터 4개(`TINT_<KEY>_REPO`, `TINT_<KEY>_CMD`) → subprocess 실행, 임시 폴더는 실행 후 삭제. 저장소별 데모 명령은 추측해 넣지 않고 사용자가 템플릿으로 지정 | 사용 전 확인(벤더링 금지) | `EngineUnavailable` 동작과 subprocess 연결부(가짜 스크립트)만 검증. **실제 GAN은 실행하지 않음** |
 | ④ 상품 속성 추출 | 55 | MAVE (google-research-datasets/MAVE, WSDM 2022) | `extraction/attributes.py`, `extraction/evaluate.py` | **직접 구현**: 상품명·유튜브 설명란에서 brand·category·shade_code·shade_name·finish를 규칙으로 추출, 근거 span(pid, begin, end) 기록. MAVE JSONL 형식 입출력, 값 단위 P/R/F1 | 데이터셋 사용 시 확인 | 테스트 통과. MAVE 원 데이터셋으로 평가하지는 않음(한국어 화장품 도메인이 아님) |
-| ⑤ 4계절 판정 사례 | 56 | CatchTone (YBIGTA) | `vision/season.py` | **직접 구현**: 웜/쿨 지표 투표 앙상블(피부 색상각·b*·a*/b*·입술 색상각) + 밝기·채도·눈 대비 → 4계절 → 16톤 + 신뢰도 | 해당 없음(아이디어 참고) | 합성 데이터로 테스트. 임계값은 경험값이며 실측 보정 전 |
+| ⑤ 4계절 판정 사례 | 56 | CatchTone (YBIGTA) | `vision/season.py`, `vision/calibration.py` | **직접 구현**: 웜/쿨 지표 투표 앙상블(피부 색상각·b*·a*/b*·입술 색상각) + 밝기·채도·눈 대비 → 4계절 → 16톤 + 신뢰도. 피부 기준은 한국인 기준값(AI Hub 028 train 858명, 기기별 중앙값·사분위 범위, `data/korean_skin_calibration.json`). **어댑터**: `KoreanSkinToneModel`(`vision/skintone_model.py`)이 028로 파인튜닝한 ResNet18(korean_skintone `predict.py --json-out`)을 subprocess로 실행해 피부 Lab을 추정(선택) | 해당 없음(아이디어 참고). 028은 AI Hub 이용 약관 확인 | 합성 데이터 테스트 + 028 검증 사진 1장으로 어댑터 실제 실행. 기준은 정답 라벨 없는 분포 중앙값, 입술·눈 대비 기준은 경험값 |
 | 참고(코드 없음) | 57 | Deep Armocromia, Colors Matter, Alashkar et al. AAAI 2017, Kawakami et al. EMNLP 2016 | 이 문서 | 코드 없음. Kawakami(문자 단위 색 이름→색)의 아이디어를 `catalog/shade_classifier.py` 호수 키워드 → Lab 추정의 근거로 인용(학습 모델 대신 사람이 정한 키워드 표) | — | 인용만 |
 | 상태 | 58 | 저장소 확인일 2026-12-01 | 이 문서 | — | — | — |
 
@@ -31,6 +31,7 @@
 | 엔진 | 필수 | 선택 |
 |---|---|---|
 | BiSeNet 파서 | `TINT_BISENET_REPO`(model.py 있는 루트), `TINT_BISENET_WEIGHTS`(.pth) | `TINT_BISENET_PYTHON` |
+| 한국인 피부톤 ResNet18 | `TINT_SKINTONE_PYTHON`(torch 있는 파이썬), `TINT_SKINTONE_REPO`(predict.py 있는 korean_skintone), `TINT_SKINTONE_RUN`(skintone_resnet18.pt·calibration.json 폴더) | — |
 | EleGANt | `TINT_ELEGANT_REPO`, `TINT_ELEGANT_CMD` | `TINT_ELEGANT_PYTHON` |
 | CPM | `TINT_CPM_REPO`, `TINT_CPM_CMD` | `TINT_CPM_PYTHON` |
 | SpMT | `TINT_SPMT_REPO`, `TINT_SPMT_CMD` | `TINT_SPMT_PYTHON` |

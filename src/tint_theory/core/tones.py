@@ -10,10 +10,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Literal, get_args
 
 from tint_theory.core.color import lch_to_lab
 
 PALETTE_SOURCE = "design_estimate"
+
+# 한국인 기준값(data/korean_skin_calibration.json)의 촬영 기기 구분. all은 세 기기를 합친 분포다.
+# 온디바이스 판정(vision.calibration)과 서버 스키마(api.schemas)가 같은 목록을 쓴다.
+CalibrationDevice = Literal["all", "camera", "pad", "phone"]
+CALIBRATION_DEVICES: tuple[str, ...] = get_args(CalibrationDevice)
+DEFAULT_CALIBRATION_DEVICE = "all"
 
 
 class Season(StrEnum):

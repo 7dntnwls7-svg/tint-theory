@@ -13,6 +13,8 @@
   --lilac-100: #ece8ff;
   --coral-100: #ffe6de;
   --ochre-100: #f7ead9;
+  --ochre: #d08a3c;
+  --ochre-700: #8a5418;
   --mood-100: #f6f1fb;
   --aura-pink: #ffc9d8;
 
@@ -65,6 +67,7 @@
 .c-muted { color: var(--text-muted); }
 .c-berry { color: var(--berry); }
 .c-white { color: var(--white); }
+.c-ochre { color: var(--ochre); }
 .c-rose { color: var(--rose-600); }
 .c-warm-500 { color: var(--warm-500); }
 .c-warm-700 { color: var(--warm-700); }

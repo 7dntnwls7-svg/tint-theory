@@ -1,20 +1,44 @@
 // Figma 08-6 셀프 진단 결과(564:49116 외 계절별 3종). 판정은 서버(POST /diagnoses 응답)를 그대로 쓴다.
+// 웜/쿨을 먼저 보여 주고 계절은 확신도와 함께 둔다(기기·조명이 바뀌면 계절 판정이 웜/쿨보다 더 흔들린다).
 import { useState } from "react";
-import { api } from "../api/client";
+import { api, ApiError } from "../api/client";
+import iconChevronMuted from "../assets/figma/icon-chevron-muted.svg";
 import { BottomNav } from "../components/BottomNav";
 import { NavBar } from "../components/NavBar";
 import { SeasonUnit } from "../components/SeasonUnit";
 import { QUADRANT, SEASONS, seasonOf } from "../data/seasons";
 import { SELF_QUESTIONS, findOption, matchCount } from "../data/selfDiagnosis";
 import { navigate } from "../lib/router";
-import { useCart, useLastDiagnosis } from "../lib/store";
+import { useCart, useLastDiagnosis, useSelfieReference } from "../lib/store";
+import { CONFIDENCE_LABEL, DEVICE_LABEL, UNDERTONE_SIDE } from "./Selfie";
 
 const RECOMMEND_COUNT = 4;
+const LOW_CONFIDENCE = 0.6;
+
+/** 추천 립을 받아 장바구니에 담는다. 연결 실패(네트워크·5xx)는 "network"로 돌려 00-9n으로 보낸다. */
+export function useAddRecommendations() {
+  const { addMany } = useCart();
+  const [busy, setBusy] = useState(false);
+  const run = async (): Promise<"ok" | "network" | string> => {
+    setBusy(true);
+    try {
+      const rec = await api.recommendations(RECOMMEND_COUNT);
+      addMany(rec.items.map((item) => ({ product: item.product, shade: item.shade })));
+      navigate("/cart");
+      return "ok";
+    } catch (e) {
+      return e instanceof ApiError && e.status < 500 ? e.message : "network";
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, run };
+}
 
 export function Result() {
   const [last] = useLastDiagnosis();
-  const { addMany } = useCart();
-  const [busy, setBusy] = useState(false);
+  const [selfie] = useSelfieReference();
+  const { busy, run } = useAddRecommendations();
   const [error, setError] = useState<string | null>(null);
 
   if (!last) {
@@ -40,19 +64,17 @@ export function Result() {
   const info = SEASONS[season];
   const matched = matchCount(answers, season);
   const total = SELF_QUESTIONS.length;
+  const undertone = response.result.undertone === "warm" ? "웜톤" : "쿨톤";
+  const confidence = Math.round(response.confidence * 100);
+
+  // 셀카 참고값은 이 질문 진단 결과에 붙인 것만 보여 준다(다시 진단하면 숨김).
+  const selfieRef = selfie?.diagnosisId === response.id ? selfie.reference : null;
 
   const addRecommendations = async () => {
-    setBusy(true);
     setError(null);
-    try {
-      const rec = await api.recommendations(RECOMMEND_COUNT);
-      addMany(rec.items.map((item) => ({ product: item.product, shade: item.shade })));
-      navigate("/cart");
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    const outcome = await run();
+    if (outcome === "network") navigate("/result/retry");
+    else if (outcome !== "ok") setError(outcome);
   };
 
   return (
@@ -61,6 +83,9 @@ export function Result() {
       <div className="body stack-24" style={{ paddingBottom: 40 }}>
         <section className="card card--28 result-hero stack-16">
           <p className="t-eyebrow">셀프 진단 결과</p>
+          <p className="t-title-l">
+            <span className="c-berry">{undertone}</span>에 가까워요
+          </p>
           <h2 className="t-headline">
             {info.name}에
             <br />
@@ -72,6 +97,13 @@ export function Result() {
           <p className="t-body c-sub" style={{ opacity: 0.8 }}>
             판정 근거 · 질문 답변 {total}개 · 셀카는 선택 보조라 판정에 쓰지 않아요
           </p>
+          <div className="chips">
+            {SELF_QUESTIONS.map((q) => (
+              <span key={q.key} className="chip">
+                {q.summary} · {findOption(q, answers[q.key])?.tag}
+              </span>
+            ))}
+          </div>
           <div className="stack-8">
             <div className="row-between">
               <span className="t-caption-m c-sub">일치도</span>
@@ -83,7 +115,45 @@ export function Result() {
               <div className="match-fill" style={{ width: `${(matched / total) * 100}%` }} />
             </div>
           </div>
+          <div className="stack-8">
+            <div className="row-between">
+              <span className="t-caption-m c-sub">확신도</span>
+              <span className="t-en-caption-sb c-berry">{confidence}%</span>
+            </div>
+            <div className="match-track">
+              <div className="match-fill" style={{ width: `${confidence}%` }} />
+            </div>
+            <p className="t-caption c-muted">
+              {response.confidence < LOW_CONFIDENCE
+                ? "답변이 웜/쿨 한쪽으로 모이지 않았어요. 계절보다 웜/쿨을 먼저 참고하세요."
+                : "답변이 웜/쿨 한쪽을 가리킨 정도예요. 셀프 진단은 최대 80%예요."}
+            </p>
+          </div>
         </section>
+
+        {selfieRef && (
+          <div className="selfie-row selfie-row--ref" aria-label="셀카 참고값">
+            <div className="selfie-row__text">
+              <p className="t-body-b">
+                셀카 참고 ·{" "}
+                {selfieRef.undertone === "neutral" ? "웜/쿨 뚜렷하지 않음" : `${UNDERTONE_SIDE[selfieRef.undertone]} 쪽`}
+                {selfieRef.undertone !== "neutral" &&
+                  (selfieRef.undertone === response.result.undertone ? " · 질문 결과와 같은 방향" : " · 질문 결과와 다른 방향")}
+              </p>
+              <p className="t-body c-sub">
+                확신도 {CONFIDENCE_LABEL[selfieRef.confidence_level]} · {DEVICE_LABEL[selfieRef.device]} 기준 · 모델
+                추정값이라 판정에는 쓰지 않아요
+              </p>
+            </div>
+          </div>
+        )}
+        <button type="button" className="selfie-row" onClick={() => navigate("/selfie")}>
+          <span className="selfie-row__text">
+            <span className="t-body-b">셀카로 한 번 더 보기 (선택)</span>
+            <span className="t-body c-sub">한국인 858명 사진으로 학습한 모델 · 웜/쿨 참고 · 1분</span>
+          </span>
+          <img src={iconChevronMuted} alt="" width={20} height={20} />
+        </button>
 
         <section className="card card--28 quadrant">
           <div className="row" style={{ gap: 8 }}>
@@ -164,7 +234,10 @@ export function Result() {
           })}
         </section>
 
-        <p className="note">셀프 진단은 참고용이에요. 더 정확한 결과가 필요하면 전문 컨설팅을 받아보세요.</p>
+        <p className="note">
+          셀프 진단·사진 판정은 참고용이에요. 기기·조명에 따라 달라질 수 있어요. 더 정확한 결과가 필요하면 전문
+          컨설팅을 받아보세요.
+        </p>
         {error && <p className="error-box">{error}</p>}
         <div className="stack-12">
           <button type="button" className="btn-primary" disabled={busy} onClick={addRecommendations}>

@@ -6,7 +6,15 @@
   2. 피부 b*: 노란 기가 강하면 웜
   3. 피부 a*/b*: 붉은 기가 노란 기보다 강하면 쿨
   4. 입술 색상각: 코랄·오렌지(h↑)면 웜, 핑크·로즈(h↓)면 쿨 (입술 지표가 있을 때)
-임계값은 한국인 피부 Lab 분포를 염두에 둔 경험값이며 실측 데이터로 보정되지 않았다.
+
+피부 기준(1~3)과 밝기·채도 기준은 한국인 기준값(`vision.calibration`, AI Hub 028 train 858명,
+정면, white balance loops)의 기기별 중앙값이다. 정답 라벨 없이 구한 분포 중앙값이라 "한국인
+평균보다 웜/쿨·밝은가"를 뜻하며, 전문가 진단과의 일치는 검증되지 않았다.
+점수 스케일은 같은 분포의 사분위 범위(IQR)다: 중앙값에서 IQR만큼 떨어지면 ±1에 닿고,
+Q1·Q3 근처는 대략 ±0.5다. 바꾸기 전 경험값의 스케일(b* 5, L* 8, 채도 6)도 IQR(all 기준
+5.7, 7.8, 6.1)과 비슷했다.
+입술 색상각·입술 채도·눈 대비 기준은 028에 해당 지표가 없어(입술 기준 없음, 눈은 가림 처리)
+기존 경험값을 그대로 둔다.
 """
 
 from __future__ import annotations
@@ -16,9 +24,22 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from tint_theory.core.color import chroma, hue_angle
-from tint_theory.core.tones import SEASON_UNDERTONE, Season, SubTone, Undertone, tone_id_for
+from tint_theory.core.tones import (
+    DEFAULT_CALIBRATION_DEVICE,
+    SEASON_UNDERTONE,
+    Season,
+    SubTone,
+    Undertone,
+    tone_id_for,
+)
+from tint_theory.vision.calibration import DeviceCalibration, device_calibration
 
 LOW_CONFIDENCE = 0.6
+
+# 028에 기준이 없는 지표의 경험값(보정되지 않음)
+LIP_HUE_CENTER, LIP_HUE_SCALE = 22.0, 12.0
+LIP_CHROMA_CENTER, LIP_CHROMA_SCALE = 35.0, 12.0
+CONTRAST_CENTER, CONTRAST_SCALE = 40.0, 15.0
 
 
 @dataclass
@@ -38,6 +59,8 @@ class SeasonResult:
     confidence: float
     votes: dict[str, float] = field(default_factory=dict)
     axes: dict[str, float] = field(default_factory=dict)
+    device: str = DEFAULT_CALIBRATION_DEVICE
+    calibration_source: str = ""  # 한국인 기준값 id(data/korean_skin_calibration.json)
 
     @property
     def low_confidence(self) -> bool:
@@ -53,21 +76,32 @@ def _signed_hue(h: float) -> float:
     return h - 360.0 if h > 180.0 else h
 
 
-def warmth_votes(features: SeasonFeatures) -> dict[str, float]:
-    skin_l, skin_a, skin_b = features.skin_lab
+def warmth_votes(
+    features: SeasonFeatures, calibration: DeviceCalibration | None = None
+) -> dict[str, float]:
+    cal = calibration or device_calibration()
+    _, skin_a, skin_b = features.skin_lab
     votes = {
-        "skin_hue": _clip((float(hue_angle(features.skin_lab)) - 55.0) / 8.0),
-        "skin_b": _clip((skin_b - 17.0) / 5.0),
-        "skin_ab_ratio": _clip((0.85 - skin_a / max(skin_b, 1e-6)) / 0.3),
+        "skin_hue": _clip(
+            (float(hue_angle(features.skin_lab)) - cal.hue_threshold) / cal.iqr("hue")
+        ),
+        "skin_b": _clip((skin_b - cal.median("skin_b")) / cal.iqr("skin_b")),
+        "skin_ab_ratio": _clip(
+            (cal.ab_ratio_median - skin_a / max(skin_b, 1e-6)) / cal.ab_ratio_iqr
+        ),
     }
     if features.lip_lab is not None:
         lip_h = _signed_hue(float(hue_angle(features.lip_lab)))
-        votes["lip_hue"] = _clip((lip_h - 22.0) / 12.0)
+        votes["lip_hue"] = _clip((lip_h - LIP_HUE_CENTER) / LIP_HUE_SCALE)
     return votes
 
 
-def classify_season(features: SeasonFeatures) -> SeasonResult:
-    votes = warmth_votes(features)
+def classify_season(
+    features: SeasonFeatures, device: str = DEFAULT_CALIBRATION_DEVICE
+) -> SeasonResult:
+    """device는 사진을 찍은 기기 종류(all·camera·pad·phone). 그 기기의 한국인 기준값으로 판정한다."""
+    cal = device_calibration(device)
+    votes = warmth_votes(features, cal)
     values = np.array(list(votes.values()))
     warmth = float(values.mean())
     sign = 1.0 if warmth >= 0 else -1.0
@@ -75,12 +109,15 @@ def classify_season(features: SeasonFeatures) -> SeasonResult:
 
     skin_l = features.skin_lab[0]
     skin_c = float(chroma(features.skin_lab))
-    light = _clip((skin_l - 64.0) / 8.0)
-    sat = _clip((skin_c - 20.0) / 6.0)
+    light = _clip((skin_l - cal.l_threshold) / cal.iqr("skin_L"))
+    sat = _clip((skin_c - cal.median("chroma")) / cal.iqr("chroma"))
     if features.lip_lab is not None:
-        sat = _clip(0.5 * sat + 0.5 * (float(chroma(features.lip_lab)) - 35.0) / 12.0)
+        lip_sat = (float(chroma(features.lip_lab)) - LIP_CHROMA_CENTER) / LIP_CHROMA_SCALE
+        sat = _clip(0.5 * sat + 0.5 * lip_sat)
     contrast = (
-        _clip(((skin_l - features.eye_l) - 40.0) / 15.0) if features.eye_l is not None else 0.0
+        _clip(((skin_l - features.eye_l) - CONTRAST_CENTER) / CONTRAST_SCALE)
+        if features.eye_l is not None
+        else 0.0
     )
 
     if sign > 0:
@@ -115,4 +152,6 @@ def classify_season(features: SeasonFeatures) -> SeasonResult:
             "contrast": round(contrast, 4),
             "season_axis": round(axis, 4),
         },
+        device=cal.device,
+        calibration_source=cal.source_id,
     )
