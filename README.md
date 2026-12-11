@@ -116,6 +116,23 @@ uv run tint diagnose face.jpg --device phone      # 한국인 기준값의 기�
 - `tint diagnose`는 사진을 저장하거나 전송하지 않고 수치 JSON만 출력한다. 품질 체크에 걸리면 재촬영 사유를 출력하고 종료 코드 2를 돌려준다.
 - `.jpg`/`.png`를 읽으려면 `vision` extra(opencv)가 필요하다. `.npy`(H×W×3 RGB uint8)는 extra 없이 읽는다.
 
+### 노트북 (논문 코드 · 028 한국인 피부 데이터)
+
+`notebooks/`는 패키지와 별개인 실행 기록이다(uv 의존성에 넣지 않고 ruff 대상에서도 뺀다). 로컬은 conda env `tint-papers`, Colab은 GPU 런타임 권장. 저장소가 **비공개**라 배지를 처음 열 때 Colab의 GitHub 권한 승인(비공개 저장소 포함)이 필요하다.
+
+| 노트북 | 입력 | Colab |
+|---|---|---|
+| [`paper_codes.ipynb`](notebooks/paper_codes.ipynb) | 각 논문 저장소에 든 예시 이미지(028 아님). 논문 코드 8종 + 참고 사례를 clone·패치·실행, 결과 요약은 [`notebooks/RESULTS.md`](notebooks/RESULTS.md) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/7dntnwls7-svg/tint-theory/blob/main/notebooks/paper_codes.ipynb) |
+| [`kr028_korean_skin.ipynb`](notebooks/kr028_korean_skin.ipynb) | 본인 구글 드라이브에 올린 AI Hub 028 zip(권장 `VS.zip`). BiSeNet 피부 분할 → CatchTone loops 보정 → 한국인 기준값 웜/쿨·시즌 판정, 기기별 비율·기기 간 일치율, SkinToneClassifier 라벨 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/7dntnwls7-svg/tint-theory/blob/main/notebooks/kr028_korean_skin.ipynb) |
+
+028 노트북 사용법:
+1. AI Hub에서 본인 계정으로 028 이용 승인을 받아 `3.개방데이터/1.데이터/Validation/01.원천데이터/VS.zip`(약 2.5GB)을 내려받아 구글 드라이브(예: `MyDrive/028/VS.zip`)에 올린다. 압축은 풀지 않는다.
+2. 배지로 노트북을 열고 첫 코드 셀의 `ZIP_PATH`를 그 경로로 바꾼 뒤 '모두 실행'한다(드라이브 마운트 승인).
+3. 한국인 기준값 JSON(`data/korean_skin_calibration.json`)은 저장소를 clone해 읽는다. 비공개 저장소면 Colab 보안 비밀에 `GITHUB_TOKEN`(읽기 권한)을 넣거나 JSON을 zip과 같은 드라이브 폴더에 올린다.
+4. 로컬: `KR028_ZIP=<VS.zip 경로> papermill notebooks/kr028_korean_skin.ipynb notebooks/kr028_korean_skin.ipynb -k tint-papers --cwd notebooks`
+
+AI Hub 데이터는 재배포할 수 없으므로 028 zip·얼굴 사진·얼굴이 보이는 결과 이미지는 저장소에 올리지 않는다. 노트북에 저장된 출력은 수치 요약뿐이며 사진별 측정 CSV는 저장소 밖(`OUT_DIR`)에 저장된다. 논문 모델은 028로 재학습하지 않았고(추론만), 028로 새로 학습한 것은 korean_skintone ResNet18(피부 Lab 추정) 하나다.
+
 ### 웹 UI (Figma 연동)
 
 ```bash
