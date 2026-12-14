@@ -87,6 +87,70 @@ class SkincareProduct:
     seen_date: str
 
 
+@dataclass(frozen=True)
+class NewArrival:
+    """최근 1개월 신상 립 한 건(RAG 문서의 원본). 공개 정보·검색에서 모은 값이라 가격은 확인일 기준이다."""
+
+    brand: str
+    name: str
+    shades: tuple[str, ...]  # 호수명 원문
+    price_krw: int | None
+    price_kind: str  # 정가 | 할인가 | 미확인
+    launched_at: date | None  # 판매 시작일. 모르면 None(최근 1개월 판정에서 빠진다)
+    seller: str  # oliveyoung | other
+    seller_name: str  # 올리브영 | 무신사 뷰티 …
+    url: str | None  # 상품 페이지. 없으면 화면에서 판매처 검색 링크로 대신한다
+    sources: tuple[str, ...]  # 근거 출처(URL·메모)
+    seen_date: str  # 수집·가격 확인일(YYYY-MM-DD). "최근 1개월"은 이 날짜 기준이다
+    collected_by: str  # seed_file | gemini_google_search
+    subtype: str = ""  # 립틴트 | 컬러립밤 | 립글로스 …
+    regular_price_krw: int | None = None
+    price_is_starting: bool = False  # '13,000원 ~'처럼 옵션 중 최저가 표기
+    image_url: str | None = None
+    product_code: str | None = None
+    # 자료에 적힌 톤별 추천 호수(계절 → 호수명). 사람이 정리한 추천이라 실측이 아니다.
+    season_picks: dict[str, tuple[str, ...]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class NewArrivalShade:
+    """신상 호수 하나의 키워드 추정 색(`catalog/shade_classifier.classify_shade`). 실측이 아니다."""
+
+    name: str
+    code: str | None
+    hex: str
+    lab: tuple[float, float, float]
+    tone_tags: tuple[str, ...]
+    confidence: float
+    needs_review: bool
+
+
+@dataclass(frozen=True)
+class NewArrivalDoc:
+    """색인된 신상 문서: 원본 + 호수 추정 색 + 임베딩(없으면 톤 색차로만 찾는다)."""
+
+    id: str
+    arrival: NewArrival
+    shades: tuple[NewArrivalShade, ...]
+    text: str  # 임베딩에 넣은 문서 본문
+    embedding: tuple[float, ...] | None
+
+
+@dataclass
+class NewArrivalSnapshot:
+    """신상 색인 한 벌. 수집할 때마다 통째로 바뀐다."""
+
+    updated_at: datetime
+    collected_by: str
+    window_from: date
+    window_to: date
+    docs: list[NewArrivalDoc]
+    embed_model: str | None = None
+    search_queries: tuple[str, ...] = ()  # 구글 검색 그라운딩이 쓴 검색어(화면 표시 조건)
+    excluded: list[dict[str, str]] = field(default_factory=list)
+    last_error: str | None = None  # 마지막 갱신 실패 사유(이전 색인을 그대로 쓰는 중)
+
+
 @dataclass
 class Shade:
     """쉐이드: 상품 안의 색 하나. Lab은 키워드 추정치일 수 있다(lab_source)."""

@@ -19,10 +19,18 @@ from tint_theory.repositories.memory import (
     InMemoryRecordRepository,
     InMemoryUserRepository,
 )
+from tint_theory.repositories.new_arrivals import JsonNewArrivalStore, NewArrivalStore
 from tint_theory.services.catalog import CatalogService, LinkProvider, OliveYoungSearchLinkProvider
 from tint_theory.services.diagnosis import DiagnosisService
 from tint_theory.services.events import EventLog
+from tint_theory.services.gemini import GeminiClient
 from tint_theory.services.mood_log import MoodLogService
+from tint_theory.services.new_arrivals import (
+    GeminiSearchCollector,
+    NewArrivalCollector,
+    NewArrivalService,
+    SeedFileCollector,
+)
 from tint_theory.services.profile import ProfileService
 from tint_theory.services.promotion import PromotionService
 from tint_theory.services.recommendation import RecommendationConfig, RecommendationService
@@ -48,12 +56,23 @@ class Container:
     scans: ScanService
     promotions: PromotionService
     skincare: SkincareService
+    new_arrivals: NewArrivalService
+
+
+def default_collector(gemini: GeminiClient | None) -> NewArrivalCollector:
+    """`TINT_NEW_ARRIVALS_COLLECTOR=gemini`이고 키가 있으면 구글 검색 수집, 아니면 시드 파일."""
+    if os.environ.get("TINT_NEW_ARRIVALS_COLLECTOR", "").strip() == "gemini" and gemini:
+        return GeminiSearchCollector(gemini)
+    return SeedFileCollector()
 
 
 def build_container(
     catalog_path: str | Path | None = None,
     link_provider: LinkProvider | None = None,
     config: RecommendationConfig | None = None,
+    new_arrival_store: NewArrivalStore | None = None,
+    new_arrival_collector: NewArrivalCollector | None = None,
+    gemini: GeminiClient | None = None,
 ) -> Container:
     path = catalog_path or os.environ.get("TINT_CATALOG_PATH") or DEFAULT_SOURCE
     seed = load_catalog(path)
@@ -65,6 +84,7 @@ def build_container(
     catalog = CatalogService(catalog_repo, link_provider or OliveYoungSearchLinkProvider(), events)
     conversion = ShadeConversionService(catalog_repo)
     moods = MoodLogService(records, catalog_repo, events)
+    gemini = gemini or GeminiClient.from_env()
     return Container(
         catalog_repo=catalog_repo,
         users=users,
@@ -81,6 +101,12 @@ def build_container(
         scans=ScanService(catalog_repo, users, records, catalog, profiles, conversion, events),
         promotions=PromotionService(catalog_repo, users),
         skincare=SkincareService(catalog_repo, profiles),
+        new_arrivals=NewArrivalService(
+            new_arrival_store or JsonNewArrivalStore(),
+            new_arrival_collector or default_collector(gemini),
+            profiles,
+            gemini,
+        ),
     )
 
 

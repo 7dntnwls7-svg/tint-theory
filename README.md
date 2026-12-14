@@ -20,6 +20,7 @@
 - 구글시트 「자료」: '퍼컬 ppt' 논문 표 및 계절별 상품 탭
 - 상품 원본: `data/catalog_source.tsv` (원본 수정 금지)
 - 한국인 기준값: `data/korean_skin_calibration.json` (AI Hub 028 한국인 피부상태 측정 데이터 train 858명·정면·white balance loops로 구한 기기별 피부 Lab 분포의 분위수와 웜/쿨·밝기 기준. 정답 라벨 없는 **분포 중앙값**이며 이미지·개인 식별 정보는 없다. 생성 2026-12-09)
+- 신상 립(RAG 시드): `data/new_arrivals_source.csv` (사용자가 2026-11-30에 모은 올리브영 신상 목록 `oliveyoung_new_by_category.csv`를 그대로 복사. 판매시작일 2026-10-30~11-27, 립 34개(틴트 14·컬러립밤 13·글로스 7)에 올리브영 상품 링크·이미지·호수·톤별 추천 호수. 가격은 11.30 할인 적용가. 스킨케어·블러셔 행도 들어 있지만 RAG는 립 행만 쓴다)
 - 스킨케어 상품: `data/skincare_source.tsv` (올리브영 공개 정보 10개. 올리브영 상품 페이지는 자동 조회가 막혀 검색 결과 요약과 브랜드 공식 페이지로 확인. 가격은 2026-12-09 확인한 정가로, 바뀔 수 있음. 출처는 `source` 열)
 
 ## 2. 기술 스택
@@ -149,7 +150,7 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 
 | 기능 | Figma 화면 | 웹 경로 | API | 상태 |
 |---|---|---|---|---|
-| 홈 | 01 홈 | `#/` | — | 연결(퀵 진단·진단 바로가기·무드 바로가기 동작. AI 인사이트·톤별 행은 표시만) |
+| 홈 | 01 홈 | `#/` | `GET /recommendations?context=new_arrivals` | 연결(퀵 진단·진단 바로가기·무드 바로가기 동작. '이번 달 신상'은 신상 립 RAG 상위 6개: 올리브영 상품 이미지, 누르면 판매처 상품 페이지를 새 탭으로, 올리브영 외 판매처는 '외부 링크 ↗', 진단했으면 '○○에 가까운 순서예요'. 머리말 월·각주 기간은 데이터 수집일에서. 질문 입력창은 Figma 디자인이 없어 아직 없음. AI 인사이트·톤별 행은 표시만) |
 | 진단 허브 | 진단 허브 | `#/diagnosis` | `GET /me/beauty-id` | 퍼스널컬러·피부·체형 연결. 감정 카드는 표시만 |
 | 퍼스널컬러 셀프 진단 | 08-q1~q4, 08-5 | `#/diagnosis/self/1~4` | `POST /diagnoses` | 연결 |
 | 진단 결과 | 08-6 (4계절) | `#/result` | (진단 응답) | 연결. 웜/쿨을 계절보다 먼저 표시, 판정 근거(질문 답변 4개 요약)·확신도·"셀프 진단·사진 판정은 참고용, 기기·조명에 따라 달라질 수 있어요" 안내. 학생 추천 필터·결과 카드 공유·직접 선택하기는 미연결 |
@@ -177,6 +178,10 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 | `TINT_CATALOG_PATH` | 카탈로그 경로 지정 |
 | `TINT_<KEY>_CMD` | 외부 모델 실행 명령 템플릿 (상세: `docs/research-map.md`) |
 | `TINT_SKINTONE_PYTHON`, `TINT_SKINTONE_REPO`, `TINT_SKINTONE_RUN` | 한국인 피부톤 ResNet18 어댑터: torch가 있는 파이썬, korean_skintone 폴더, 학습 결과 폴더(예: kr_wb) |
+| `GEMINI_API_KEY` | 신상 립 RAG의 임베딩·답변 생성(·검색 수집). **백엔드 `.env`에만** 두고 `VITE_` 접두사를 붙이지 않는다. 없으면 RAG는 톤 색차로만 찾고 답변은 템플릿 문장 |
+| `GEMINI_MODEL`, `GEMINI_EMBED_MODEL` | 생성 모델(기본 `gemini-3.8-flash`), 임베딩 모델(기본 `gemini-embedding-001`, 768차원) |
+| `TINT_NEW_ARRIVALS_COLLECTOR` | 신상 수집기. 기본 시드 파일, `gemini`면 Gemini + 구글 검색 그라운딩(키에 검색 한도가 있어야 함) |
+| `TINT_NEW_ARRIVALS_INDEX`, `TINT_NEW_ARRIVALS_SEEN_DATE` | 색인 JSON 위치(기본 `data/new_arrivals_index.json`, git 제외), 시드 CSV 수집일(기본 2026-11-30) |
 | `JIRA_SESSION_LOG=0` | Jira 세션 기록 훅 비활성화 |
 
 실제 API Key 및 Token은 문서나 Git에 포함하지 않는다.
@@ -205,7 +210,7 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 |---|---|
 | `POST /diagnoses` | `{type, method, metrics, consent}`. `personal_color`+`camera`(파이프라인 지표, 선택 필드 `device`: all·camera·pad·phone — 판정에 쓴 한국인 기준값의 촬영 기기. 허용 값만 받고 지표와 함께 저장, 생략 가능), `personal_color`+`self`(셀프 진단 4문항, `lip_color`는 coral_peach·rose_pink·nude_beige·brick_brown·red_berry·fuchsia_plum·none), `skin`+`camera`(광택·홍조·색소), `skin`+`self`(피부 질문 4단계: 유수분·민감도 3문항·색소·주름 → 바우만 4축·축별 점수·찾아볼 성분), `body`+`self`(체형 5문항 다수결 → straight·wave·natural, 일치도), `body`+`manual`(체형 직접 선택). 신뢰도 < 0.6이면 `suggest_self_diagnosis: true` |
 | `GET /me/beauty-id` | 톤·피부 Lab·ITA·베이스 호수(추정)·바우만·파우치 |
-| `GET /recommendations?category=lip&context=tone\|skin\|mood` | `category=skincare&context=skin`이면 바우만 타입 맞춤 루틴(토너·세럼·크림·선케어, 상품명·효능 키워드 매칭, 민감(S)이면 레티놀 제외, 주의 성분 제외). 그 밖에는 신상 필터(출시 60일 안, 없으면 전체·`candidate_scope="all"`), 점수(톤 ΔE 40·리뷰 25·인기 15·가격 10·무드 10. `context=mood`는 무드 35·톤 25·리뷰 20·인기 10·가격 10 고정값, 피드백 학습 제외), 다양성 재정렬, 이유 3줄, A/B 버킷 |
+| `GET /recommendations?category=lip&context=tone\|skin\|mood\|new_arrivals` | `category=lip&context=new_arrivals`면 최근 1개월 신상 립 RAG 결과만 돌려준다(아래 '신상 립 RAG', 기존 추천 상품과 섞지 않음, 선택 질문 `q` 200자 이하는 이 context에서만). `category=skincare&context=skin`이면 바우만 타입 맞춤 루틴(토너·세럼·크림·선케어, 상품명·효능 키워드 매칭, 민감(S)이면 레티놀 제외, 주의 성분 제외). 그 밖에는 신상 필터(출시 60일 안, 없으면 전체·`candidate_scope="all"`), 점수(톤 ΔE 40·리뷰 25·인기 15·가격 10·무드 10. `context=mood`는 무드 35·톤 25·리뷰 20·인기 10·가격 10 고정값, 피드백 학습 제외), 다양성 재정렬, 이유 3줄, A/B 버킷 |
 | `POST /scans` | `mode=barcode\|text\|color` → `status`: `confirmed`·`product_confirmed`·`candidates`·`not_found` (아래 '스캔 확정 규칙') + 내 정보 연결 + 구매처 + `notes` |
 | `GET /products/{id}/link` | 구매 링크(올리브영 제휴 가정, 외부 실패 시 캐시) |
 | `POST /shade-conversions` | 쉐이드·Lab·hex와 ΔE2000이 가장 가까운 다른 쉐이드 |
@@ -217,6 +222,20 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 | 보조 `GET /me/mood-logs` | 내 무드 기록(최근 것부터, `limit` 기본 30) + 패턴. 앱 무드 기록 화면의 주간 흐름용 |
 | 보조 `DELETE /me/mood-logs` | 무드 기록과 `mood_logged` 이벤트 삭제 |
 | 보조 `POST /recommendations/{id}/feedback` | 찜(like)·구매(purchase)·안 어울려요(dislike) → 가중치 조정(아래 '피드백 규칙') |
+
+### 신상 립 RAG
+
+`services/new_arrivals.py` · `services/gemini.py` · `repositories/new_arrivals.py`
+
+| 단계 | 내용 |
+|---|---|
+| ① 수집 | 기본은 시드 CSV(`SeedFileCollector`). `GeminiSearchCollector`(Gemini + 구글 검색 그라운딩)도 있으나 2026-12-11 현재 키의 검색 그라운딩 한도가 없어(모든 모델 429, 일반 생성·임베딩은 정상) 꺼 두었다. 올리브영은 공개 API가 없고 자동 접속을 막아 사이트를 직접 긁지 않는다 |
+| ② 색인 | 판매시작일이 **수집일 기준** 최근 1개월(31일) 안인 상품만. 호수명은 기존 키워드 분류기로 색 추정(`keyword_estimate`), 문서 본문은 Gemini 임베딩. 본문이 같으면 이전 임베딩을 다시 쓴다. 색인은 JSON 파일(git 제외)로 두고 사용자 정보는 넣지 않는다 |
+| ③ 검색 | 톤 점수 = 0.7 × 내 16톤 립 앵커와 호수 색의 ΔE2000(기존 추천과 같은 `closeness`) + 0.3 × 자료의 톤별 추천 호수에 내 계절이 있는지. 질문이 있으면 질문 임베딩 코사인 0.6 + 톤 점수 0.4(가중치는 설계 추정치). 진단 전이면 최신 출시순 |
+| ④ 생성 | 질문이 있을 때만 상위 5개를 근거로 Gemini가 2~3문장 답을 만들고 `[번호]`로 출처를 단다. **Gemini로 보내는 것은 톤 이름·질문·상품 자료뿐**(사용자 ID·진단 수치·무드 기록 없음). 실패하면 템플릿 문장(`answer.source="template"`). 같은 톤·질문은 캐시 |
+| ⑤ 갱신 | 색인이 24시간보다 오래되면 응답은 기존 색인으로 바로 주고 뒤에서 한 번만 다시 수집(`stale`, `refreshing`). 수집이 실패하면 이전 색인을 지키고 `last_error`에 사유. `uv run tint rag refresh`로 언제든 갱신, `uv run tint rag search --tone summer_light --q "질문"`으로 확인(이 두 명령은 저장소 `.env`를 읽는다) |
+
+응답 항목에는 판매처(`seller`, `external`), 링크(`url`, `link_kind`: 상품 페이지 또는 검색), 이미지, 호수별 추정 색, 내 톤에 가장 가까운 호수(`best_shade`), 자료의 내 계절 추천 호수(`season_picks`), 이유 문장이 붙는다.
 
 ### 추천 알고리즘
 

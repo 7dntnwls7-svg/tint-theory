@@ -132,6 +132,53 @@ export interface RecommendationResponse {
   items: RecommendationItem[];
 }
 
+/** 신상 RAG 항목(GET /recommendations?context=new_arrivals). 호수 색은 이름 키워드 추정, 가격은 확인일 기준. */
+export interface NewArrivalItem {
+  id: string;
+  brand: string;
+  name: string;
+  price_krw: number | null;
+  price_kind: string;
+  price_is_starting: boolean;
+  regular_price_krw: number | null;
+  price_seen_date: string;
+  subtype: string;
+  /** 판매처 상품 이미지(올리브영 CDN). 없으면 null */
+  image_url: string | null;
+  /** 자료의 톤별 추천 호수 중 내 계절 것(진단 전이면 빈 배열) */
+  season_picks: string[];
+  launched_at: string | null;
+  seller: "oliveyoung" | "other";
+  seller_name: string;
+  /** 올리브영 외 판매처면 true → 화면에서 '외부 링크'로 표시 */
+  external: boolean;
+  url: string;
+  /** product: 상품 페이지 · search: 판매처 검색 결과(상품 페이지 주소를 확인하지 못함) */
+  link_kind: "product" | "search";
+  sources: string[];
+  shades: { name: string; hex: string; tone_tags: string[]; lab_source: string; needs_review: boolean }[];
+  best_shade: { name: string; hex: string; delta_e: number } | null;
+  score: number;
+  reasons: string[];
+}
+
+export interface NewArrivalsResponse {
+  tone: { id: string; label: string } | null;
+  query: string | null;
+  window: { from: string; to: string };
+  /** 수집일(window.to)로부터 지난 날 수 */
+  data_age_days: number;
+  updated_at: string;
+  collected_by: string;
+  stale: boolean;
+  refreshing: boolean;
+  total: number;
+  items: NewArrivalItem[];
+  answer: { text: string; source: "gemini" | "template"; citations: string[] } | null;
+  notes: string[];
+  note: string;
+}
+
 export interface ProductLink {
   url: string;
   partner: string;
@@ -266,6 +313,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ shade_id: shadeId, action }),
     }),
+  /** GET /recommendations?context=new_arrivals — 최근 1개월 신상 립(RAG). 진단 전이면 최신 출시순, q는 선택 질문. */
+  newArrivals: (limit = 6, q?: string) =>
+    request<NewArrivalsResponse>(
+      `/recommendations?category=lip&context=new_arrivals&limit=${limit}${q ? `&q=${encodeURIComponent(q)}` : ""}`,
+    ),
   /** GET /promotions/winter — 겨울 프로모션(쿠폰은 예시 정책). */
   winterPromotion: () => request<WinterPromotion>("/promotions/winter"),
   /** POST /benefits/calculate — 상품 금액·쿠폰 할인·결제 예정 금액(쿠폰은 예시 정책). */

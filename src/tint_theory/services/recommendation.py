@@ -119,7 +119,7 @@ def _min_delta_e(shade: Shade, anchors: Anchors) -> float:
     return float(min(delta_e_2000(shade.lab, a) for a in anchors))
 
 
-def _closeness_word(delta_e: float) -> str:
+def closeness_word(delta_e: float) -> str:
     if delta_e < 15:
         return "가까워요"
     if delta_e < 25:
@@ -229,7 +229,7 @@ class RecommendationService:
                 assert mood is not None and mood_de is not None
                 first_line = (
                     f"무드 ΔE {mood_de:.1f}: 오늘 무드({mood.label_ko}) 기준 립 색과 "
-                    f"{_closeness_word(mood_de)}"
+                    f"{closeness_word(mood_de)}"
                 )
                 if tone_de is not None:
                     first_line += f" · 톤 ΔE {tone_de:.1f}({tone_label})"
@@ -237,7 +237,7 @@ class RecommendationService:
             else:
                 assert tone_de is not None
                 first_line = (
-                    f"톤 ΔE {tone_de:.1f}: {tone_label} 기준 립 색과 {_closeness_word(tone_de)}"
+                    f"톤 ΔE {tone_de:.1f}: {tone_label} 기준 립 색과 {closeness_word(tone_de)}"
                 )
                 primary_de = tone_de
             first_line += " (쉐이드 색은 호수 키워드 추정치)"

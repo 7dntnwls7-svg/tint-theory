@@ -15,6 +15,7 @@
 | SERVICES | 도메인 서비스 8개 | `tint_theory.services` | 아래 2절 |
 | DATA · ML | User DB, Product DB, Vector Index, Model Registry, Event Log, Object Storage | `repositories/memory.py`(인메모리), `services/events.py` | 아래 4절 |
 | EXTERNAL | 올리브영·카드사·YouTube·리뷰·푸시 | `services/catalog.py`(링크), `services/promotion.py`(예시 정책), `extraction/`(설명란 파싱) | 모두 "제휴 가정". 실제 외부 호출 없음 |
+| EXTERNAL · LLM | Gemini(임베딩·답변 생성, 선택: 구글 검색 그라운딩) | `services/gemini.py`(표준 라이브러리 urllib, 키는 백엔드 환경변수 `GEMINI_API_KEY`만) | 신상 립 RAG에서만 호출. 보내는 것은 상품 자료·톤 이름·사용자가 입력한 질문뿐 |
 
 ## 2. 도메인 서비스 8개
 
@@ -58,6 +59,18 @@
 | ⑤ 응답 | 숫자와 출처만: undertone, warmth, confidence, confidence_level, lightness, direction, device, skin_lab(모델 추정), lab_source=`resnet18_kr_estimate`, calibration_source. 오류는 `{code, message}`: 422 face_not_found, 503 engine_unavailable(내부 사유 미포함), 415 unsupported_media_type, 413 too_large, 400 empty_body·invalid_device·invalid_undertone |
 | ⑥ 화면 | 00-9r(웜/쿨·확신도·기준 기기·같은/다른 방향). "결과에 참고로 함께 보기"는 localStorage(`tint.selfie_reference`, 질문 진단 ID와 함께)에만 저장하고 결과 화면에 참고 행으로 표시한다. 서버 전송·API 명세 변경 없음. 실패 → 00-9e |
 
+### 파이프라인 4 신상 립 RAG (`services/new_arrivals.py::NewArrivalService`)
+
+`GET /recommendations?category=lip&context=new_arrivals[&q=질문]`. 기존 추천(파이프라인 3)과 데이터 성격이 달라(호수 색은 이름 추정, 리뷰·인기 없음) 한 목록에 섞지 않는다.
+
+| 단계 | 구현 |
+|---|---|
+| ① 수집 | `NewArrivalCollector` 프로토콜. 기본 `SeedFileCollector` ← `data/new_arrivals_source.csv`(`catalog/loader.py::load_new_arrivals`, 립 행만, 판촉 태그 제거, 톤별 추천 호수 파싱). `GeminiSearchCollector`는 `TINT_NEW_ARRIVALS_COLLECTOR=gemini`일 때(검색 한도 필요). https가 아닌 URL·출시일 없는 행은 버리거나 제외 목록으로 |
+| ② 색인 | 수집일(`seen_date`, 오늘을 넘지 않음) 기준 31일 안의 판매시작일만. 같은 브랜드·상품명은 하나로. 호수(+추천 호수명)를 `classify_shade`로 색 추정. 문서 본문을 `gemini-embedding-001`(RETRIEVAL_DOCUMENT, 768차원)로 임베딩, 본문이 같으면 이전 벡터 재사용. `repositories/new_arrivals.py::JsonNewArrivalStore`(원자적 쓰기, 형식 버전) |
+| ③ 검색 | 톤: 내 계절 추천 호수가 있으면 그 중, 없으면 전체 호수 중 16톤 립 앵커와 ΔE2000 최소 → `closeness`(scale 50). 톤 점수 = 0.7 × 그 값 + 0.3 × 추천 호수 일치. 질문: RETRIEVAL_QUERY 임베딩 코사인. 질문이 있으면 0.6 × 질문 + 0.4 × 톤 |
+| ④ 생성 | `q`가 있을 때만. 상위 5개 본문을 [자료]로 넣고 "자료에 있는 상품만, [번호] 인용, 추정 색은 단정하지 않기" 지시. 인용 번호 → 상품 id(`answer.citations`). 실패 시 템플릿. (스냅샷 시각, 톤, 질문) 키로 64개 캐시 |
+| ⑤ 갱신 | 색인 없으면 첫 요청에서 동기 수집(실패 시 503). 24시간(`DEFAULT_MAX_AGE`) 지나면 백그라운드 스레드 1개로 다시 수집하고 응답은 기존 색인(`stale=true`). 수집 실패 시 이전 색인 유지 + `last_error` |
+
 ### 파이프라인 2 상품 스캔 (`services/scan.py::ScanService.scan`)
 
 | 단계 | 구현 |
@@ -92,7 +105,7 @@ tone 구성 점수의 기준 색: `context=tone`·`mood`는 16톤 립 앵커, `s
 | 한국인 기준값 | `data/korean_skin_calibration.json`(028 train 858명·정면·loops, 기기 all·camera·pad·phone별 분위수와 기준). 온디바이스 `vision/calibration.py`만 읽고 서버는 읽지 않는다 | 새 데이터로 다시 구하면 JSON만 교체(`id`가 결과의 `calibration_source`로 남음) |
 | Product DB(쉐이드 Lab) | `InMemoryCatalogRepository` ← `data/catalog_source.tsv` | 실측 Lab으로 교체 시 `lab_source` 값만 바뀜 |
 | 스킨케어 상품 | `InMemoryCatalogRepository.list_skincare` ← `data/skincare_source.tsv`(`load_skincare`) | 효능 키워드만 있음(전성분 미확인). 바우만 축 매칭은 `services/skincare.py::AXIS_NEEDS`(설계 추정치) |
-| Vector Index | 없음(쉐이드 수가 적어 ΔE 전수 비교) | 이미지 임베딩 도입 시 |
+| Vector Index | 신상 립 RAG만: `data/new_arrivals_index.json`(git 제외, 문서 수십 개라 전수 코사인). 기존 추천은 없음(쉐이드 수가 적어 ΔE 전수 비교) | 문서가 많아지면 벡터 DB |
 | Model Registry | 없음 | GAN·BiSeNet 가중치 관리 시 |
 | Event Log | `services/events.py` → `RecordRepository.add_event` | |
 | Object Storage(임시·자동삭제) | 서버는 사진을 받지 않으므로 쓰지 않음. GAN 어댑터는 로컬 임시 폴더를 쓰고 바로 지움 | |
@@ -105,7 +118,7 @@ tone 구성 점수의 기준 색: `context=tone`·`mood`는 16톤 립 앵커, `s
 |---|---|---|
 | `POST /diagnoses` | `api/routers/diagnoses.py` | `DiagnosisService.submit`(personal_color+camera의 선택 필드 `device`는 `api/schemas.py`가 `core/tones.py::CalibrationDevice`(all·camera·pad·phone)로 검증하고 metrics와 함께 저장. 서버는 vision을 import하지 않는다. 피부 질문형 `skin`+`self` → `judge_skin_self`, 체형 `body`+`self`·`manual` → `judge_body_self`·`judge_body_manual` → `ProfileService.apply_body`) |
 | `GET /me/beauty-id` | `api/routers/me.py` | `ProfileService.beauty_id` |
-| `GET /recommendations?category=lip&context=tone\|skin\|mood` | `api/routers/recommendations.py` | `RecommendationService.recommend`. `category=skincare`(context=skin)는 `SkincareService.routine` |
+| `GET /recommendations?category=lip&context=tone\|skin\|mood\|new_arrivals` | `api/routers/recommendations.py` | `RecommendationService.recommend`. `category=skincare`(context=skin)는 `SkincareService.routine`. `context=new_arrivals`(lip만, 선택 `q`)는 `NewArrivalService.recommend`(파이프라인 4) |
 | `POST /scans` | `api/routers/scans.py` | `ScanService.scan` |
 | `GET /products/{id}/link` | `api/routers/products.py` | `CatalogService.product_link` |
 | `POST /shade-conversions` | `api/routers/shade_conversions.py` | `ShadeConversionService.convert` |
@@ -125,6 +138,7 @@ tone 구성 점수의 기준 색: `context=tone`·`mood`는 16톤 립 앵커, `s
 | 셀카는 기기 안에서만, 처리 후 삭제 | 브리지는 `127.0.0.1`에만 바인딩(CLI에 host 옵션 없음), 접근 로그 끔, 임시 파일은 finally에서 삭제, 응답·로그에 사진·경로·내부 사유 없음(`tests/test_selfie.py`가 가짜 모델로 삭제·거부·에러 코드 확인). 웹은 응답 후 사진 참조를 버리고 숫자만 기기에 저장. API 서버는 그대로 이미지 본문 415 |
 | 진단·무드 기록은 동의 기반, 언제든 삭제 | `consent=true` 없으면 403. `DELETE /me/beauty-id` → `RecordRepository.purge_user`(진단·무드·스캔·추천·가중치·'안 어울려요'·피드백·이벤트 삭제, 익명화가 아니라 삭제) + `UserRepository.delete_user`. `DELETE /me/mood-logs`는 `mood_logged` 이벤트까지 삭제. `footprint(user_id)`로 잔존 0을 테스트에서 확인 |
 | 외부 토큰은 BFF에만 | 이 서버는 외부 토큰을 받지도 저장하지도 않음 |
+| LLM 키는 백엔드에만, 사용자 정보는 LLM으로 보내지 않음 | `GEMINI_API_KEY`는 서버 환경변수로만 읽고 헤더(`x-goog-api-key`)로만 보내며 예외·repr에 넣지 않음. 웹 번들(`VITE_`)에 없음. 답변 프롬프트는 톤 이름·질문·상품 자료만(`tests/test_new_arrivals.py`가 사용자 ID·진단 수치 미포함 확인) |
 
 ## 7. 비기능
 

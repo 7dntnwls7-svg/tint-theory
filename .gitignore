@@ -9,6 +9,10 @@ __pycache__/
 # 비밀값
 .env
 
+# 신상 RAG 색인(수집할 때마다 바뀌는 실행 산출물)
+data/new_arrivals_index.json
+data/new_arrivals_index.tmp
+
 # OMC 런타임 상태(프로젝트 스킬 .omc/skills/만 커밋)
 .omc/*
 !.omc/skills/

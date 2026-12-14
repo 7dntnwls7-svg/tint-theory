@@ -1,4 +1,8 @@
-"""GET /recommendations (+ 피드백). category=skincare면 바우만 타입 맞춤 루틴(context=skin)."""
+"""GET /recommendations (+ 피드백).
+
+category=skincare면 바우만 타입 맞춤 루틴(context=skin). context=new_arrivals면 최근 1개월 신상 립
+RAG(`services/new_arrivals.py`) 결과만 돌려준다(기존 추천 상품과 섞지 않음, q는 선택 질문).
+"""
 
 from __future__ import annotations
 
@@ -10,6 +14,7 @@ from fastapi import APIRouter, Depends, Path, Query
 from tint_theory.api.deps import Container, current_user, get_container
 from tint_theory.api.schemas import FeedbackRequest
 from tint_theory.services.catalog import product_view, shade_view
+from tint_theory.services.errors import InvalidInputError
 
 router = APIRouter(tags=["Recommendation"])
 
@@ -17,11 +22,18 @@ router = APIRouter(tags=["Recommendation"])
 @router.get("/recommendations")
 def get_recommendations(
     category: Literal["lip", "blusher", "eyeshadow", "skincare"] = "lip",
-    context: Literal["tone", "skin", "mood"] = "tone",
+    context: Literal["tone", "skin", "mood", "new_arrivals"] = "tone",
     limit: int = Query(default=5, ge=1, le=20),
+    q: str | None = Query(default=None, min_length=1, max_length=200),
     user_id: str = Depends(current_user),
     container: Container = Depends(get_container),
 ) -> dict[str, Any]:
+    if context == "new_arrivals":
+        if category != "lip":
+            raise InvalidInputError("신상 추천(context=new_arrivals)은 category=lip만 지원합니다.")
+        return container.new_arrivals.recommend(user_id, q, limit)
+    if q is not None:
+        raise InvalidInputError("질문(q)은 context=new_arrivals에서만 쓸 수 있습니다.")
     if category == "skincare":
         return container.skincare.routine(user_id, context, limit)
     rec = container.recommendations.recommend(user_id, category, context, limit)

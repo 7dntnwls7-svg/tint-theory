@@ -8,16 +8,13 @@ import moodCalm from "../assets/figma/logo-mood-calm.svg";
 import moodWarm from "../assets/figma/logo-mood-warm.svg";
 import moodDreamy from "../assets/figma/logo-mood-dreamy.svg";
 import moodInsight from "../assets/figma/logo-mood-insight.svg";
-import product1 from "../assets/figma/home-product-1.png";
-import product2 from "../assets/figma/home-product-2.png";
-import product3 from "../assets/figma/home-product-3.png";
-import product4 from "../assets/figma/home-product-4.png";
-import product5 from "../assets/figma/home-product-5.png";
-import product6 from "../assets/figma/home-product-6.png";
+import { useEffect, useState } from "react";
+import { api, type NewArrivalItem, type NewArrivalsResponse } from "../api/client";
 import { BottomNav } from "../components/BottomNav";
 import { SeasonUnit } from "../components/SeasonUnit";
 import { SEASON_ORDER, SEASONS } from "../data/seasons";
 import { navigate } from "../lib/router";
+import { useLastDiagnosis } from "../lib/store";
 
 const TICKER = "WINTER LIP FESTA  ·  톤별 립 최대 40%  ·  쿠폰 3종 받기  ·  올영 카드 즉시 10%  ·  스탬프 5개 = 립 샘플 키트  ·  ";
 
@@ -28,16 +25,43 @@ const MOODS = [
   { label: "몽글", logo: moodDreamy },
 ];
 
-const NEW_ARRIVALS = [
-  { brand: "웨이크메이크", image: product1 },
-  { brand: "딘토", image: product2 },
-  { brand: "롬앤", image: product3 },
-  { brand: "맥(MAC)", image: product4 },
-  { brand: "오아드", image: product5 },
-  { brand: "정샘물", image: product6 },
-];
+const MONTHS = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
+const NEW_ARRIVAL_COUNT = 6;
+
+/** '2026-11-30' → '2026.11.30' */
+const dotted = (iso: string) => iso.replaceAll("-", ".");
+
+/** 신상 썸네일: 상품 이미지(올리브영), 없거나 못 불러오면 내 톤에 가까운 호수 색. 누르면 판매처 링크를 새 탭으로 연다. */
+function NewArrivalThumb({ item }: { item: NewArrivalItem }) {
+  const [broken, setBroken] = useState(false);
+  const swatch = item.best_shade?.hex ?? item.shades[0]?.hex ?? "#f3eee9";
+  const label = `${item.brand} ${item.name}${item.external ? ` (외부 링크: ${item.seller_name})` : ""}`;
+  return (
+    <a href={item.url} target="_blank" rel="noopener noreferrer" className="stack-8 new-arrival" aria-label={label} title={label}>
+      {item.image_url && !broken ? (
+        <img src={item.image_url} alt="" className="thumb" referrerPolicy="no-referrer" loading="lazy" onError={() => setBroken(true)} />
+      ) : (
+        <span className="thumb" style={{ background: swatch }} aria-hidden />
+      )}
+      <span className="t-caption-m c-sub nowrap">{item.brand}</span>
+      {item.external && <span className="t-micro c-muted nowrap">외부 링크 ↗</span>}
+    </a>
+  );
+}
 
 export function Home() {
+  const [lastDiagnosis] = useLastDiagnosis();
+  const [arrivals, setArrivals] = useState<NewArrivalsResponse | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    api
+      .newArrivals(NEW_ARRIVAL_COUNT)
+      .then(setArrivals)
+      .catch(() => setFailed(true));
+  }, []);
+  const items = arrivals?.items ?? [];
+  const month = arrivals ? MONTHS[Number(arrivals.window.to.slice(5, 7)) - 1] : "";
+
   return (
     <>
       <div className="screen screen--with-nav">
@@ -56,14 +80,14 @@ export function Home() {
 
         <div className="body stack-32" style={{ paddingTop: 20 }}>
           <section className="stack-12">
-            <p className="t-eyebrow">NEW ARRIVALS · NOVEMBER</p>
+            <p className="t-eyebrow">NEW ARRIVALS{month && ` · ${month}`}</p>
             <h2 className="t-headline">
               내 톤에 꼭 맞는
               <br />
               이번 달 신상 립
             </h2>
             <p className="t-body c-sub">
-              올리브영에 최근 한 달 새로 나온 립 6종을
+              올리브영에 최근 한 달 새로 나온 립 {items.length || NEW_ARRIVAL_COUNT}종을
               <br />
               퍼스널컬러별로 골라드려요.
             </p>
@@ -111,16 +135,18 @@ export function Home() {
           <section className="stack-12">
             <div className="row-between">
               <h3 className="t-title-s">이번 달 신상</h3>
-              <span className="t-small-m c-muted">6개</span>
+              <span className="t-small-m c-muted">{arrivals ? `${items.length}개` : ""}</span>
             </div>
-            <div className="thumbs">
-              {NEW_ARRIVALS.map((item) => (
-                <div key={item.brand} className="stack-8">
-                  <img src={item.image} alt={item.brand} className="thumb" />
-                  <span className="t-caption-m c-sub nowrap">{item.brand}</span>
-                </div>
-              ))}
-            </div>
+            {arrivals?.tone && <p className="t-caption c-sub">{arrivals.tone.label}에 가까운 순서예요</p>}
+            {failed ? (
+              <p className="t-caption c-sub">신상 정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>
+            ) : (
+              <div className="thumbs" aria-busy={!arrivals}>
+                {arrivals
+                  ? items.map((item) => <NewArrivalThumb key={item.id} item={item} />)
+                  : Array.from({ length: NEW_ARRIVAL_COUNT }, (_, i) => <span key={i} className="thumb" aria-hidden />)}
+              </div>
+            )}
           </section>
 
           <section className="stack-12">
@@ -131,8 +157,14 @@ export function Home() {
             <div className="stack-12">
               {SEASON_ORDER.map((season) => {
                 const info = SEASONS[season];
+                // Figma ToneRow는 계절 결과 화면으로 간다. 웹 결과는 실제 답이 있어야 하므로 진단이 있으면 내 결과, 없으면 질문 1번으로 보낸다.
                 return (
-                  <div key={season} className="tone-row glass">
+                  <button
+                    type="button"
+                    key={season}
+                    className="tone-row glass"
+                    onClick={() => navigate(lastDiagnosis ? "/result" : "/diagnosis/self/1")}
+                  >
                     <SeasonUnit season={season} size={52} />
                     <div className="grow stack-4">
                       <span className="t-eyebrow">{info.eyebrow}</span>
@@ -140,15 +172,18 @@ export function Home() {
                       <span className="t-caption c-sub">{info.palette}</span>
                     </div>
                     <img src={iconArrowRight} alt="" className="icon-20" />
-                  </div>
+                  </button>
                 );
               })}
             </div>
           </section>
 
-          <p className="note">
-            올리브영 립스틱 카테고리에서 2026.10.30 ~ 11.30에 판매를 시작한 상품 기준이에요. 가격은 11.30 할인 적용가예요.
-          </p>
+          {arrivals && (
+            <p className="note">
+              올리브영 립 카테고리에서 {dotted(arrivals.window.from)} ~ {dotted(arrivals.window.to).slice(5)}에 판매를 시작한 상품 기준이에요. 가격은{" "}
+              {dotted(arrivals.window.to).slice(5)} 할인 적용가예요. 호수 색은 이름으로 추정한 값이고, 올리브영 외 판매처는 외부 링크로 열려요.
+            </p>
+          )}
         </div>
       </div>
       <BottomNav active="home" />
