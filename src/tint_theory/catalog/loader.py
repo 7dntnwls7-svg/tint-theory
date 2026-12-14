@@ -87,8 +87,27 @@ def _context_keywords(cell: str) -> list[str]:
     return [part.strip() for part in cell.split("·") if part.strip()]
 
 
+def _catalog_purchase_urls(path: Path) -> dict[tuple[str, str], str]:
+    """Match exact brand and normalized product name in the collected source."""
+    if not path.exists():
+        return {}
+    candidates: dict[tuple[str, str], set[str]] = {}
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        for row in csv.DictReader(handle):
+            brand = row["브랜드"].strip()
+            name = _product_name(row["상품명"], brand)
+            url = row["상품링크"].strip()
+            if re.fullmatch(
+                r"https://www\.oliveyoung\.co\.kr/store/goods/getGoodsDetail\.do\?goodsNo=A[0-9]+",
+                url,
+            ):
+                candidates.setdefault((brand, name), set()).add(url)
+    return {key: next(iter(urls)) for key, urls in candidates.items() if len(urls) == 1}
+
+
 def load_catalog(path: Path | str = DEFAULT_SOURCE) -> Catalog:
     """시트 TSV를 읽어 결정적인 id(p01, p01-s1 …)로 Product·Shade를 만든다."""
+    purchase_urls = _catalog_purchase_urls(Path(path).with_name(NEW_ARRIVALS_SOURCE.name))
     products: dict[tuple[str, str], Product] = {}
     pending: dict[tuple[str, str], dict[str, Any]] = {}
     with open(path, encoding="utf-8", newline="") as handle:
@@ -113,6 +132,7 @@ def load_catalog(path: Path | str = DEFAULT_SOURCE) -> Catalog:
                 price_is_starting=is_starting,
                 season_tags=[],
                 tips={},
+                oliveyoung_url=purchase_urls.get(key),
             )
             products[key] = product
         if season not in product.season_tags:

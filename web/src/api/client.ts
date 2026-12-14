@@ -97,6 +97,8 @@ export interface BeautyId {
 }
 
 export interface ProductView {
+  purchase_url?: string;
+  purchase_link_kind?: "product" | "search";
   id: string;
   brand: string;
   name: string;
@@ -180,6 +182,7 @@ export interface NewArrivalsResponse {
 }
 
 export interface ProductLink {
+  link_kind?: "product" | "search";
   url: string;
   partner: string;
   partnership: string;

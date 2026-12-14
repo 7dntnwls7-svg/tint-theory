@@ -32,7 +32,7 @@ class OliveYoungSearchLinkProvider:
     base_url = "https://www.oliveyoung.co.kr/store/search/getSearchMain.do?query="
 
     def product_link(self, product: Product) -> str:
-        return self.base_url + quote(f"{product.brand} {product.name}")
+        return product.oliveyoung_url or self.base_url + quote(f"{product.brand} {product.name}")
 
 
 def ingredient_key(name: str) -> str:
@@ -68,6 +68,8 @@ def product_view(product: Product) -> dict[str, Any]:
         "in_stock": product.in_stock,
         "metrics_source": product.metrics_source,
         "shade_ids": product.shade_ids,
+        "purchase_url": OliveYoungSearchLinkProvider().product_link(product),
+        "purchase_link_kind": "product" if product.oliveyoung_url else "search",
     }
 
 
@@ -129,6 +131,7 @@ class CatalogService:
             "partner": self._links.partner,
             "partnership": "assumed",
             "url": url,
+            "link_kind": "product" if product.oliveyoung_url and url == product.oliveyoung_url else "search",
             "from_cache": from_cache,
             "sale_price": product.sale_price,
             "price_is_starting": product.price_is_starting,

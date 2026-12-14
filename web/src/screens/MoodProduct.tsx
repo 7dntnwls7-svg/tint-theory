@@ -11,6 +11,7 @@ import { MoodTexture, Pending } from "../components/Mood";
 import { NavBar } from "../components/NavBar";
 import { BANDS, TEXTURES, levelInfo } from "../data/mood";
 import { navigate } from "../lib/router";
+import { oliveYoungPurchaseUrl } from "../lib/purchase";
 import { useCart, useMoodDraft, useWishlist } from "../lib/store";
 import { won } from "./Cart";
 import { hasEstimatedColor } from "./MoodResult";
@@ -73,15 +74,7 @@ export function MoodProduct({ index }: { index: number }) {
     navigate("/mood/added");
   };
 
-  const openStore = async () => {
-    setError(null);
-    try {
-      const link = await api.productLink(product.id);
-      window.open(link.url, "_blank", "noopener");
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
+
 
   return (
     <div className="screen mood-screen">
@@ -159,9 +152,9 @@ export function MoodProduct({ index }: { index: number }) {
         <button type="button" className="btn-mood" onClick={add}>
           장바구니 담기
         </button>
-        <button type="button" className="btn-mood btn-mood--glass glass-mood" onClick={openStore}>
-          올리브영에서 보기
-        </button>
+        <a className="btn-mood btn-mood--glass glass-mood" href={oliveYoungPurchaseUrl(product)} target="_blank" rel="noopener noreferrer">
+          {product.purchase_link_kind === "product" ? "올리브영 상품 보기" : "올리브영에서 검색하기"}
+        </a>
       </div>
     </div>
   );

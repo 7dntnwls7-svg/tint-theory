@@ -194,6 +194,7 @@ class Product:
     gtin: str | None = None
     ingredients: list[str] | None = None  # None = 성분 정보 없음
     shade_ids: list[str] = field(default_factory=list)
+    oliveyoung_url: str | None = None
 
 
 @dataclass

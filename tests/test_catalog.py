@@ -153,3 +153,15 @@ def test_loader_flags_season_conflicts_from_sheet():
     assert spiced.needs_review and any("winter" in r for r in spiced.review_reasons)
     fallback = shades["p01-s2"]  # 예이 오어 네이
     assert fallback.fallback_keywords and fallback.matched_keywords == []
+
+
+def test_catalog_purchase_urls_match_collected_products():
+    from tint_theory.services.catalog import OliveYoungSearchLinkProvider
+
+    products = load_catalog().products
+    provider = OliveYoungSearchLinkProvider()
+    first = next(p for p in products if p.brand == "3CE")
+    assert first.oliveyoung_url == "https://www.oliveyoung.co.kr/store/goods/getGoodsDetail.do?goodsNo=A000001005079"
+    assert provider.product_link(first) == first.oliveyoung_url
+    missing = next(p for p in products if p.oliveyoung_url is None)
+    assert provider.product_link(missing).startswith(provider.base_url)

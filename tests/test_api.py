@@ -147,6 +147,8 @@ def test_get_product_link(client):
     response = client.get("/products/p01/link")
     assert response.status_code == 200
     assert response.json()["partnership"] == "assumed"
+    assert response.json()["link_kind"] == "product"
+    assert response.json()["url"].endswith("goodsNo=A000001005079")
     assert client.get("/products/p99/link").status_code == 404
 
 

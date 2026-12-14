@@ -10,6 +10,7 @@ import { BottomNav } from "../components/BottomNav";
 import { SeasonUnit } from "../components/SeasonUnit";
 import { SEASONS } from "../data/seasons";
 import { navigate } from "../lib/router";
+import { oliveYoungPurchaseUrl } from "../lib/purchase";
 import { useCart, useWishlist, type CartItem } from "../lib/store";
 
 /** 상품 배지 계절: 쉐이드 태그를 먼저, 없으면 상품 태그를 쓴다(값은 spring·summer·autumn·winter). */
@@ -23,7 +24,6 @@ export const won = (value: number) => `${value.toLocaleString("ko-KR")}원`;
 export function Cart() {
   const cart = useCart();
   const wishlist = useWishlist();
-  const [error, setError] = useState<string | null>(null);
   /** undefined: 불러오는 중, null: 쓸 쿠폰 없음 */
   const [coupon, setCoupon] = useState<PromotionCoupon | null | undefined>(undefined);
   const [benefit, setBenefit] = useState<{ key: string; result: BenefitResult } | null>(null);
@@ -68,18 +68,7 @@ export function Cart() {
   const remove = (shadeIds: string[]) => updateAll((prev) => prev.filter((it) => !shadeIds.includes(it.shade.id)));
   const priceSuffix = hasStartingPrice ? "~" : "";
 
-  const openOliveYoung = async () => {
-    setError(null);
-    try {
-      // 제휴 가정: 올리브영 검색 링크. 상품마다 링크가 달라 첫 상품부터 새 탭으로 연다.
-      for (const item of selected) {
-        const link = await api.productLink(item.product.id);
-        window.open(link.url, "_blank", "noopener");
-      }
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
+
 
   return (
     <>
@@ -138,6 +127,9 @@ export function Cart() {
                     <div className="grow stack-4">
                       <span className="t-caption c-sub nowrap">{item.product.brand}</span>
                       <span className="t-small-b">{item.product.name}</span>
+                      <a href={oliveYoungPurchaseUrl(item.product)} target="_blank" rel="noopener noreferrer" className="t-caption c-berry">
+                        {item.product.purchase_link_kind === "product" ? "올리브영 상품 보기 ↗" : "올리브영 검색 ↗"}
+                      </a>
                       <span className="t-caption c-sub">
                         {item.shade.name}
                         {season ? ` · ${SEASONS[season].short}` : ""}
@@ -204,11 +196,7 @@ export function Cart() {
                 )}
               </section>
               {benefitError && <p className="error-box">쿠폰 할인을 계산하지 못했어요. {benefitError}</p>}
-              {error && <p className="error-box">{error}</p>}
-              <button type="button" className="btn-primary" style={{ fontSize: 14, borderRadius: 28 }} disabled={selected.length === 0} onClick={openOliveYoung}>
-                올리브영 장바구니에 담기 ({selected.length})
-              </button>
-              <p className="t-caption c-muted">가격은 오늘 기준이에요. 결제는 올리브영 앱에서 이어서 진행돼요.</p>
+              <p className="t-caption c-muted">상품별 올리브영 링크에서 구매를 이어갈 수 있어요. 실제 가격과 옵션은 판매처에서 확인해 주세요.</p>
             </>
           )}
         </div>
