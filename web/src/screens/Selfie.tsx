@@ -75,6 +75,10 @@ export function Selfie() {
   useEffect(() => {
     if (phase !== "camera") return;
     let cancelled = false;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setPhase("denied");
+      return;
+    }
     navigator.mediaDevices
       .getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 } }, audio: false })
       .then((stream) => {
@@ -105,6 +109,8 @@ export function Selfie() {
 
   const analyze = async (photo: Blob | null) => {
     stopCamera();
+    setReference(null);
+    setSaved(null);
     setPhase("analyzing");
     try {
       if (!photo) throw new SelfieError("face_not_found");
@@ -223,11 +229,11 @@ export function Selfie() {
         ) : phase === "denied" ? (
           <Sheet
             title="카메라를 쓸 수 없어요"
-            body={["설정에서 카메라 권한을 켜면 셀카로 한 번 더 볼 수 있어요.", "질문으로 받은 결과는 그대로 쓸 수 있어요."]}
-            perks={["설정 › 개인정보", "카메라 허용", "앱으로 돌아오기"]}
-            primary={{ label: "다시 시도", onClick: () => setPhase("camera") }}
-            secondary={{ label: "질문 결과만 보기", onClick: close }}
-            note="권한을 켜도 사진은 기기 안에서만 분석하고 바로 지워요."
+            body={["카메라 분석은 아직 진행되지 않았어요. 사진을 선택해 분석하거나 권한을 설정한 뒤 다시 열어 주세요.", "질문으로 받은 결과는 사진 분석 결과와 별개예요."]}
+            perks={["사진 선택", "기기 내 분석", "질문 결과 유지"]}
+            primary={{ label: "사진 업로드로 분석하기", onClick: () => fileRef.current?.click() }}
+            secondary={{ label: "질문 진단 결과만 보기", onClick: close }}
+            note="사진은 기기 내 분석에만 사용하고 저장하지 않아요."
           />
         ) : phase === "failed" ? (
           failure === "face_not_found" ? (
@@ -298,7 +304,7 @@ function ViewfinderOverlay({
     age: "촬영 전 확인",
     minor: "촬영 전 확인",
     camera: "흰 종이를 얼굴 옆에 · 창가 자연광",
-    denied: "카메라 권한이 꺼져 있어요",
+    denied: "카메라를 사용할 수 없어요",
     analyzing: "분석 중 · 움직이지 마세요",
     result: "분석 완료 · 사진은 지웠어요",
     failed: failure === "face_not_found" ? "얼굴을 찾지 못했어요" : "분석 엔진 연결 안 됨",
