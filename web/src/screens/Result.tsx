@@ -82,7 +82,7 @@ export function Result() {
       <NavBar title="진단 결과" onBack={() => navigate("/diagnosis")} />
       <div className="body stack-24" style={{ paddingBottom: 40 }}>
         <section className="card card--28 result-hero stack-16">
-          <p className="t-eyebrow">셀프 진단 결과</p>
+          <p className="t-eyebrow">질문 기반 퍼스널컬러 진단 결과</p>
           <p className="t-title-l">
             <span className="c-berry">{undertone}</span>에 가까워요
           </p>
@@ -95,7 +95,7 @@ export function Result() {
             {total}개 답변 중 {matched}개가 {info.feel} 톤을 가리켰어요.
           </p>
           <p className="t-body c-sub" style={{ opacity: 0.8 }}>
-            판정 근거 · 질문 답변 {total}개 · 셀카는 선택 보조라 판정에 쓰지 않아요
+            판정 근거 · 질문 답변 {total}개 (사진 분석 결과 아님)
           </p>
           <div className="chips">
             {SELF_QUESTIONS.map((q) => (
@@ -131,6 +131,9 @@ export function Result() {
           </div>
         </section>
 
+        {!selfieRef && (
+          <p className="note" role="status">AI 셀카 참고 분석 미완료 · 현재 톤은 질문 답변으로 산출된 결과예요.</p>
+        )}
         {selfieRef && (
           <div className="selfie-row selfie-row--ref" aria-label="셀카 참고값">
             <div className="selfie-row__text">
