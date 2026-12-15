@@ -1,7 +1,8 @@
-"""셀카 참고 결과(vision/selfie.py)·파일 경로 모델 추정(estimate_file)·기기 안 엔진 브리지(vision/bridge.py)."""
+"""셀카 참고 결과(vision/selfie.py)·파일 경로 모델 추정(estimate_file)·피부진단 4축 어댑터(vision/skin4_model.py)·기기 안 엔진 브리지(vision/bridge.py)."""
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -9,8 +10,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from tint_theory.core.errors import EngineUnavailable
-from tint_theory.vision.bridge import MAX_IMAGE_BYTES, create_bridge_app
+from tint_theory.vision.bridge import MAX_IMAGE_BYTES, SKIN_NOTE, create_bridge_app
 from tint_theory.vision.selfie import HIGH_CONFIDENCE, confidence_level, selfie_reference
+from tint_theory.vision.skin4_model import SKIN4_SOURCE, KoreanSkin4Model, Skin4Estimate
 from tint_theory.vision.skintone_model import (
     MODEL_LAB_SOURCE,
     FaceNotFound,
@@ -228,3 +230,159 @@ def test_cli_ondevice_serve_is_localhost_only():
     assert args.func is cmd_ondevice_serve and args.port == 8002
     with pytest.raises(SystemExit):
         build_parser().parse_args(["ondevice", "serve", "--host", "0.0.0.0"])
+
+
+# ---- 피부진단 ResNet18 어댑터(가짜 predict_skin4.py) ----
+
+SKIN4_SCORES = {"oily": 0.71, "sensitive": 0.32, "pigmented": 0.55, "wrinkled": 0.12}
+
+
+def _fake_skin4_repo(tmp_path: Path, script_body: str) -> KoreanSkin4Model:
+    repo, run = tmp_path / "korean_skintone", tmp_path / "kr_skin4"
+    repo.mkdir()
+    run.mkdir()
+    (run / "skin4_resnet18.pt").write_bytes(b"")
+    header = (
+        "import argparse, json, pathlib, sys\n"
+        "ap = argparse.ArgumentParser()\n"
+        "for k in ('--run', '--img', '--json-out'):\n"
+        "    ap.add_argument(k, required=True)\n"
+        "a = ap.parse_args()\n"
+    )
+    (repo / "predict_skin4.py").write_text(header + script_body, encoding="utf-8")
+    return KoreanSkin4Model(python=sys.executable, repo=str(repo), run=str(run))
+
+
+def _write_result(scores: dict, source: str = "model") -> str:
+    result = {"source": source, "model": SKIN4_SOURCE, "scores": scores, "bauman": "ORPT"}
+    return f"pathlib.Path(a.json_out).write_text({json.dumps(result)!r}, encoding='utf-8')\n"
+
+
+def test_skin4_estimate_file_reads_scores_and_cleans_up(tmp_path):
+    model = _fake_skin4_repo(
+        tmp_path,
+        "src = pathlib.Path(a.img)\n"
+        "assert src.suffix == '.jpg' and src.read_bytes().startswith(b'\\xff\\xd8')\n"
+        + _write_result(SKIN4_SCORES)
+        + "(pathlib.Path(a.run) / 'seen.txt').write_text(a.json_out, encoding='utf-8')\n",
+    )
+    image = tmp_path / "face.jpg"
+    image.write_bytes(JPEG)
+    estimate = model.estimate_file(image)
+    assert estimate.scores == SKIN4_SCORES and estimate.source == SKIN4_SOURCE
+    json_out = Path((tmp_path / "kr_skin4" / "seen.txt").read_text(encoding="utf-8"))
+    assert not json_out.exists() and not json_out.parent.exists()  # 결과 임시 폴더 삭제
+    assert image.exists()  # 입력 파일은 호출한 쪽이 지운다
+
+
+def test_skin4_face_not_found_and_failures(tmp_path):
+    model = _fake_skin4_repo(tmp_path, "print('face_not_found', file=sys.stderr)\nsys.exit(3)\n")
+    image = tmp_path / "face.png"
+    image.write_bytes(b"\x89PNG")
+    with pytest.raises(FaceNotFound, match="face_not_found"):
+        model.estimate_file(image)
+    script = tmp_path / "korean_skintone" / "predict_skin4.py"
+    script.write_text("import sys\nsys.exit(1)\n", "utf-8")
+    with pytest.raises(EngineUnavailable) as info:
+        model.estimate_file(image)
+    assert not isinstance(info.value, FaceNotFound)
+    with pytest.raises(FileNotFoundError):
+        model.estimate_file(tmp_path / "missing.jpg")
+
+
+@pytest.mark.parametrize(
+    ("scores", "source"),
+    [
+        ({**SKIN4_SCORES, "oily": 1.3}, "model"),  # 범위 밖
+        ({k: v for k, v in SKIN4_SCORES.items() if k != "wrinkled"}, "model"),  # 축 빠짐
+        ({**SKIN4_SCORES, "oily": "high"}, "model"),  # 숫자 아님
+        (SKIN4_SCORES, "measured"),  # 모델 예측이 아님
+    ],
+)
+def test_skin4_rejects_invalid_result(tmp_path, scores, source):
+    model = _fake_skin4_repo(tmp_path, _write_result(scores, source))
+    image = tmp_path / "face.jpg"
+    image.write_bytes(JPEG)
+    with pytest.raises(EngineUnavailable):
+        model.estimate_file(image)
+
+
+def test_skin4_without_env_or_files_is_unavailable(monkeypatch, tmp_path):
+    for key in ("TINT_SKINTONE_PYTHON", "TINT_SKINTONE_REPO", "TINT_SKINTONE_RUN"):
+        monkeypatch.delenv(key, raising=False)
+    image = tmp_path / "face.jpg"
+    image.write_bytes(JPEG)
+    with pytest.raises(EngineUnavailable, match="TINT_SKINTONE_PYTHON"):
+        KoreanSkin4Model().estimate_file(image)
+    # 피부톤 모델(predict.py·skintone_resnet18.pt)만 있는 폴더는 피부진단 모델로 쓸 수 없다
+    tone = _fake_repo(tmp_path, "")
+    skin4 = KoreanSkin4Model(python=tone.python, repo=tone.repo, run=tone.run)
+    with pytest.raises(EngineUnavailable, match="predict_skin4.py"):
+        skin4.estimate_file(image)
+    (Path(tone.repo) / "predict_skin4.py").write_text("", encoding="utf-8")
+    with pytest.raises(EngineUnavailable, match="skin4_resnet18.pt"):
+        skin4.estimate_file(image)
+
+
+# ---- 브리지 /ondevice/skin ----
+
+
+class FakeSkin4Model:
+    def __init__(self, scores=SKIN4_SCORES, error: Exception | None = None):
+        self.scores, self.error = scores, error
+        self.seen: list[tuple[Path, bytes]] = []
+
+    def estimate_file(self, path: str) -> Skin4Estimate:
+        self.seen.append((Path(path), Path(path).read_bytes()))
+        if self.error is not None:
+            raise self.error
+        return Skin4Estimate(scores=dict(self.scores))
+
+
+def _post_skin(client: TestClient, body: bytes = JPEG, content_type: str = "image/jpeg"):
+    return client.post("/ondevice/skin", content=body, headers={"Content-Type": content_type})
+
+
+def test_bridge_skin_returns_scores_and_deletes_temp_file():
+    skin = FakeSkin4Model()
+    client = TestClient(create_bridge_app(FakeModel(), skin_model=skin))
+    response = _post_skin(client)
+    assert response.status_code == 200
+    data = response.json()
+    assert data == {"scores": SKIN4_SCORES, "source": SKIN4_SOURCE, "note": SKIN_NOTE}
+    path, received = skin.seen[0]
+    assert received == JPEG and path.suffix == ".jpg"
+    assert not path.exists()  # 처리 후 바로 삭제
+    png = _post_skin(client, b"\x89PNG....", "image/png")
+    assert png.status_code == 200 and skin.seen[1][0].suffix == ".png"
+
+
+@pytest.mark.parametrize(
+    ("error", "status", "code"),
+    [
+        (FaceNotFound("face_not_found"), 422, "face_not_found"),
+        (EngineUnavailable("모델 없음 C:\\secret\\path"), 503, "engine_unavailable"),
+    ],
+)
+def test_bridge_skin_error_codes_and_cleanup(error, status, code):
+    skin = FakeSkin4Model(error=error)
+    response = _post_skin(TestClient(create_bridge_app(FakeModel(), skin_model=skin)))
+    assert response.status_code == status and response.json()["code"] == code
+    assert "secret" not in response.text
+    assert not skin.seen[0][0].exists()
+
+
+def test_bridge_skin_rejects_type_and_size():
+    skin = FakeSkin4Model()
+    client = TestClient(create_bridge_app(FakeModel(), skin_model=skin))
+    assert _post_skin(client, content_type="application/octet-stream").status_code == 415
+    assert _post_skin(client, b"0" * (MAX_IMAGE_BYTES + 1)).status_code == 413
+    assert _post_skin(client, b"").json()["code"] == "empty_body"
+    assert skin.seen == []
+
+
+def test_bridge_skin_without_model_env_is_unavailable(monkeypatch):
+    for key in ("TINT_SKINTONE_PYTHON", "TINT_SKINTONE_REPO", "TINT_SKINTONE_RUN"):
+        monkeypatch.delenv(key, raising=False)
+    response = _post_skin(TestClient(create_bridge_app(FakeModel())))
+    assert response.status_code == 503 and response.json()["code"] == "engine_unavailable"

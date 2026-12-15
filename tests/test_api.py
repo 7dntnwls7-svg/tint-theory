@@ -537,6 +537,74 @@ def test_post_diagnoses_skin_self_sets_bauman(client):
     assert refused.status_code == 403
 
 
+SKIN_MODEL_SCORES = {
+    "oily": 0.71,
+    "sensitive": 0.32,
+    "pigmented": 0.55,
+    "wrinkled": 0.12,
+    "source": "resnet18_skin4_kr",
+}
+
+
+def test_post_diagnoses_skin_model_sets_bauman(client):
+    """skin+model: 기기 안 엔진(ResNet18)이 사진으로 낸 4축 확률만 받는다. self와 같은 모양으로 Beauty ID에 반영."""
+    response = client.post(
+        "/diagnoses",
+        headers=USER,
+        json={"type": "skin", "method": "model", "metrics": SKIN_MODEL_SCORES, "consent": True},
+    )
+    assert response.status_code == 201
+    body = response.json()
+    result = body["result"]
+    assert body["method"] == "model"
+    assert result["bauman"] == "ORPT"
+    assert result["axes"] == {
+        "oily_dry": "O",
+        "sensitive_resistant": "R",
+        "pigmented_non": "P",
+        "wrinkle": "T",
+    }
+    assert result["scores"] == {k: v for k, v in SKIN_MODEL_SCORES.items() if k != "source"}
+    assert result["ingredients"] == ["BHA", "녹차", "나이아신아마이드", "비타민C"]
+    assert "ResNet18" in result["note"] and "측정값이 아닙니다" in result["note"]
+    assert 0.5 <= result["confidence"] <= 1.0 and body["confidence"] == result["confidence"]
+    assert client.get("/me/beauty-id", headers=USER).json()["skin"]["bauman"] == "ORPT"
+
+
+def test_post_diagnoses_skin_model_rejects_bad_scores(client):
+    for metrics in (
+        {**SKIN_MODEL_SCORES, "oily": 1.2},
+        {**SKIN_MODEL_SCORES, "wrinkled": -0.1},
+        {**SKIN_MODEL_SCORES, "source": "measured"},
+        {k: v for k, v in SKIN_MODEL_SCORES.items() if k != "pigmented"},
+        {**SKIN_MODEL_SCORES, "image": "base64"},
+    ):
+        response = client.post(
+            "/diagnoses",
+            headers=USER,
+            json={"type": "skin", "method": "model", "metrics": metrics, "consent": True},
+        )
+        assert response.status_code == 422, metrics
+    wrong_type = client.post(
+        "/diagnoses",
+        headers=USER,
+        json={
+            "type": "personal_color",
+            "method": "model",
+            "metrics": SKIN_MODEL_SCORES,
+            "consent": True,
+        },
+    )
+    assert wrong_type.status_code == 422
+    refused = client.post(
+        "/diagnoses",
+        headers=USER,
+        json={"type": "skin", "method": "model", "metrics": SKIN_MODEL_SCORES, "consent": False},
+    )
+    assert refused.status_code == 403
+    assert client.get("/me/beauty-id", headers=USER).json().get("skin") is None  # 저장 안 됨
+
+
 def _skin_self(client, headers, **answers):
     base = {
         "oil": "slightly_tight",

@@ -1,6 +1,6 @@
 // Figma 10-3 피부 진단 결과(564:56354) · 10-4 바우만 16타입 지도(564:56449) · 10-5 맞춤 스킨케어(564:56550).
 // 타입·점수·성분은 서버 판정(POST /diagnoses 응답)을, 루틴은 GET /recommendations?category=skincare를 그대로 쓴다.
-// 질문 답(자기 보고)으로 정한 타입이라 측정값처럼 보이지 않게 서버 note를 함께 보여 준다.
+// 질문 답(자기 보고)이나 사진 모델 추정(method=model)으로 정한 타입이라 측정값처럼 보이지 않게 서버 note를 함께 보여 준다.
 import { Fragment, useEffect, useState } from "react";
 import { ApiError, api, type SkincareItem, type SkincareRoutine } from "../api/client";
 import { NavBar } from "../components/NavBar";
@@ -20,6 +20,8 @@ import { useLastSkin } from "../lib/store";
 import { won } from "./Cart";
 
 const SELF_REPORT_NOTE = "질문 답(자기 보고)으로 정한 타입이에요. 피부를 측정한 값이 아니에요.";
+/** 사진 갈래(POST /diagnoses method=model) 출처 표시 */
+const MODEL_SOURCE_LABEL = "사진 기반 추정(ResNet18)";
 
 function SkinEmpty({ title, onBack }: { title: string; onBack: () => void }) {
   return (
@@ -50,6 +52,7 @@ export function SkinResult() {
       <div className="body stack-24" style={{ paddingBottom: 40 }}>
         <section className="card card--28 skin-hero stack-16">
           <p className="t-eyebrow c-sub">MY SKIN TYPE</p>
+          {last.response.method === "model" && <span className="pill pill--surface">{MODEL_SOURCE_LABEL}</span>}
           <div className="row" style={{ gap: 8 }} aria-label={`바우만 타입 ${result.bauman}`}>
             {letters.map((letter, i) => (
               <span key={i} className="skin-letter" aria-hidden>
@@ -247,6 +250,7 @@ function SkincareCard({ item }: { item: SkincareItem }) {
 const CATEGORY_TABS = ["립", "블러셔", "섀도우", "스킨케어"];
 
 export function SkinRoutine() {
+  const [last] = useLastSkin();
   const [routine, setRoutine] = useState<SkincareRoutine | null>(null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -292,7 +296,12 @@ export function SkinRoutine() {
               </span>
               <span className="grow" style={{ display: "flex", flexDirection: "column" }}>
                 <span className="t-body-b nowrap">{typeName(routine.bauman)}</span>
-                <span className="t-micro c-sub">타입별 4단계 루틴 · 질문 답(자기 보고) 기준</span>
+                <span className="t-micro c-sub">
+                  타입별 4단계 루틴 ·{" "}
+                  {last?.response.method === "model" && last.response.result.bauman === routine.bauman
+                    ? `${MODEL_SOURCE_LABEL} 기준`
+                    : "질문 답(자기 보고) 기준"}
+                </span>
               </span>
             </button>
             <div className="skin-steps">

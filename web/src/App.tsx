@@ -16,7 +16,7 @@ import { Result } from "./screens/Result";
 import { RecommendRetry, Selfie } from "./screens/Selfie";
 import { SelfQuestion } from "./screens/SelfQuestion";
 import { ShareMe, SharePicker, SharePublic } from "./screens/Share";
-import { SkinQuestion, SkinStart } from "./screens/SkinDiagnosis";
+import { SkinPhoto, SkinQuestion, SkinStart } from "./screens/SkinDiagnosis";
 import { SkinMap, SkinResult, SkinRoutine } from "./screens/SkinResult";
 import { SELF_QUESTIONS } from "./data/selfDiagnosis";
 import { SKIN_STEPS } from "./data/skin";
@@ -64,6 +64,8 @@ function Screen({ path }: { path: string }) {
       return <DiagnosisHub />;
     case "/skin":
       return <SkinStart />;
+    case "/skin/photo":
+      return <SkinPhoto />;
     case "/skin/result":
       return <SkinResult />;
     case "/skin/map":

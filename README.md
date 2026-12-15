@@ -74,7 +74,7 @@
 
 | Figma | 코드 |
 |---|---|
-| CLIENT 온디바이스 ML · 카메라 품질 체크 | `vision/` (`quality`, `white_balance`, `parsing`, `skin_tone`, `lip_color`, `calibration`, `season`, `skintone_model`, `selfie`, `bridge`, `pipeline`) |
+| CLIENT 온디바이스 ML · 카메라 품질 체크 | `vision/` (`quality`, `white_balance`, `parsing`, `skin_tone`, `lip_color`, `calibration`, `season`, `skintone_model`, `skin4_model`, `selfie`, `bridge`, `pipeline`) |
 | EDGE BFF(인증·응답 조합) | `api/deps.py`(`X-User-Id` 헤더), `api/app.py`(이미지 업로드 415, 본문 64KB 제한) |
 | 서비스 8개 | `services/` — profile · diagnosis · recommendation · catalog · scan · shade_conversion · promotion · mood_log (+ events) |
 | User DB · Product DB · Event Log | `repositories/memory.py`(프로토콜 + 인메모리 구현, Postgres는 이후) |
@@ -93,6 +93,7 @@
 | ④ 상품 속성 추출 | MAVE | `extraction/` | 자체 구현(규칙 추출 + MAVE JSONL + F1) |
 | ⑤ 4계절 판정 | CatchTone | `vision/season.py`, `vision/calibration.py` | 자체 구현(웜/쿨 투표 앙상블 → 16톤 + 신뢰도). 피부 기준은 한국인 기준값(028 기기별 중앙값·사분위 범위) |
 | 피부 Lab 추정(선택) | 028로 파인튜닝한 ResNet18(korean_skintone) | `vision/skintone_model.py` | 어댑터만(학습 폴더 `predict.py --json-out`을 subprocess, 없으면 `EngineUnavailable`). 결과는 모델 추정값 |
+| 파인튜닝 ② 피부진단 4축(선택) | 028로 full fine-tune한 ImageNet 사전학습 ResNet18(korean_skintone) | `vision/skin4_model.py` | 어댑터만(학습 폴더 `predict_skin4.py --json-out`을 subprocess, 없으면 `EngineUnavailable`). 얼굴 사진 → 바우만 4축(유수분 O/D·민감도 S/R·색소 P/N·주름 W/T) 확률. 4축 조합 = 바우만 16타입(퍼스널컬러 4타입은 위 피부 Lab 추정 ResNet18 + ⑤ 규칙). 정답 라벨은 유수분·민감도가 본인 응답(028 메타), 색소·주름이 전문가 등급의 한국인 중앙값 기준. 검증(학습과 겹치지 않는 107명·321장, 20 epoch 중 평균 AUC 최고인 5 epoch 선택이라 약간 낙관적): 색소 AUC 0.92·정확도 85%, 주름 AUC 0.95·86%, 유수분 AUC 0.68·59%(다수 클래스만 찍으면 62%), 민감도 AUC 0.62·60%(다수 클래스 75%) → 유수분·민감도는 사진만으로 믿기 어렵다. 결과는 참고값(모델 추정)이며 피부 측정값이 아니다 |
 | 참고 | Deep Armocromia, Colors Matter, Alashkar, Kawakami | 문서만 | Kawakami → 호수 키워드 분류 근거 |
 
 ## 5. 설치 및 실행
@@ -132,7 +133,7 @@ uv run tint diagnose face.jpg --device phone      # 한국인 기준값의 기�
 3. 한국인 기준값 JSON(`data/korean_skin_calibration.json`)은 저장소를 clone해 읽는다. 비공개 저장소면 Colab 보안 비밀에 `GITHUB_TOKEN`(읽기 권한)을 넣거나 JSON을 zip과 같은 드라이브 폴더에 올린다.
 4. 로컬: `KR028_ZIP=<VS.zip 경로> papermill notebooks/kr028_korean_skin.ipynb notebooks/kr028_korean_skin.ipynb -k tint-papers --cwd notebooks`
 
-AI Hub 데이터는 재배포할 수 없으므로 028 zip·얼굴 사진·얼굴이 보이는 결과 이미지는 저장소에 올리지 않는다. 노트북에 저장된 출력은 수치 요약뿐이며 사진별 측정 CSV는 저장소 밖(`OUT_DIR`)에 저장된다. 논문 모델은 028로 재학습하지 않았고(추론만), 028로 새로 학습한 것은 korean_skintone ResNet18(피부 Lab 추정) 하나다.
+AI Hub 데이터는 재배포할 수 없으므로 028 zip·얼굴 사진·얼굴이 보이는 결과 이미지는 저장소에 올리지 않는다. 노트북에 저장된 출력은 수치 요약뿐이며 사진별 측정 CSV는 저장소 밖(`OUT_DIR`)에 저장된다. 논문 모델은 028로 재학습하지 않았고(추론만), 028로 새로 학습한 것은 korean_skintone ResNet18 두 개(피부 Lab 추정, 바우만 피부진단 4축)다.
 
 ### 웹 UI (Figma 연동)
 
@@ -158,7 +159,7 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 | 기분으로 고르기(MOOD PICK) | MOOD PICK M0~M4·R·P·C·H·MH | `#/mood`(홈), `#/mood/start`·`level`·`emotion`·`factor`·`result`·`product/:index`·`added`·`history` | `POST /mood-logs`, `GET /me/mood-logs`, `GET /recommendations?context=mood` | 연결. M3에 저장 동의 체크 추가. 인사이트·주간 흐름은 실제 기록으로 계산. 제형 라이브러리(MT)·공유·제형 영상은 미연결. 상품 사진 대신 쉐이드 색 |
 | 셀카 참고(선택) | 00-8a 나이 · 00-8 촬영 · 00-9 분석 · 00-9r 참고 결과 · 00-9e 실패 · 00-8p 권한 거부 · 08-6 입구 행 | `#/selfie` | 브리지 `POST /ondevice/selfie`(API 서버 아님) | 연결(PC 웹캠·파일 선택). 웜/쿨·확신도(높음/보통/낮음)·질문 결과와 같은/다른 방향만 표시, 계절은 질문 결과로. "결과에 참고로 함께 보기"는 기기 안(localStorage)에만 저장하고 결과 화면에 참고 행으로 보임(서버 전송 없음). 얼굴 못 찾음(422)·엔진 없음(503)·브리지 꺼짐 → 00-9e, 카메라 거부·없음 → 00-8p. 만 14세 미만은 보호자 동의 절차가 없어 셀카를 막고 결과로 돌려보냄. 00-8의 품질 칩은 측정하지 않으므로 ✓ 없이 안내로만, 플래시·모드 탭은 표시만 |
 | 추천 연결 실패 | 00-9n | `#/result/retry` | `GET /recommendations` | 결과 화면 '추천 립 담기'가 네트워크 오류·5xx면 이동. 다시 시도·결과만 먼저 보기 동작. 자동 재시도는 없음 |
-| 피부 진단(바우만 16타입) | 10-0~10-5 | `#/skin`, `#/skin/q/1~4`, `#/skin/result`, `#/skin/map`, `#/skin/routine` | `POST /diagnoses`(skin+self), `GET /recommendations?category=skincare&context=skin` | 연결. 마지막 질문에 저장 동의 체크 추가. 상품 사진 대신 단계 이름 박스, 가격은 확인일과 함께 표시. 루틴 상단의 립·블러셔·섀도우 탭은 미연결 |
+| 피부 진단(바우만 16타입) | 10-0~10-5 | `#/skin`, `#/skin/q/1~4`, `#/skin/photo`, `#/skin/result`, `#/skin/map`, `#/skin/routine` | `POST /diagnoses`(skin+self·model), 브리지 `POST /ondevice/skin`, `GET /recommendations?category=skincare&context=skin` | 연결. 마지막 질문에 저장 동의 체크 추가. 10-0 아래 보조 선택지 '사진으로 진단(ResNet18 · 참고)' → `#/skin/photo`(Figma 프레임 없음, 기존 컴포넌트 재사용): 만 14세 확인(셀카와 같은 00-8a 시트, 미만이면 질문 진단으로) → 저장 동의 → 사진 선택 → 브리지가 4축 확률 → 숫자만 서버로(skin+model), 결과 화면에 '사진 기반 추정(ResNet18)' 표시. 얼굴 못 찾음·브리지 꺼짐은 안내 문구만. 상품 사진 대신 단계 이름 박스, 가격은 확인일과 함께 표시. 루틴 상단의 립·블러셔·섀도우 탭은 미연결 |
 | 체형 진단 | 15-0~15-4e, 15-0b | `#/body`, `#/body/q/1~5`, `#/body/manual`, `#/body/result`, `#/body/tee` | `POST /diagnoses`(body+self·manual), `GET /me/beauty-id` | 연결. 마지막 질문·직접 선택에 저장 동의 체크 추가. 기본 티는 상품이 아닌 스타일 예시(가격·링크 없음). 티 색은 퍼스널컬러 계절로만 정함(봄·여름·가을은 Figma 색, Figma에 없는 겨울은 `web/src/data/seasons.ts` 색). '코디 보기'는 미연결 |
 | 공유(결과 카드) | 공유 · 결과 카드 고르기, 08-7 | `#/share`, `#/share/me`, `#/share/card?tone=` | `GET /me/beauty-id`, `GET /me/mood-logs` | 연결(퍼스널컬러 카드). 카드 이미지는 기기에서 그려 공유·PNG 저장, 링크에는 톤 값만(사용자 ID·사진 없음, 서버 저장 없음). 감정·피부·체형 카드는 Figma 디자인이 없어 준비 중 |
 | MY 뷰티 | 11-0 MY 뷰티 홈, 찜 · 장바구니 | `#/my`, `#/cart`(찜·장바구니로 확장) | `GET /me/beauty-id`, `GET /recommendations`(개수는 '추천 n개'), `POST /recommendations/{id}/feedback`(찜 → like), `GET /promotions/winter`, `POST /benefits/calculate` | 연결. 하단 '내 프로필' 탭 → `#/my`. 찜은 기기 저장(`tint.wishlist`), 찜 버튼은 무드 상품 상세(P)에 있음. 설정·통합 랭킹·편집·룩·호수 변환은 준비 중 |
@@ -177,7 +178,7 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 |---|---|
 | `TINT_CATALOG_PATH` | 카탈로그 경로 지정 |
 | `TINT_<KEY>_CMD` | 외부 모델 실행 명령 템플릿 (상세: `docs/research-map.md`) |
-| `TINT_SKINTONE_PYTHON`, `TINT_SKINTONE_REPO`, `TINT_SKINTONE_RUN` | 한국인 피부톤 ResNet18 어댑터: torch가 있는 파이썬, korean_skintone 폴더, 학습 결과 폴더(예: kr_wb) |
+| `TINT_SKINTONE_PYTHON`, `TINT_SKINTONE_REPO`, `TINT_SKINTONE_RUN` | 한국인 피부톤·피부진단 4축 ResNet18 어댑터: torch가 있는 파이썬, korean_skintone 폴더, 학습 결과 폴더(예: kr_wb, 피부진단은 skin4_resnet18.pt가 있는 폴더) |
 | `GEMINI_API_KEY` | 신상 립 RAG의 임베딩·답변 생성(·검색 수집). **백엔드 `.env`에만** 두고 `VITE_` 접두사를 붙이지 않는다. 없으면 RAG는 톤 색차로만 찾고 답변은 템플릿 문장 |
 | `GEMINI_MODEL`, `GEMINI_EMBED_MODEL` | 생성 모델(기본 `gemini-3.8-flash`), 임베딩 모델(기본 `gemini-embedding-001`, 768차원) |
 | `TINT_NEW_ARRIVALS_COLLECTOR` | 신상 수집기. 기본 시드 파일, `gemini`면 Gemini + 구글 검색 그라운딩(키에 검색 한도가 있어야 함) |
@@ -284,6 +285,7 @@ curl "http://localhost:8000/recommendations?category=lip&context=tone" -H "X-Use
 | 베이스 호수 | `base_hosu_source="lstar_rule_estimate"` | 피부 L* 구간 규칙 |
 | 계절 판정 피부 기준 | `SeasonResult.calibration_source`(기준값 id), `device` | 028 한국인 분포 중앙값. 정답 라벨 없음 → "한국인 평균보다 웜/쿨·밝은가"이지 전문가 진단 기준이 아니다 |
 | 모델 피부 Lab(선택) | `lab_source="resnet18_kr_estimate"` | ResNet18 추정값. 학습 정답도 색 측정기 값이 아닌 사진 속 피부색 |
+| 모델 피부진단 4축(선택) | `source="resnet18_skin4_kr"`, `method="model"` | ResNet18 추정 확률. 정답 라벨도 본인 응답·전문가 등급 기준이며 피부 측정값이 아님 |
 | 쿠폰·카드 | `source="example_policy"` | 제휴 가정의 예시 정책 |
 | 구매 링크 | `partnership="assumed"` | 올리브영 공개 검색 URL |
 

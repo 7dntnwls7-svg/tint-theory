@@ -57,6 +57,7 @@
 | ③ 모델 추정 | 브리지가 임시 파일에 쓰고 `KoreanSkinToneModel.estimate_file(path, device)` → predict.py가 jpg·png를 직접 읽는다(이 저장소 환경은 이미지를 디코딩하지 않음). finally에서 임시 파일 삭제 |
 | ④ 참고 결과 | `vision/selfie.py::selfie_reference(lab, device, question_undertone)` — `classify_season(SeasonFeatures(skin_lab=모델 Lab), device)`의 웜/쿨·warmth·확신도만 쓴다. 확신도 구간: 낮음 < `LOW_CONFIDENCE`(0.6) ≤ 보통 < `HIGH_CONFIDENCE`(0.8, 설계 추정치) ≤ 높음. 질문 결과와 same·different(어느 쪽이 neutral이면 unclear). 밝기는 lightness 축 ±0.5(대략 사분위)로 평균보다 밝음/평균/어두움. 계절은 응답에 넣지 않는다 |
 | ⑤ 응답 | 숫자와 출처만: undertone, warmth, confidence, confidence_level, lightness, direction, device, skin_lab(모델 추정), lab_source=`resnet18_kr_estimate`, calibration_source. 오류는 `{code, message}`: 422 face_not_found, 503 engine_unavailable(내부 사유 미포함), 415 unsupported_media_type, 413 too_large, 400 empty_body·invalid_device·invalid_undertone |
+| 피부진단 4축(별도 경로) | `POST /ondevice/skin`(본문 규칙·오류 코드는 selfie와 공통 함수 `_run_on_image`) → `KoreanSkin4Model.estimate_file(path)`(`vision/skin4_model.py`, predict_skin4.py) → `{scores: oily·sensitive·pigmented·wrinkled 0~1, source: "resnet18_skin4_kr", note}`. 웹 `#/skin/photo`가 받은 숫자만 API `POST /diagnoses`(type=skin, method=model)로 보내고, 서버 `judge_skin_model`이 self와 같은 모양(bauman·axes·scores·ingredients·confidence)으로 판정한다 |
 | ⑥ 화면 | 00-9r(웜/쿨·확신도·기준 기기·같은/다른 방향). "결과에 참고로 함께 보기"는 localStorage(`tint.selfie_reference`, 질문 진단 ID와 함께)에만 저장하고 결과 화면에 참고 행으로 표시한다. 서버 전송·API 명세 변경 없음. 실패 → 00-9e |
 
 ### 파이프라인 4 신상 립 RAG (`services/new_arrivals.py::NewArrivalService`)

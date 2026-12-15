@@ -56,7 +56,7 @@ documentLanguage: ko
 - 해결된 모호함: 저장소별 실행 인자는 추측해 넣지 않고 `TINT_<KEY>_CMD` 템플릿으로 사용자가 지정한다.
 
 ## 추정값 출처 표기
-- 정의: 실측이 아닌 값에 붙이는 출처 필드. `lab_source="keyword_estimate"`, `lab_source="resnet18_kr_estimate"`(모델 추정 피부 Lab), `calibration_source`(한국인 기준값 id), `metrics_source="estimated"`, `design_estimate`, `lstar_rule_estimate`, `source="example_policy"`, `partnership="assumed"`.
+- 정의: 실측이 아닌 값에 붙이는 출처 필드. `lab_source="keyword_estimate"`, `lab_source="resnet18_kr_estimate"`(모델 추정 피부 Lab), `source="resnet18_skin4_kr"`(모델 추정 바우만 4축 확률), `calibration_source`(한국인 기준값 id), `metrics_source="estimated"`, `design_estimate`, `lstar_rule_estimate`, `source="example_policy"`, `partnership="assumed"`.
 - 경계: 값이 어디서 왔는지를 밝히는 표시이지, 신뢰도 점수가 아니다.
 - 쓰지 않는 말: 더미 데이터, 가데이터
 - 해결된 모호함: 시트에 없는 리뷰·인기·재고는 결정적 기본값(중립 0.5, 재고 있음)으로 두고 반드시 `estimated`로 표기한다.

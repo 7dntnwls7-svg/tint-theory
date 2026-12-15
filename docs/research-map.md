@@ -32,6 +32,7 @@
 |---|---|---|
 | BiSeNet 파서 | `TINT_BISENET_REPO`(model.py 있는 루트), `TINT_BISENET_WEIGHTS`(.pth) | `TINT_BISENET_PYTHON` |
 | 한국인 피부톤 ResNet18 | `TINT_SKINTONE_PYTHON`(torch 있는 파이썬), `TINT_SKINTONE_REPO`(predict.py 있는 korean_skintone), `TINT_SKINTONE_RUN`(skintone_resnet18.pt·calibration.json 폴더) | — |
+| 한국인 피부진단 4축 ResNet18 | 같은 `TINT_SKINTONE_*`. REPO에 predict_skin4.py, RUN에 skin4_resnet18.pt 필요(`vision/skin4_model.py`) | — |
 | EleGANt | `TINT_ELEGANT_REPO`, `TINT_ELEGANT_CMD` | `TINT_ELEGANT_PYTHON` |
 | CPM | `TINT_CPM_REPO`, `TINT_CPM_CMD` | `TINT_CPM_PYTHON` |
 | SpMT | `TINT_SPMT_REPO`, `TINT_SPMT_CMD` | `TINT_SPMT_PYTHON` |

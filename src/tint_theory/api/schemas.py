@@ -86,6 +86,19 @@ class SkinSelfAnswers(StrictModel):
     wrinkle_marks: Literal["stays", "after_sleep", "fades_fast", "rarely"]
 
 
+class SkinModelScores(StrictModel):
+    """기기 안 엔진(파인튜닝 ResNet18, `/ondevice/skin`)이 사진으로 낸 바우만 4축 확률.
+
+    축마다 앞 글자(O·S·P·W) 쪽 확률이다. 사진은 받지 않고 숫자만 받는다. 모델 추정값이며 측정값이 아니다.
+    """
+
+    oily: float = Unit
+    sensitive: float = Unit
+    pigmented: float = Unit
+    wrinkled: float = Unit
+    source: Literal["resnet18_skin4_kr"]
+
+
 BodyType = Literal["straight", "wave", "natural"]
 
 
@@ -110,6 +123,7 @@ _METRIC_MODELS: dict[tuple[str, str], type[StrictModel]] = {
     ("personal_color", "self"): SelfDiagnosisAnswers,
     ("skin", "camera"): SkinMetrics,
     ("skin", "self"): SkinSelfAnswers,
+    ("skin", "model"): SkinModelScores,
     ("body", "self"): BodySelfAnswers,
     ("body", "manual"): BodyManualChoice,
 }
@@ -119,7 +133,7 @@ class DiagnosisRequest(StrictModel):
     """`metrics`는 수치(셀프 진단이면 4문항 답)만. 조합별 스키마로 다시 검증한다."""
 
     type: Literal["personal_color", "skin", "body"]
-    method: Literal["camera", "self", "manual"]
+    method: Literal["camera", "self", "manual", "model"]
     metrics: dict[ShortText, float | ShortText | None] = Field(max_length=40)
     consent: bool = Field(description="진단 결과 저장 동의. false면 저장하지 않는다.")
 

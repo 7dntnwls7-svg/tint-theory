@@ -5,6 +5,9 @@
 - personal_color + self: 셀프 진단 4문항(혈관 색·액세서리·피부 밝기·립 컬러)을 규칙으로 판정한다.
 - skin + camera: 광택·홍조·색소 지표로 바우만 4축 중 3축(O/D, S/R, P/N)을 정한다.
   주름(W/T)은 사진 한 장의 색 지표로 판단하지 않으므로 '?'로 둔다.
+- skin + self: 피부 질문 답(자기 보고)으로 바우만 4축을 정한다.
+- skin + model: 기기 안 엔진(파인튜닝 ResNet18)이 사진으로 낸 4축 확률(0~1)만 받아 4축을 정한다.
+  서버는 사진을 받지 않으며, 결과는 모델 추정 타입이지 피부 측정값이 아니다.
 """
 
 from __future__ import annotations
@@ -139,6 +142,31 @@ def judge_skin_self(answers: dict[str, Any]) -> dict[str, Any]:
         }
     except KeyError as exc:
         raise InvalidInputError(f"피부 질문 답이 올바르지 않습니다: {exc}") from None
+    return _bauman_result(scores, "질문 답(자기 보고)으로 정한 타입이며 피부 측정값이 아닙니다.")
+
+
+SKIN_MODEL_AXES = ("oily", "sensitive", "pigmented", "wrinkled")
+
+
+def judge_skin_model(scores: dict[str, Any]) -> dict[str, Any]:
+    """사진 → 파인튜닝 ResNet18(기기 안 엔진)이 낸 축별 확률(0~1, O·S·P·W 쪽)로 바우만 4축을 정한다."""
+    values: dict[str, float] = {}
+    for key in SKIN_MODEL_AXES:
+        value = scores.get(key)
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not 0.0 <= float(value) <= 1.0
+        ):
+            raise InvalidInputError(f"피부 모델 점수 '{key}'는 0~1 사이 숫자여야 합니다.")
+        values[key] = float(value)
+    return _bauman_result(
+        values, "사진으로 파인튜닝 ResNet18이 추정한 타입이며 피부 측정값이 아닙니다."
+    )
+
+
+def _bauman_result(scores: dict[str, float], note: str) -> dict[str, Any]:
+    """축별 점수(O·S·P·W 쪽일수록 1) → 바우만 글자·찾아볼 성분·신뢰도(0.5 경계에서 멀수록 높음)."""
     letters = {
         "oily_dry": "O" if scores["oily"] >= 0.5 else "D",
         "sensitive_resistant": "S" if scores["sensitive"] >= 0.5 else "R",
@@ -158,7 +186,7 @@ def judge_skin_self(answers: dict[str, Any]) -> dict[str, Any]:
         "axes": letters,
         "scores": {k: round(v, 4) for k, v in scores.items()},
         "ingredients": ingredients,
-        "note": "질문 답(자기 보고)으로 정한 타입이며 피부 측정값이 아닙니다.",
+        "note": note,
         "confidence": round(0.5 + 0.5 * sum(margins) / len(margins), 4),
     }
 
@@ -221,8 +249,8 @@ class DiagnosisService:
             result = judge_skin(metrics)
             confidence = result["confidence"]
             suggest = False
-        elif diagnosis_type == "skin" and method == "self":
-            result = judge_skin_self(metrics)
+        elif diagnosis_type == "skin" and method in ("self", "model"):
+            result = (judge_skin_self if method == "self" else judge_skin_model)(metrics)
             confidence = result["confidence"]
             suggest = False
         elif diagnosis_type == "body" and method in ("self", "manual"):

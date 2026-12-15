@@ -44,7 +44,7 @@ const LIGHTNESS_LABEL: Record<SelfieReference["lightness"], string> = {
 };
 
 /** 캔버스에 그려 JPEG로 만든다(긴 변 MAX_EDGE). 원본 프레임·파일은 보관하지 않는다. */
-async function toJpeg(source: CanvasImageSource, width: number, height: number): Promise<Blob> {
+export async function toJpeg(source: CanvasImageSource, width: number, height: number): Promise<Blob> {
   const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(width * scale);
@@ -208,23 +208,12 @@ export function Selfie() {
         </>
       }
       sheet={
-        phase === "age" ? (
-          <Sheet
-            title="만 14세 이상인가요?"
-            body={["만 14세 미만은 보호자 동의 후에 셀카를 쓸 수 있어요.", "질문 진단 결과는 동의 없이도 볼 수 있어요."]}
-            perks={["기기 안에서만 분석", "서버 전송 없음", "분석 후 바로 삭제"]}
-            primary={{ label: "네, 만 14세 이상이에요", onClick: () => setPhase("camera") }}
-            secondary={{ label: "만 14세 미만이에요 · 보호자 동의", onClick: () => setPhase("minor") }}
-            note="나이는 셀카 사용 여부 확인에만 쓰고 저장하지 않아요."
-          />
-        ) : phase === "minor" ? (
-          // 보호자 동의 절차는 아직 없으므로 셀카를 막고 질문 결과로 돌려보낸다.
-          <Sheet
-            title="보호자 동의 후에 셀카를 쓸 수 있어요"
-            body={["만 14세 미만은 보호자 동의 후에 셀카를 쓸 수 있어요.", "질문 진단 결과는 동의 없이도 볼 수 있어요."]}
-            perks={["기기 안에서만 분석", "서버 전송 없음", "분석 후 바로 삭제"]}
-            primary={{ label: "질문 결과 보기", onClick: close }}
-            note="나이는 셀카 사용 여부 확인에만 쓰고 저장하지 않아요."
+        phase === "age" || phase === "minor" ? (
+          <AgeCheckSheet
+            minor={phase === "minor"}
+            onAdult={() => setPhase("camera")}
+            onMinor={() => setPhase("minor")}
+            exit={{ label: "질문 결과 보기", onClick: close }}
           />
         ) : phase === "denied" ? (
           <Sheet
@@ -401,6 +390,36 @@ export function CameraShell({
         </>
       )}
     </div>
+  );
+}
+
+/** Figma 00-8a 만 14세 확인과 미만 안내. 얼굴 사진을 쓰는 갈래(셀카 #/selfie · 사진 피부 진단 #/skin/photo)가 같이 쓴다.
+ * 보호자 동의 절차는 아직 없으므로 미만이면 사진을 막고 exit(질문 쪽)으로 돌려보낸다. */
+export function AgeCheckSheet({
+  minor,
+  onAdult,
+  onMinor,
+  exit,
+}: {
+  minor: boolean;
+  onAdult: () => void;
+  onMinor: () => void;
+  exit: { label: string; onClick: () => void };
+}) {
+  const body = ["만 14세 미만은 보호자 동의 후에 셀카를 쓸 수 있어요.", "질문 진단 결과는 동의 없이도 볼 수 있어요."];
+  const perks = ["기기 안에서만 분석", "서버 전송 없음", "분석 후 바로 삭제"];
+  const note = "나이는 셀카 사용 여부 확인에만 쓰고 저장하지 않아요.";
+  return minor ? (
+    <Sheet title="보호자 동의 후에 셀카를 쓸 수 있어요" body={body} perks={perks} primary={exit} note={note} />
+  ) : (
+    <Sheet
+      title="만 14세 이상인가요?"
+      body={body}
+      perks={perks}
+      primary={{ label: "네, 만 14세 이상이에요", onClick: onAdult }}
+      secondary={{ label: "만 14세 미만이에요 · 보호자 동의", onClick: onMinor }}
+      note={note}
+    />
   );
 }
 

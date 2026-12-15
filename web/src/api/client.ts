@@ -4,6 +4,7 @@
 import type { BodyAnswers, BodyType } from "../data/body";
 import type { SelfAnswers } from "../data/selfDiagnosis";
 import type { SkinAnswers, SkinScores } from "../data/skin";
+import type { SkinPhotoEstimate } from "./ondevice";
 
 const BASE = import.meta.env.VITE_API_BASE ?? "/api";
 const USER_KEY = "tint.user_id";
@@ -55,7 +56,7 @@ export interface SelfDiagnosisResult {
   confidence: number;
 }
 
-/** 피부 질문형 진단 결과(services/diagnosis.judge_skin_self). 자기 보고 답으로 정한 타입이다. */
+/** 피부 진단 결과(services/diagnosis.judge_skin_self · judge_skin_model). 자기 보고 답이나 사진 모델 추정으로 정한 타입이며 측정값이 아니다. */
 export interface SkinDiagnosisResult {
   bauman: string;
   axes: Record<string, string>;
@@ -287,6 +288,12 @@ export const api = {
     request<DiagnosisResponse<SkinDiagnosisResult>>("/diagnoses", {
       method: "POST",
       body: JSON.stringify({ type: "skin", method: "self", metrics: answers, consent }),
+    }),
+  /** POST /diagnoses — 기기 안 엔진(ResNet18)이 사진으로 낸 바우만 4축 확률만 보낸다(사진은 보내지 않음). */
+  submitSkinModelDiagnosis: (estimate: SkinPhotoEstimate, consent: boolean) =>
+    request<DiagnosisResponse<SkinDiagnosisResult>>("/diagnoses", {
+      method: "POST",
+      body: JSON.stringify({ type: "skin", method: "model", metrics: { ...estimate.scores, source: estimate.source }, consent }),
     }),
   /** POST /diagnoses — 체형 질문 5개 답(각 답이 가리키는 체형). consent=false면 서버가 403으로 저장을 거부한다. */
   submitBodyDiagnosis: (answers: BodyAnswers, consent: boolean) =>

@@ -11,8 +11,9 @@ export interface LastDiagnosis {
   response: DiagnosisResponse;
 }
 
+/** answers는 질문형(10-1~10-2c)일 때만 있다. 사진 갈래(method=model)면 없다. */
 export interface LastSkinDiagnosis {
-  answers: SkinAnswers;
+  answers?: SkinAnswers;
   response: DiagnosisResponse<SkinDiagnosisResult>;
 }
 
