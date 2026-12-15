@@ -56,16 +56,15 @@ export async function toJpeg(source: CanvasImageSource, width: number, height: n
   return blob;
 }
 
-export function Selfie() {
-  const [last] = useLastDiagnosis();
-  const [, setSaved] = useSelfieReference();
-  const [phase, setPhase] = useState<Phase>("age");
-  const [facing, setFacing] = useState<"user" | "environment">("user");
-  const [reference, setReference] = useState<SelfieReference | null>(null);
-  const [failure, setFailure] = useState<SelfieError["code"]>("face_not_found");
+/** 카메라 스트림. active일 때 켜고 꺼지면 트랙을 멈춘다. 권한 거부·카메라 없음이면 onDenied.
+ * 셀카(#/selfie)와 사진 피부 진단(#/skin/photo)이 같이 쓴다. 프레임은 캡처할 때만 읽고 보관하지 않는다. */
+export function useCameraStream(active: boolean, facing: "user" | "environment", onDenied: () => void) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const deniedRef = useRef(onDenied);
+  useEffect(() => {
+    deniedRef.current = onDenied;
+  });
 
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -73,10 +72,10 @@ export function Selfie() {
   };
 
   useEffect(() => {
-    if (phase !== "camera") return;
+    if (!active) return;
     let cancelled = false;
     if (!navigator.mediaDevices?.getUserMedia) {
-      setPhase("denied");
+      deniedRef.current();
       return;
     }
     navigator.mediaDevices
@@ -91,13 +90,36 @@ export function Selfie() {
       })
       .catch(() => {
         // NotAllowedError(권한 거부)·NotFoundError(카메라 없음) 등 → 00-8p
-        if (!cancelled) setPhase("denied");
+        if (!cancelled) deniedRef.current();
       });
     return () => {
       cancelled = true;
       stopCamera();
     };
-  }, [phase, facing]);
+  }, [active, facing]);
+
+  return { videoRef, stopCamera };
+}
+
+/** 지금 비디오 프레임을 JPEG로 캡처한다. 영상이 아직 준비되지 않았으면 null. */
+export async function captureFrame(video: HTMLVideoElement | null): Promise<Blob | null> {
+  if (!video || !video.videoWidth) return null;
+  try {
+    return await toJpeg(video, video.videoWidth, video.videoHeight);
+  } catch {
+    return null;
+  }
+}
+
+export function Selfie() {
+  const [last] = useLastDiagnosis();
+  const [, setSaved] = useSelfieReference();
+  const [phase, setPhase] = useState<Phase>("age");
+  const [facing, setFacing] = useState<"user" | "environment">("user");
+  const [reference, setReference] = useState<SelfieReference | null>(null);
+  const [failure, setFailure] = useState<SelfieError["code"]>("face_not_found");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const { videoRef, stopCamera } = useCameraStream(phase === "camera", facing, () => setPhase("denied"));
 
   useEffect(() => {
     if (!last) navigate("/result"); // 질문 진단 결과가 있어야 비교할 수 있다
@@ -124,15 +146,8 @@ export function Selfie() {
   };
 
   const shoot = async () => {
-    const video = videoRef.current;
-    if (!video || !video.videoWidth) return;
-    let photo: Blob | null = null;
-    try {
-      photo = await toJpeg(video, video.videoWidth, video.videoHeight);
-    } catch {
-      photo = null;
-    }
-    await analyze(photo);
+    if (!videoRef.current?.videoWidth) return;
+    await analyze(await captureFrame(videoRef.current));
   };
 
   const pickFile = async (file: File | undefined) => {
@@ -359,11 +374,13 @@ export function CameraShell({
   viewfinder,
   controls,
   sheet,
+  title = "피부톤 진단",
 }: {
   onClose: () => void;
   viewfinder: ReactNode;
   controls: ReactNode;
   sheet?: ReactNode;
+  title?: string;
 }) {
   return (
     <div className="screen selfie">
@@ -371,7 +388,7 @@ export function CameraShell({
         <button type="button" aria-label="닫기" className="t-title-m c-white" onClick={onClose}>
           ✕
         </button>
-        <h1 className="t-title-s c-white">피부톤 진단</h1>
+        <h1 className="t-title-s c-white">{title}</h1>
         <span className="t-body c-white">플래시</span>
       </header>
       <div className="selfie-viewfinder">{viewfinder}</div>

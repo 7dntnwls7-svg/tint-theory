@@ -2,8 +2,13 @@
 // 마지막 질문(10-2c)에서 저장 동의를 받고 POST /diagnoses(type=skin, method=self)로 보낸다. 판정은 서버가 한다.
 // 보조 갈래 #/skin/photo(Figma 프레임 없음, 기존 컴포넌트 재사용): 사진 → 기기 안 엔진 브리지 /ondevice/skin(파인튜닝 ResNet18)
 // → 4축 확률만 POST /diagnoses(type=skin, method=model). 사진은 API 서버로 보내지 않고 응답 후 참조를 버린다.
-// 순서: 만 14세 확인(셀카와 같은 00-8a 시트) → 저장 동의 → 사진 선택.
+// 순서: 만 14세 확인(셀카와 같은 00-8a 시트) → 저장 동의 → 카메라 촬영(셀카 촬영 틀 재사용) 또는 갤러리 선택.
 import { useRef, useState } from "react";
+import captureIcon from "../assets/figma/selfie-capture.svg";
+import selfieFace from "../assets/figma/selfie-face.svg";
+import faceGuideDashed from "../assets/figma/selfie-face-guide-dashed.png";
+import faceGuide from "../assets/figma/selfie-face-guide.svg";
+import galleryThumb from "../assets/figma/selfie-gallery.jpg";
 import auraLilac from "../assets/figma/skin-aura-lilac.svg";
 import auraPink from "../assets/figma/skin-aura-pink.svg";
 import radioOn from "../assets/figma/skin-radio-on.svg";
@@ -15,7 +20,7 @@ import { FREQUENCIES, SKIN_AXES, SKIN_LETTERS, SKIN_STEPS, stepKeys, type SkinAn
 import { navigate } from "../lib/router";
 import { clearSkinAnswers, useLastSkin, useSkinAnswers } from "../lib/store";
 import { Analyzing } from "./Analyzing";
-import { AgeCheckSheet, toJpeg } from "./Selfie";
+import { AgeCheckSheet, CameraShell, captureFrame, Sheet, toJpeg, useCameraStream } from "./Selfie";
 import { MIN_ANALYZING_MS } from "./SelfQuestion";
 
 /** 10-0 축 카드의 글자 알약 색(Figma 그대로, 축마다 고정 예시) */
@@ -255,25 +260,28 @@ const PHOTO_ERRORS: Record<SelfieError["code"], string> = {
 export function SkinPhoto() {
   const [, setLastSkin] = useLastSkin();
   const [consent, setConsent] = useState(false);
-  const [phase, setPhase] = useState<"age" | "minor" | "pick" | "analyzing">("age");
+  const [phase, setPhase] = useState<"age" | "minor" | "pick" | "camera" | "denied" | "analyzing">("age");
+  const [facing, setFacing] = useState<"user" | "environment">("user");
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const { videoRef, stopCamera } = useCameraStream(phase === "camera", facing, () => setPhase("denied"));
 
-  const pickFile = async (file: File | undefined) => {
-    if (fileRef.current) fileRef.current.value = "";
-    if (!file) return;
+  const openGallery = () => fileRef.current?.click();
+  const fileInput = (
+    <input ref={fileRef} type="file" accept="image/jpeg,image/png" hidden onChange={(e) => pickFile(e.target.files?.[0])} />
+  );
+
+  const busyRef = useRef(false); // 촬영 연타·갤러리 겹침으로 진단이 두 번 저장되지 않게 막는다
+  /** 카메라 캡처든 갤러리 사진이든 같은 경로로 분석한다. photo가 null이면 읽지 못한 사진이다. */
+  const analyze = async (photo: Blob | null) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    stopCamera();
     setError(null);
     setPhase("analyzing");
     const started = Date.now();
     try {
-      let photo: Blob;
-      try {
-        const bitmap = await createImageBitmap(file);
-        photo = await toJpeg(bitmap, bitmap.width, bitmap.height);
-        bitmap.close();
-      } catch {
-        throw new SelfieError("face_not_found"); // 읽을 수 없는 사진은 Selfie와 같이 재선택 안내
-      }
+      if (!photo) throw new SelfieError("face_not_found"); // 읽을 수 없는 사진은 Selfie와 같이 재선택 안내
       const estimate = await analyzeSkinPhoto(photo);
       const response = await api.submitSkinModelDiagnosis(estimate, consent);
       const wait = MIN_ANALYZING_MS - (Date.now() - started);
@@ -281,11 +289,94 @@ export function SkinPhoto() {
       setLastSkin({ response });
       navigate("/skin/result");
     } catch (e) {
+      busyRef.current = false; // 실패하면 다시 찍거나 고를 수 있다
       setPhase("pick");
       setError(e instanceof SelfieError ? PHOTO_ERRORS[e.code] : (e as Error).message);
     }
     // photo는 이 함수가 끝나면 참조가 사라진다(저장·재사용하지 않음).
   };
+
+  const pickFile = async (file: File | undefined) => {
+    if (fileRef.current) fileRef.current.value = "";
+    if (!file) return;
+    let photo: Blob | null = null;
+    try {
+      const bitmap = await createImageBitmap(file);
+      photo = await toJpeg(bitmap, bitmap.width, bitmap.height);
+      bitmap.close();
+    } catch {
+      photo = null;
+    }
+    await analyze(photo);
+  };
+
+  const shoot = async () => {
+    if (!videoRef.current?.videoWidth) return;
+    await analyze(await captureFrame(videoRef.current));
+  };
+
+  if (phase === "camera" || phase === "denied") {
+    // 셀카 촬영 틀(CameraShell) 재사용. 카메라를 못 쓰면 갤러리 선택으로 이어 준다.
+    const camera = phase === "camera";
+    return (
+      <CameraShell
+        title="사진으로 피부 진단"
+        onClose={() => setPhase("pick")}
+        viewfinder={
+          <>
+            {camera ? (
+              <video ref={videoRef} className="selfie-video" autoPlay playsInline muted />
+            ) : (
+              <img src={selfieFace} alt="" width={200} height={260} className="selfie-face" />
+            )}
+            <img src={camera ? faceGuideDashed : faceGuide} alt="" width={240} height={310} className="selfie-guide" />
+            <p className={`selfie-pill t-body-b${camera ? " c-white" : ""}`}>
+              {camera ? "얼굴을 가이드 안에 · 정면으로" : "카메라를 사용할 수 없어요"}
+            </p>
+            {camera && (
+              <div className="selfie-quality">
+                <span className="t-caption-b">밝은 자연광</span>
+                <span className="t-caption-b">정면</span>
+                <span className="t-caption-b c-ochre">맨얼굴이면 더 정확해요</span>
+              </div>
+            )}
+          </>
+        }
+        controls={
+          <>
+            <button type="button" className="selfie-gallery" aria-label="갤러리에서 사진 고르기" disabled={!camera} onClick={openGallery}>
+              <img src={galleryThumb} alt="" />
+            </button>
+            {fileInput}
+            <button type="button" className="selfie-capture" aria-label="촬영" disabled={!camera} onClick={shoot}>
+              <img src={captureIcon} alt="" width={84} height={84} />
+            </button>
+            <button
+              type="button"
+              className="selfie-flip t-micro-b"
+              aria-label="카메라 전환"
+              disabled={!camera}
+              onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}
+            >
+              전환
+            </button>
+          </>
+        }
+        sheet={
+          camera ? undefined : (
+            <Sheet
+              title="카메라를 쓸 수 없어요"
+              body={["카메라 권한이 없거나 연결된 카메라가 없어요.", "갤러리에서 얼굴 사진을 골라도 똑같이 분석해요."]}
+              perks={["갤러리 사진", "기기 안에서만 분석", "분석 후 바로 삭제"]}
+              primary={{ label: "갤러리에서 사진 고르기", onClick: openGallery }}
+              secondary={{ label: "질문으로 진단하기", onClick: () => navigate("/skin/q/1") }}
+              note="사진은 기기 안 분석에만 쓰고 저장하지 않아요."
+            />
+          )
+        }
+      />
+    );
+  }
 
   if (phase === "age" || phase === "minor") {
     // 셀카와 같은 어두운 배경 위 시트(흰 글씨가 이 배경을 전제로 한다)
@@ -348,12 +439,15 @@ export function SkinPhoto() {
           <span className="t-caption c-sub">진단 결과를 내 Beauty ID에 저장하는 데 동의해요 (언제든 삭제할 수 있어요)</span>
         </label>
         {error && <p className="error-box">{error}</p>}
-        <input ref={fileRef} type="file" accept="image/jpeg,image/png" hidden onChange={(e) => pickFile(e.target.files?.[0])} />
+        {fileInput}
         <div className="stack-12">
-          <button type="button" className="btn-primary" disabled={!consent} onClick={() => fileRef.current?.click()}>
-            사진 선택하기
+          <button type="button" className="btn-primary" disabled={!consent} onClick={() => setPhase("camera")}>
+            카메라로 찍기
           </button>
-          <button type="button" className="btn-secondary glass" onClick={() => navigate("/skin/q/1")}>
+          <button type="button" className="btn-secondary glass" disabled={!consent} onClick={openGallery}>
+            갤러리에서 고르기
+          </button>
+          <button type="button" className="t-body c-sub" style={{ alignSelf: "center", padding: 8 }} onClick={() => navigate("/skin/q/1")}>
             질문으로 진단하기
           </button>
         </div>
