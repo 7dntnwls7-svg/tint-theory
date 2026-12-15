@@ -1,5 +1,5 @@
-// Figma MOOD PICK P 상품 상세(576:26517). R에서 받은 추천 항목(상품·쉐이드·이유)을 그대로 보여 준다.
-// 카탈로그에 상품 사진이 없어 쉐이드 색(hex)으로 이미지 자리를 채운다(장바구니와 같은 방식).
+// Figma MOOD PICK P 상품 상세(730:36750 외). R에서 받은 추천 항목(상품·쉐이드·이유)을 그대로 보여 준다.
+// 상품 사진은 API가 주소를 줄 때만 쓰고, 없으면 쉐이드 색(hex)으로 이미지 자리를 채운다(장바구니와 같은 방식).
 // Figma의 '오늘의 무드 매칭 92%' 배지는 0~1 매칭값이 있을 때만 쓰는데, API score가 0~100 종합 점수라 넣지 않았다.
 // 찜: P 프레임에는 없고 Figma 'Save / Heart'(564:58708, 추천 상품 찜)를 추천 상품 시트처럼 가격 줄 오른쪽에 둔다.
 // 찜은 기기에만 저장하고, 찜할 때 POST /recommendations/{id}/feedback(like)로 추천 가중치에 반영한다.
@@ -7,7 +7,7 @@ import { useState } from "react";
 import iconHeart from "../assets/figma/icon-heart.svg";
 import iconHeartOn from "../assets/figma/icon-heart-on.svg";
 import { api } from "../api/client";
-import { MoodTexture, Pending } from "../components/Mood";
+import { MoodTexture, Pending, ProductImage } from "../components/Mood";
 import { NavBar } from "../components/NavBar";
 import { BANDS, TEXTURES, levelInfo } from "../data/mood";
 import { navigate } from "../lib/router";
@@ -74,16 +74,16 @@ export function MoodProduct({ index }: { index: number }) {
     navigate("/mood/added");
   };
 
-
-
   return (
     <div className="screen mood-screen">
       <NavBar title="상품 상세" onBack={() => navigate("/mood/result")} right={<Pending className="mood-nav-link">공유</Pending>} />
       <div className="body mood-body mood-result">
-        <div className="mood-hero" style={{ background: shade.hex }} role="img" aria-label={`${shade.name} 색`} />
+        <ProductImage className="mood-hero" product={product} shade={shade} label />
 
         <div className="stack-4">
-          <p className="mood-eyebrow-s">LIP · {product.brand}</p>
+          <p className="mood-eyebrow-s" style={{ letterSpacing: 0.48 }}>
+            LIP · {product.brand}
+          </p>
           <h2 className="mood-product-title">{product.name}</h2>
           <div className="row-between" style={{ gap: 8 }}>
             <p className="row" style={{ gap: 6, alignItems: "baseline" }}>
@@ -102,17 +102,17 @@ export function MoodProduct({ index }: { index: number }) {
           </div>
         </div>
 
-        <section className="stack-12">
+        <section className="stack-12" style={{ gap: 10 }}>
           <div className="row" style={{ gap: 8 }}>
-            <h3 className="mood-card-title">제형 미리보기</h3>
+            <h3 className="mood-section-title">제형 미리보기</h3>
             <Pending className="mood-pill">▶ 제형 영상</Pending>
           </div>
           <div className="texture-media" style={{ height: 220 }}>
             <MoodTexture kind={band.texture} size={354} />
             <span className="texture-media__label">TEXTURE · {texture.name}</span>
           </div>
-          <p className="mood-caption">
-            오늘 무드 텍스처 예시예요 · 실제 상품 제형과 다를 수 있어요{finish ? ` · 이 쉐이드는 ${finish} 제형으로 추정돼요(이름 기반 추정치)` : ""}
+          <p className="mood-sub">
+            {texture.name} · 오늘 무드 텍스처 예시예요 · 실제 상품 제형과 다를 수 있어요{finish ? ` · 이 쉐이드는 ${finish} 제형으로 추정돼요(이름 기반 추정치)` : ""}
           </p>
         </section>
 
@@ -126,7 +126,7 @@ export function MoodProduct({ index }: { index: number }) {
           ))}
         </section>
 
-        <section className="stack-12">
+        <section className="stack-12" style={{ gap: 10 }}>
           <p className="row" style={{ gap: 8, alignItems: "baseline" }}>
             <span className="mood-card-title">컬러</span>
             <span className="mood-caption-13">{shade.name} 선택됨</span>

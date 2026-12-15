@@ -1,5 +1,5 @@
-// Figma MOOD PICK M0 시작(576:25585). 기록 시작 → M1, 지난 기록 → H, ✕ → MOOD PICK 홈.
-import { OrbPulse } from "../components/Mood";
+// Figma MOOD PICK M0 시작(730:36412). 기록 시작 → M1, 지난 기록 → H, ✕ → MOOD PICK 홈.
+import { MoodOrb } from "../components/Mood";
 import { navigate } from "../lib/router";
 import { clearMoodDraft } from "../lib/store";
 
@@ -20,7 +20,7 @@ export function MoodStart() {
       </header>
       <div className="body mood-start">
         <p className="mood-eyebrow">MOOD PICK</p>
-        <OrbPulse band="mid" size={200} />
+        <MoodOrb band="mid" size={200} />
         <h2 className="mood-title" style={{ textAlign: "center" }}>
           오늘 기분에 맞는
           <br />

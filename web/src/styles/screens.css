@@ -147,30 +147,39 @@ span.thumb { display: block; flex: none; }
 .mood-caption-13 { font: 400 13px/20px var(--font-kr); color: var(--warm-500); }
 .mood-micro { font: 400 11px/16px var(--font-kr); color: var(--warm-400); }
 .mood-micro-sub { font: 400 11px/16px var(--font-kr); color: var(--warm-500); text-align: center; }
+.mood-note { font: 400 14px/1.5 var(--font-kr); color: var(--warm-400); }
 .mood-pill { padding: 4px 10px; border-radius: 999px; background: var(--rose-50); color: var(--rose-600); font: 700 11px/16px var(--font-kr); }
 
-/* 맥동 오브 */
-.orb-pulse { position: relative; display: inline-block; flex-shrink: 0; }
-.orb-pulse img { position: absolute; max-width: none; animation: mood-pulse 2.4s ease-in-out infinite; }
+/* 캐릭터 포스터(Figma Orb · TextureLoop): 조각은 포스터 대비 % 위치라 크기와 상관없이 같은 그림이 된다 */
+.poster { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.poster__piece { position: absolute; display: block; }
+.poster__piece img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; }
+.poster__eye { position: absolute; top: 45.83%; bottom: 45.83%; background: var(--ink); border-radius: 5.6% / 14%; }
+.poster__eye--l { left: 25%; right: 54.17%; }
+.poster__eye--r { left: 54.17%; right: 25%; }
+
+/* 기분 동그라미 · 맥동 오브 */
+.orb { position: relative; display: inline-block; flex-shrink: 0; }
+.orb .poster { border-radius: 999px; }
+.orb--pulse .poster { animation: mood-pulse 2.4s ease-in-out infinite; }
 @keyframes mood-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 
 /* M0 시작 */
 .mood-start { flex: 1 0 auto; padding: 24px 24px 28px; gap: 14px; align-items: center; }
 .mood-step { padding: 7px 12px; border-radius: 999px; font: 700 13px/18px var(--font-kr); color: var(--warm-900); }
-.mood-step-sep { color: var(--warm-400); font: 400 13px/18px var(--font-kr); }
-.mood-disclaimer { font: 400 12px/18px var(--font-kr); color: var(--warm-400); text-align: center; }
+.mood-step-sep { color: var(--warm-400); font: 400 14px/18px var(--font-kr); }
+.mood-disclaimer { font: 400 14px/1.4 var(--font-kr); color: var(--warm-400); text-align: center; }
 
 /* M1 기분 */
-.mood-level { transition: background 0.3s; }
 .mood-level__body { flex: 1 0 auto; padding: 0 24px 28px; align-items: center; }
 .mood-level__next { margin-top: 48px; }
 .mood-level__title { margin-top: 16px; font: 700 24px/32px var(--font-kr); letter-spacing: -0.48px; text-align: center; color: var(--ink); }
 .mood-level__orb { position: relative; width: 260px; height: 260px; margin-top: 32px; flex-shrink: 0; touch-action: pan-y; }
-.mood-level__orb img { position: absolute; max-width: none; animation: mood-fade 0.35s ease-out; pointer-events: none; }
+.mood-level__orb .orb { display: block; animation: mood-fade 0.35s ease-out; }
 @keyframes mood-fade { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
 .mood-level__label { margin-top: 24px; font: 700 24px/32px var(--font-kr); letter-spacing: -0.48px; color: var(--ink); }
-.mood-level__sub { margin-top: 8px; font: 400 14px/20px var(--font-kr); color: var(--text-sub); }
-.mood-slider { width: 100%; margin-top: 20px; touch-action: none; cursor: pointer; }
+.mood-level__sub { margin-top: 8px; font: 400 14px/24px var(--font-kr); color: var(--text-sub); }
+.mood-slider { width: 100%; margin-top: 16px; touch-action: none; cursor: pointer; }
 .mood-slider:focus-visible { outline: none; }
 .mood-slider:focus-visible .mood-slider__thumb { outline: 2px solid var(--berry); outline-offset: 2px; border-radius: 999px; }
 .mood-slider__track { position: relative; height: 40px; border-radius: 20px; background: rgba(30, 26, 33, 0.08); }
@@ -212,6 +221,7 @@ span.thumb { display: block; flex: none; }
 
 /* R 무드 추천 */
 .mood-summary { display: flex; align-items: center; gap: 14px; padding: 18px 18px 18px 14px; border-radius: 24px; background: rgba(255, 255, 255, 0.62); }
+.mood-summary__eyebrow { font: 700 14px/1.2 var(--font-kr); color: var(--rose-600); }
 .mood-summary__title { font: 700 22px/30px var(--font-kr); letter-spacing: -0.44px; color: var(--warm-900); }
 .mood-care { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 24px; background: #efedfb; border: 1px solid #d6d4f8; }
 .mood-care__title { font: 700 15px/22px var(--font-kr); color: var(--warm-900); }
@@ -232,21 +242,21 @@ span.thumb { display: block; flex: none; }
 .mood-color__name { font: 700 13px/18px var(--font-kr); color: var(--warm-900); text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .texture-media { position: relative; width: 100%; border-radius: 28px; overflow: hidden; flex-shrink: 0; isolation: isolate; }
 .texture { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; pointer-events: none; }
-.texture > * { position: absolute; max-width: none; }
-.texture-media__label { position: absolute; left: 12px; bottom: 12px; padding: 6px 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.82); font: 700 11px/14px var(--font-kr); color: #1f1c21; }
+.texture > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+.texture-media__label { position: absolute; left: 12px; bottom: 12px; padding: 6px 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.82); font: 700 14px/normal var(--font-kr); color: #1f1c21; white-space: nowrap; }
 .mood-product { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 12px; border-radius: 22px; background: rgba(255, 255, 255, 0.66); text-align: left; }
-.mood-product__image { width: 76px; height: 76px; border-radius: 16px; flex-shrink: 0; }
+.mood-product__image { width: 76px; height: 76px; border-radius: 16px; flex-shrink: 0; object-fit: cover; }
 .mood-product__name { font: 700 15px/22px var(--font-kr); color: var(--warm-900); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mood-product__price { font: 700 15px/22px var(--font-kr); color: var(--warm-900); }
 .mood-chevron { font: 400 20px/1 var(--font-kr); color: var(--warm-400); }
 
 /* P 상품 상세 */
-.mood-hero { width: 100%; height: 320px; border-radius: 28px; flex-shrink: 0; }
-.mood-product-title { font: 700 22px/30px var(--font-kr); letter-spacing: -0.44px; color: var(--warm-900); }
-.mood-price { font: 700 20px/28px var(--font-kr); color: var(--warm-900); }
+.mood-hero { width: 100%; height: 320px; border-radius: 28px; flex-shrink: 0; object-fit: cover; }
+.mood-product-title { font: 700 22px/1.3 var(--font-kr); letter-spacing: -0.44px; color: var(--warm-900); }
+.mood-price { font: 700 20px/1.25 var(--font-kr); color: var(--warm-900); }
 .mood-price.c-rose { color: var(--rose-600); }
-.mood-reason { display: flex; gap: 8px; font: 400 13px/20px var(--font-kr); color: var(--warm-500); }
-.mood-reason__dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 999px; background: var(--rose-600); flex-shrink: 0; }
+.mood-reason { display: flex; gap: 10px; font: 400 14px/1.45 var(--font-kr); color: var(--warm-500); }
+.mood-reason__dot { width: 8px; height: 8px; margin-top: 6.15px; border-radius: 999px; background: var(--rose-600); flex-shrink: 0; }
 .mood-shade { width: 46px; height: 46px; border-radius: 999px; outline: 2px solid var(--rose-600); outline-offset: 3px; margin: 3px; }
 .mood-stepper { display: flex; align-items: center; gap: 18px; padding: 8px 16px; border-radius: 999px; background: rgba(255, 255, 255, 0.7); }
 .mood-stepper button { font: 700 18px/24px var(--font-kr); color: var(--warm-500); }
@@ -261,8 +271,8 @@ span.thumb { display: block; flex: none; }
   background: var(--rose-600); border: 4px solid rgba(255, 255, 255, 0.8); box-shadow: 0 12px 15px rgba(26, 51, 56, 0.25);
   color: var(--white); font: 400 40px/1 var(--font-kr);
 }
-.mood-row { font: 400 14px/20px var(--font-kr); }
-.mood-saved { padding: 2px 8px; border-radius: 999px; background: var(--rose-100); color: var(--rose-700); font: 700 11px/16px var(--font-kr); }
+.mood-row { font: 400 14px/1.3 var(--font-kr); }
+.mood-saved { padding: 4px 10px; border-radius: 999px; background: var(--rose-100); color: var(--rose-700); font: 700 12px/1.2 var(--font-kr); }
 .mood-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* H 무드 기록 */
@@ -285,8 +295,8 @@ span.thumb { display: block; flex: none; }
 .mood-chart__none { width: 26px; height: 8px; border-radius: 4px; background: var(--warm-100); }
 .mood-legend { font: 400 11px/16px var(--font-kr); color: var(--warm-500); }
 .mood-legend__dot { width: 8px; height: 8px; border-radius: 999px; }
-.mood-pattern { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 24px; background: var(--rose-100); font: 400 14px/22px var(--font-kr); color: var(--warm-900); }
-.mood-pattern__title { font: 700 12px/18px var(--font-kr); color: var(--rose-700); }
+.mood-pattern { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 24px; background: var(--rose-100); font: 400 14px/1.5 var(--font-kr); color: var(--warm-900); }
+.mood-pattern__title { font: 700 12px/1.2 var(--font-kr); letter-spacing: 0.48px; color: var(--rose-700); }
 .mood-record { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px 14px 14px; border-radius: 22px; }
 .mood-record__dot { width: 34px; height: 34px; border-radius: 999px; flex-shrink: 0; }
 .mood-record__label { font: 700 15px/22px var(--font-kr); color: var(--warm-900); }
@@ -296,20 +306,24 @@ span.thumb { display: block; flex: none; }
 .mood-topbar { padding: 16px 24px 12px; flex-shrink: 0; }
 .mood-brand { font: 600 18px/26px var(--font-en); letter-spacing: 2.88px; color: var(--warm-900); }
 .mood-topbar__link { font: 400 14px/20px var(--font-kr); color: var(--warm-700); }
-.mood-hero-home { position: relative; height: 540px; flex-shrink: 0; overflow: hidden; }
-.mood-hero-home__eyebrow { position: absolute; left: 28px; top: 34px; font: 600 12px/16px var(--font-en); letter-spacing: 1.92px; color: var(--rose-600); }
-.mood-hero-home__title { position: absolute; left: 28px; top: 58px; font: 500 30px/1.28 var(--font-kr); letter-spacing: -0.6px; color: var(--warm-900); }
-.mood-hero-home__sub { position: absolute; left: 28px; top: 144px; font: 400 14px/20px var(--font-kr); color: var(--warm-700); }
-.mood-hero-home__cta { position: absolute; left: 28px; top: 425px; padding: 17px 24px; border-radius: 999px; background: var(--warm-900); color: var(--white); font: 700 15px/20px var(--font-kr); }
+.mood-hero-home { position: relative; height: 540px; flex-shrink: 0; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; padding: 34px 28px 62px; }
+.mood-hero-home__art { position: absolute; left: -138px; top: 70px; width: 540px; height: 540px; max-width: none; pointer-events: none; }
+.mood-hero-home__fade { position: absolute; left: 0; right: 0; top: 70px; height: 200px; background: linear-gradient(180deg, var(--white) 0%, rgba(255, 255, 255, 0.85) 50%, rgba(255, 255, 255, 0) 100%); pointer-events: none; }
+.mood-hero-home > :not(.mood-hero-home__art, .mood-hero-home__fade) { position: relative; }
+.mood-hero-home__eyebrow { font: 600 12px/1.2 var(--font-en); letter-spacing: 1.92px; color: var(--rose-600); }
+.mood-hero-home__title { margin-top: 9px; font: 500 30px/1.28 var(--font-kr); letter-spacing: -0.6px; color: var(--warm-900); }
+.mood-hero-home__sub { margin-top: 9px; font: 400 14px/1.5 var(--font-kr); color: var(--warm-700); }
+.mood-hero-home__cta { margin-top: auto; padding: 17px 24px; border-radius: 999px; background: var(--warm-900); color: var(--white); font: 700 16px/1.2 var(--font-kr); }
 .mood-home-body { display: flex; flex-direction: column; gap: 18px; padding: 28px 0 48px; }
 .mood-pad { padding-left: 24px; padding-right: 24px; }
 .mood-home-title { font: 700 19px/26px var(--font-kr); letter-spacing: -0.38px; color: var(--warm-900); }
 .mood-carousel { display: flex; gap: 12px; padding: 0 24px 4px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding: 0 24px; }
-.mood-texture-card { width: 200px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; scroll-snap-align: start; }
+.mood-texture-card { width: 200px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; scroll-snap-align: start; }
+.mood-texture-card__desc { font: 400 14px/1.4 var(--font-kr); color: var(--warm-500); }
 .mood-home-week { padding: 16px 20px; border-radius: 30px; background: var(--white); box-shadow: 0 10px 14px rgba(158, 77, 77, 0.08); }
 
 @media (prefers-reduced-motion: reduce) {
-  .orb-pulse img, .mood-level__orb img { animation: none; }
+  .orb--pulse .poster, .mood-level__orb .orb { animation: none; }
   .mood-slider__thumb { transition: none; }
 }
 

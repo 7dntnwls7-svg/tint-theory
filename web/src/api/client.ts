@@ -106,6 +106,8 @@ export interface ProductView {
   price_is_starting: boolean;
   discount_pct: number | null;
   season_tags: string[];
+  /** 상품 사진 주소. 지금 추천 응답에는 없고, 오면 쉐이드 색 대신 사진을 보여 준다. */
+  image_url?: string | null;
 }
 
 export interface ShadeView {

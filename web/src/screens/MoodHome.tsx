@@ -1,8 +1,9 @@
-// Figma MOOD PICK MH 홈(576:26771). 기록 시작 → M0, 기록 보기 → H.
+// Figma MOOD PICK MH 홈(730:37341). 기록 시작 → M0, 기록 보기 → H.
 // '제형으로 고르기' 카드는 MT 제형 라이브러리(미구현)로 이어지므로 준비 중으로 둔다.
 // '무드 루틴 베스트'는 무드별 구매 집계 데이터가 없어 빈 상태로 둔다.
 import { useEffect, useState } from "react";
 import { api, type MoodLogItem } from "../api/client";
+import heroGel from "../assets/figma/mood-hero-gel.svg";
 import { MoodTexture, WeekDots } from "../components/Mood";
 import { TEXTURE_ORDER, TEXTURES } from "../data/mood";
 import { navigate } from "../lib/router";
@@ -32,7 +33,8 @@ export function MoodHome() {
       </header>
 
       <section className="mood-hero-home">
-        <MoodTexture kind="tint" size={540} style={{ top: "calc(50% + 70px)" }} />
+        <img className="mood-hero-home__art" src={heroGel} alt="" aria-hidden />
+        <span className="mood-hero-home__fade" aria-hidden />
         <p className="mood-hero-home__eyebrow">TODAY’S MOOD TEXTURE</p>
         <h2 className="mood-hero-home__title">
           오늘 기분에 닿는
@@ -63,7 +65,7 @@ export function MoodHome() {
                   <span className="texture-media__label">TEXTURE · {TEXTURES[kind].name}</span>
                 </div>
                 <p className="mood-card-title">{TEXTURES[kind].name}</p>
-                <p className="mood-caption">{TEXTURES[kind].desc}</p>
+                <p className="mood-texture-card__desc">{TEXTURES[kind].desc}</p>
               </div>
             ))}
           </div>
@@ -93,7 +95,7 @@ export function MoodHome() {
           </div>
         </section>
 
-        <p className="mood-micro mood-pad" style={{ textAlign: "center" }}>
+        <p className="mood-note mood-pad" style={{ paddingTop: 8 }}>
           기분 기록 기반 추천이며 의학적 진단이 아니에요
         </p>
       </div>

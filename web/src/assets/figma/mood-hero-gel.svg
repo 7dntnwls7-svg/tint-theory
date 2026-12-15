@@ -1,0 +1,25 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="540" height="540" viewBox="0 0 540 540" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Poster" clip-path="url(#clip0_0_587)">
+<rect width="540" height="540" fill="#E6F2FF"/>
+<g id="Poster &#194;&#183; Aura" filter="url(#filter0_f_0_587)">
+<circle cx="75.6" cy="48.6" r="167.4" fill="#FFC9D8"/>
+</g>
+<g id="Poster &#194;&#183; Big">
+<g id="unit">
+<path id="Unit" d="M604.8 226.8V561.6H437.4C393.003 561.6 350.424 543.963 319.03 512.57C287.637 481.176 270 438.597 270 394.2C270 349.803 287.637 307.224 319.03 275.83C350.424 244.437 393.003 226.8 437.4 226.8L604.8 226.8Z" fill="#8EC5FF"/>
+</g>
+<ellipse id="eye L" cx="402.525" cy="394.2" rx="20.925" ry="27.9" fill="#17131B"/>
+<ellipse id="eye R" cx="486.225" cy="394.2" rx="20.925" ry="27.9" fill="#17131B"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_0_587" x="-162.3" y="-189.3" width="475.8" height="475.8" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="35.25" result="effect1_foregroundBlur_0_587"/>
+</filter>
+<clipPath id="clip0_0_587">
+<rect width="540" height="540" fill="white"/>
+</clipPath>
+</defs>
+</svg>

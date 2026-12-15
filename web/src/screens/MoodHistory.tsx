@@ -1,4 +1,4 @@
-// Figma MOOD PICK H 무드 기록(576:26635). 모두 GET /me/mood-logs 기록으로 그린다(하루에 여러 번 기록하면 그날 마지막 기록).
+// Figma MOOD PICK H 무드 기록(730:37218). 모두 GET /me/mood-logs 기록으로 그린다(하루에 여러 번 기록하면 그날 마지막 기록).
 // Figma의 '무드 × 구매 패턴'은 구매와 무드를 잇는 데이터가 없어 기록만으로 만든 '무드 패턴'으로 바꿨다.
 import { useEffect, useState } from "react";
 import { api, type MoodLogItem } from "../api/client";

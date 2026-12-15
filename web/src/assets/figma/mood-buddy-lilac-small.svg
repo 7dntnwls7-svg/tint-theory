@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="52" height="52" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Poster &#194;&#183; Small" opacity="0.9">
+<g id="unit">
+<path id="Unit" d="M52 0V52H26C19.1044 52 12.4912 49.2607 7.61522 44.3848C2.73928 39.5088 0 32.8956 0 26C0 19.1044 2.73928 12.4912 7.61522 7.61522C12.4912 2.73928 19.1044 0 26 0L52 0Z" fill="#9A86FF"/>
+</g>
+<ellipse id="eye L" cx="20.5833" cy="26" rx="3.25" ry="4.33333" fill="#17131B"/>
+<ellipse id="eye R" cx="33.5833" cy="26" rx="3.25" ry="4.33333" fill="#17131B"/>
+</g>
+</svg>

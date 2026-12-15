@@ -1,0 +1,32 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="250" height="250" viewBox="0 0 250 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Poster" clip-path="url(#clip0_0_554)">
+<rect width="250" height="250" fill="#F7EAD9"/>
+<g id="Poster &#194;&#183; Aura" filter="url(#filter0_f_0_554)">
+<circle cx="35" cy="22.5" r="77.5" fill="#FFC9D8"/>
+</g>
+<g id="Poster &#194;&#183; Big">
+<g id="unit">
+<path id="Unit" d="M280 105H125V260H280V105Z" fill="#D08A3C"/>
+</g>
+<ellipse id="eye L" cx="186.354" cy="182.5" rx="9.6875" ry="12.9167" fill="#17131B"/>
+<ellipse id="eye R" cx="225.104" cy="182.5" rx="9.6875" ry="12.9167" fill="#17131B"/>
+</g>
+<g id="Poster &#194;&#183; Small" opacity="0.9">
+<g id="unit_2">
+<path id="Unit_2" d="M145 20V65H122.5C116.533 65 110.81 62.6295 106.59 58.4099C102.371 54.1903 100 48.4674 100 42.5C100 36.5326 102.371 30.8097 106.59 26.5901C110.81 22.3705 116.533 20 122.5 20L145 20Z" fill="#9A86FF"/>
+</g>
+<ellipse id="eye L_2" cx="117.812" cy="42.5" rx="2.8125" ry="3.75" fill="#17131B"/>
+<ellipse id="eye R_2" cx="129.062" cy="42.5" rx="2.8125" ry="3.75" fill="#17131B"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_0_554" x="-75.1389" y="-87.6389" width="220.278" height="220.278" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="16.3194" result="effect1_foregroundBlur_0_554"/>
+</filter>
+<clipPath id="clip0_0_554">
+<rect width="250" height="250" fill="white"/>
+</clipPath>
+</defs>
+</svg>

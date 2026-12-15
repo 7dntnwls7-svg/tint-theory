@@ -1,8 +1,8 @@
-// Figma MOOD PICK R 무드 추천(576:25943 · 576:26176 · 576:26403).
+// Figma MOOD PICK R 무드 추천(730:36643 · 730:36837 · 730:37025).
 // 인사이트·주간 점은 GET /me/mood-logs, 컬러·루틴은 GET /recommendations?context=mood 결과로만 채운다.
 import { useEffect, useState } from "react";
 import { ApiError, api, type MoodLogItem, type RecommendationItem } from "../api/client";
-import { MoodTexture, OrbPulse, Pending, WeekDots } from "../components/Mood";
+import { MoodOrb, MoodTexture, Pending, ProductImage, WeekDots } from "../components/Mood";
 import { NavBar } from "../components/NavBar";
 import { BANDS, TEXTURES, factorLabel, levelInfo, moodInsight } from "../data/mood";
 import { navigate } from "../lib/router";
@@ -118,22 +118,22 @@ export function MoodResult() {
       <NavBar title="오늘의 무드 추천" onBack={() => navigate("/mood")} right={<Pending className="mood-nav-link">공유</Pending>} />
       <div className="body mood-body mood-result">
         <section className="mood-summary glass-mood">
-          <OrbPulse band={info.band} size={80} />
+          <MoodOrb band={info.band} size={80} />
           <div className="grow stack-4">
-            <p className="mood-eyebrow-s">오늘의 무드 · {info.label}</p>
+            <p className="mood-summary__eyebrow">오늘의 무드 · {info.label}</p>
             <p className="mood-summary__title">{log.emotions.length ? log.emotions.join(" · ") : info.label}</p>
-            {factors && <p className="mood-caption-13">{factors}</p>}
+            {factors && <p className="mood-sub">{factors}</p>}
           </div>
         </section>
 
         {info.band === "low" && (
           <section className="mood-care">
             <p className="mood-care__title">오늘은 쇼핑보다 쉬는 게 먼저일 수도 있어요</p>
-            <p className="mood-caption-13 c-warm-700">추천은 천천히 둘러봐도 괜찮아요. 기록만 남기고 닫을 수도 있어요.</p>
+            <p className="mood-sub">추천은 천천히 둘러봐도 괜찮아요. 기록만 남기고 닫을 수도 있어요.</p>
             <button type="button" className="mood-care__button" onClick={() => navigate("/mood")}>
               기록만 하고 닫기
             </button>
-            <p className="mood-micro">힘든 마음이 2주 넘게 이어지면 가까운 사람이나 전문가와 이야기해 보세요.</p>
+            <p className="mood-note">힘든 마음이 2주 넘게 이어지면 가까운 사람이나 전문가와 이야기해 보세요.</p>
           </section>
         )}
 
@@ -184,7 +184,7 @@ export function MoodResult() {
               </div>
             </section>
 
-            <section className="stack-12">
+            <section className="stack-12" style={{ gap: 10 }}>
               <div className="row" style={{ gap: 8 }}>
                 <h3 className="mood-section-title">오늘의 텍스처</h3>
                 <Pending className="mood-pill">▶ 제형 영상</Pending>
@@ -193,7 +193,7 @@ export function MoodResult() {
                 <MoodTexture kind={band.texture} size={354} />
                 <span className="texture-media__label">TEXTURE · {texture.name}</span>
               </div>
-              <p className="mood-caption">
+              <p className="mood-sub">
                 그날 기분에 맞는 손끝 감촉 · {texture.name} · {band.textureFeel}
               </p>
             </section>
@@ -205,11 +205,11 @@ export function MoodResult() {
               </div>
               {items.map((item, i) => (
                 <button key={item.shade_id} type="button" className="mood-product glass-mood" onClick={() => navigate(`/mood/product/${i}`)}>
-                  <span className="mood-product__image" style={{ background: item.shade.hex }} />
-                  <span className="grow stack-4" style={{ gap: 2 }}>
+                  <ProductImage className="mood-product__image" product={item.product} shade={item.shade} />
+                  <span className="grow stack-4" style={{ gap: 3 }}>
                     <span className="mood-eyebrow-xs">LIP · {item.product.brand}</span>
                     <span className="mood-product__name">{item.product.name}</span>
-                    <span className="mood-caption">{item.shade.name}</span>
+                    <span className="mood-sub">{item.shade.name}</span>
                     <span className="mood-product__price">
                       {item.product.sale_price != null ? won(item.product.sale_price) : "가격 정보 없음"}
                       {item.product.price_is_starting ? "~" : ""}
@@ -220,7 +220,7 @@ export function MoodResult() {
                   </span>
                 </button>
               ))}
-              <p className="mood-micro">
+              <p className="mood-note">
                 기분 기록 기반 추천이에요{hasEstimatedColor(items) ? " · 쉐이드 색은 실측이 아닌 이름 키워드 추정치예요" : ""}
               </p>
             </section>

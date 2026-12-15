@@ -1,6 +1,6 @@
-// Figma MOOD PICK M4 분석 중(576:25903 · 576:26136 · 576:26363). 저장 요청을 보내는 동안 단계 표시를 하나씩 채운다.
+// Figma MOOD PICK M4 분석 중(730:36616 · 730:36810 · 730:36998). 저장 요청을 보내는 동안 단계 표시를 하나씩 채운다.
 import { useEffect, useState } from "react";
-import { OrbPulse } from "../components/Mood";
+import { MoodOrb } from "../components/Mood";
 import type { Band } from "../data/mood";
 
 const STEPS = ["기분 · 감정 · 원인 매칭", "최근 7일 무드 패턴 비교", "컬러 · 향 · 텍스처 고르는 중"];
@@ -18,7 +18,7 @@ export function MoodAnalyzing({ band }: { band: Band }) {
   return (
     <div className="screen mood-screen">
       <div className="body mood-analyzing" aria-live="polite">
-        <OrbPulse band={band} size={200} />
+        <MoodOrb band={band} size={200} />
         <div className="stack-8" style={{ alignItems: "center" }}>
           <h2 className="mood-title" style={{ textAlign: "center" }}>
             감정 패턴을

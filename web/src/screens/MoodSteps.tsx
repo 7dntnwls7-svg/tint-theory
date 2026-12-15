@@ -1,11 +1,11 @@
-// Figma MOOD PICK M1 기분(564:53060 외 5단계) · M2 감정(576:25652 외) · M3 원인(576:25697 외).
+// Figma MOOD PICK M1 기분(730:37669 외 5단계) · M2 감정(730:36443 외) · M3 원인(730:36475 외).
 // M3에서 저장 동의를 받은 뒤에만 POST /mood-logs로 보낸다(Figma에는 동의 칸이 없지만 셀프 진단과 같은 규칙으로 더했다).
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import factorIcon from "../assets/figma/mood-factor-icon.svg";
 import sliderStep from "../assets/figma/mood-slider-step.svg";
 import sliderThumb from "../assets/figma/mood-slider-thumb.svg";
 import { api, type MoodFactor as Factor } from "../api/client";
-import { MoodClose, OrbPulse } from "../components/Mood";
+import { MoodClose, MoodOrb } from "../components/Mood";
 import { NavBar } from "../components/NavBar";
 import { BANDS, EMOTION_MAX, EMOTION_WORD_MAX, FACTORS, LEVELS, NOTE_MAX, factorLabel, isCustomEmotion, levelInfo } from "../data/mood";
 import { navigate } from "../lib/router";
@@ -74,11 +74,8 @@ export function MoodLevel() {
   };
 
   return (
-    <div
-      className="screen mood-screen mood-level"
-      style={{ background: `linear-gradient(180deg, rgb(${info.bg}) 0%, rgba(${info.bg}, 0.55) 62%, #fffbf7 100%)` }}
-    >
-      <NavBar title="기분" clear onBack={() => navigate("/mood/start")} right={<MoodClose tone="berry" />} />
+    <div className="screen mood-screen">
+      <NavBar title="기분" onBack={() => navigate("/mood/start")} right={<MoodClose tone="berry" />} />
       <div className="body mood-level__body">
         <h2 className="mood-level__title">
           오늘 기분은 어떤가요?
@@ -93,13 +90,7 @@ export function MoodLevel() {
           onPointerUp={onOrbUp}
           onClick={onOrbClick}
         >
-          <img
-            key={info.level}
-            src={info.orb.src}
-            alt=""
-            draggable={false}
-            style={{ width: info.orb.width, height: info.orb.height, left: info.orb.left, top: info.orb.top }}
-          />
+          <MoodOrb key={info.band} band={info.band} size={260} pulse={false} />
         </button>
         <p className="mood-level__label">{info.label}</p>
         <p className="mood-level__sub">{info.sub}</p>
@@ -143,7 +134,7 @@ function MoodHeader({ level }: { level: number }) {
   const info = levelInfo(level);
   return (
     <div className="row" style={{ gap: 14 }}>
-      <OrbPulse band={info.band} size={84} />
+      <MoodOrb band={info.band} size={84} />
       <div>
         <p className="mood-caption">오늘의 기분</p>
         <p className="mood-header__label">{info.label}</p>

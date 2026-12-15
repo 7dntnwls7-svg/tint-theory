@@ -1,43 +1,80 @@
-// MOOD PICK 공용 조각: 맥동 오브(Figma OrbPulse) · 텍스처(TextureLoop 정지 프레임) · 7일 점 · 닫기·준비 중 표시
+// MOOD PICK 공용 조각: 캐릭터 포스터(Figma Orb · TextureLoop) · 맥동 오브(OrbPulse) · 7일 점 · 닫기·준비 중 표시
 import type { CSSProperties } from "react";
-import type { MoodLogItem } from "../api/client";
-import { BANDS, TEXTURES, lastDays, latestOn, levelInfo, sameDay, weekdayLabel, type Band, type TextureKind, type TexturePiece } from "../data/mood";
+import type { MoodLogItem, ProductView, ShadeView } from "../api/client";
+import {
+  BANDS,
+  ORB_LAYOUT,
+  TEXTURES,
+  TEXTURE_LAYOUT,
+  lastDays,
+  latestOn,
+  levelInfo,
+  sameDay,
+  weekdayLabel,
+  type Band,
+  type BuddyPiece,
+  type Inset,
+  type PosterInfo,
+  type PosterLayout,
+  type TextureKind,
+} from "../data/mood";
 import { navigate } from "../lib/router";
 
-/** 기분 단계 오브. 그림자 여백을 포함한 SVG 하나를 크기에 맞춰 늘린다. */
-export function OrbPulse({ band, size }: { band: Band; size: number }) {
-  const { src, bleed } = BANDS[band].pulse;
-  const [top, right, bottom, left] = bleed;
+const insetStyle = ([top, right, bottom, left]: Inset): CSSProperties => ({ inset: `${top}% ${right}% ${bottom}% ${left}%` });
+
+function Buddy({ piece, inset }: { piece: BuddyPiece; inset: Inset }) {
   return (
-    <span className="orb-pulse" style={{ width: size, height: size }} aria-hidden>
-      <img src={src} alt="" style={{ left: `${-left}%`, top: `${-top}%`, width: `${100 + left + right}%`, height: `${100 + top + bottom}%` }} />
+    <span className="poster__piece" style={{ ...insetStyle(inset), opacity: piece.opacity }}>
+      <img src={piece.src} alt="" />
+      {piece.eyes && (
+        <>
+          <span className="poster__eye poster__eye--l" />
+          <span className="poster__eye poster__eye--r" />
+        </>
+      )}
     </span>
   );
 }
 
-function pieceStyle(piece: TexturePiece): CSSProperties {
-  return {
-    left: `${piece.x}%`,
-    top: `${piece.y}%`,
-    width: `${piece.w}%`,
-    height: `${piece.h}%`,
-    transform: piece.rotate ? `rotate(${piece.rotate}deg)` : undefined,
-    opacity: piece.opacity,
-    background: piece.fill,
-    borderRadius: piece.round ? 999 : undefined,
-  };
+/** 바탕 + 분홍 오라 + 큰·작은 캐릭터. 부모를 꽉 채운다. */
+function Poster({ poster, layout, className = "" }: { poster: PosterInfo; layout: PosterLayout; className?: string }) {
+  const { aura } = layout;
+  return (
+    <span className={`poster ${className}`} style={{ background: poster.bg }}>
+      <span className="poster__piece" style={insetStyle(aura.inset)}>
+        <span className="poster__piece" style={{ inset: `${-aura.bleed}%` }}>
+          <img src={aura.src} alt="" />
+        </span>
+      </span>
+      <Buddy piece={poster.big} inset={layout.big} />
+      <Buddy piece={poster.small} inset={layout.small} />
+    </span>
+  );
 }
 
-/** 제형 텍스처 정사각형(한 변 size). 부모(.texture-media)가 가운데에 두고 잘라 보여 준다. */
-export function MoodTexture({ kind, size, style }: { kind: TextureKind; size: number; style?: CSSProperties }) {
-  const texture = TEXTURES[kind];
+/** 기분 구간 동그라미(Figma Orb). pulse면 천천히 숨 쉬듯 커졌다 작아진다(OrbPulse). */
+export function MoodOrb({ band, size, pulse = true }: { band: Band; size: number; pulse?: boolean }) {
   return (
-    <div className="texture" style={{ width: size, height: size, background: `linear-gradient(${texture.from}, ${texture.to})`, ...style }} aria-hidden>
-      {texture.pieces.map((piece, i) =>
-        piece.src ? <img key={i} src={piece.src} alt="" style={pieceStyle(piece)} /> : <span key={i} style={pieceStyle(piece)} />,
-      )}
+    <span className={`orb${pulse ? " orb--pulse" : ""}`} style={{ width: size, height: size }} aria-hidden>
+      <Poster poster={BANDS[band].orb} layout={ORB_LAYOUT} />
+    </span>
+  );
+}
+
+/** 제형 포스터 정사각형(한 변 size). 부모(.texture-media)가 가운데에 두고 잘라 보여 준다. */
+export function MoodTexture({ kind, size, style }: { kind: TextureKind; size: number; style?: CSSProperties }) {
+  const { poster } = TEXTURES[kind];
+  return (
+    <div className="texture" style={{ width: size, height: size, ...style }} aria-hidden>
+      {"src" in poster ? <img src={poster.src} alt="" /> : <Poster poster={poster} layout={TEXTURE_LAYOUT} />}
     </div>
   );
+}
+
+/** 상품 사진. API가 사진 주소를 주면 사진, 없으면 쉐이드 색 상자(장바구니와 같은 방식). */
+export function ProductImage({ product, shade, className, label }: { product: ProductView; shade: ShadeView; className: string; label?: boolean }) {
+  if (product.image_url) return <img className={className} src={product.image_url} alt={label ? product.name : ""} />;
+  return <span className={className} style={{ background: shade.hex }} role={label ? "img" : undefined} aria-label={label ? `${shade.name} 색` : undefined} />;
 }
 
 /** 최근 7일(오늘이 마지막)의 그날 마지막 기록 점. 기록이 없는 날은 작은 빈 점으로 둔다. */

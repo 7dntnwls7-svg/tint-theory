@@ -1,4 +1,4 @@
-// Figma MOOD PICK C 담기 완료(576:26590).
+// Figma MOOD PICK C 담기 완료(730:37186).
 // 담은 상품과 무드 기록을 서버에서 잇지는 않으므로 '함께 기록해 둘게요' 대신 실제로 저장된 것(무드 기록)만 알린다.
 import { NavBar } from "../components/NavBar";
 import { levelInfo } from "../data/mood";
