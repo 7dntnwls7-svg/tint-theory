@@ -480,6 +480,8 @@ class NewArrivalService:
                 "source": "template",
                 "citations": [d.id for d in context[:3]],
             }
+            # 일시 장애로 만든 대체 답변은 캐시하지 않는다. 다음 요청에서 Gemini를 다시 부른다.
+            return answer
         self._answers[key] = answer
         if len(self._answers) > ANSWER_CACHE_SIZE:
             self._answers.popitem(last=False)

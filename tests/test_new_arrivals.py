@@ -386,6 +386,18 @@ def test_answer_falls_back_to_template_when_gemini_fails():
     assert body["answer"]["citations"]
 
 
+def test_failed_answer_is_not_cached_and_retries_next_time():
+    gemini = FakeGemini(fail_generate=True)
+    client, _ = make_client(gemini=gemini)
+    first = client.get("/recommendations", params={**PARAMS, "q": "글로스"}, headers=USER).json()
+    assert first["answer"]["source"] == "template"
+    gemini.fail_generate = False  # 일시 장애가 풀렸다
+    second = client.get("/recommendations", params={**PARAMS, "q": "글로스"}, headers=USER).json()
+    assert second["answer"]["source"] == "gemini"
+    client.get("/recommendations", params={**PARAMS, "q": "글로스"}, headers=USER)
+    assert len(gemini.prompts) == 2  # 성공한 답변부터는 캐시된다
+
+
 def test_question_without_embeddings_notes_tone_only():
     client, _ = make_client(gemini=None)
     body = client.get("/recommendations", params={**PARAMS, "q": "글로스"}, headers=USER).json()
