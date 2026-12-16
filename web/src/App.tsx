@@ -1,3 +1,4 @@
+import { useLang } from "./lib/i18n";
 import { useRoute } from "./lib/router";
 import { BodyManual, BodyQuestion, BodyStart } from "./screens/BodyDiagnosis";
 import { BodyResult, BodyTee } from "./screens/BodyResult";
@@ -13,6 +14,7 @@ import { MoodStart } from "./screens/MoodStart";
 import { MyBeauty } from "./screens/MyBeauty";
 import { MoodEmotion, MoodFactor, MoodLevel } from "./screens/MoodSteps";
 import { Result } from "./screens/Result";
+import { Search } from "./screens/Search";
 import { RecommendRetry, Selfie } from "./screens/Selfie";
 import { SelfQuestion } from "./screens/SelfQuestion";
 import { ShareMe, SharePicker, SharePublic } from "./screens/Share";
@@ -94,6 +96,8 @@ function Screen({ path }: { path: string }) {
       return <SharePicker />;
     case "/share/me":
       return <ShareMe />;
+    case "/search":
+      return <Search />;
     default:
       return <Home />;
   }
@@ -101,9 +105,11 @@ function Screen({ path }: { path: string }) {
 
 export function App() {
   const path = useRoute();
+  // 언어가 바뀌면 key로 화면을 새로 그려 tx()·데이터 getter 문구를 모두 바꾼다.
+  const [lang] = useLang();
   return (
     <div className="device">
-      <Screen path={path} />
+      <Screen key={lang} path={path} />
     </div>
   );
 }

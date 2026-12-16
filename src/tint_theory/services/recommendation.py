@@ -119,12 +119,13 @@ def _min_delta_e(shade: Shade, anchors: Anchors) -> float:
     return float(min(delta_e_2000(shade.lab, a) for a in anchors))
 
 
-def closeness_word(delta_e: float) -> str:
+def closeness_word(delta_e: float, lang: str = "ko") -> str:
+    en = lang == "en"
     if delta_e < 15:
-        return "가까워요"
+        return "close" if en else "가까워요"
     if delta_e < 25:
-        return "무난해요"
-    return "거리가 있어요"
+        return "a fair match" if en else "무난해요"
+    return "a distant match" if en else "거리가 있어요"
 
 
 class RecommendationService:

@@ -18,6 +18,7 @@ import {
   type PosterLayout,
   type TextureKind,
 } from "../data/mood";
+import { tx } from "../lib/i18n";
 import { navigate } from "../lib/router";
 
 const insetStyle = ([top, right, bottom, left]: Inset): CSSProperties => ({ inset: `${top}% ${right}% ${bottom}% ${left}%` });
@@ -74,7 +75,7 @@ export function MoodTexture({ kind, size, style }: { kind: TextureKind; size: nu
 /** 상품 사진. API가 사진 주소를 주면 사진, 없으면 쉐이드 색 상자(장바구니와 같은 방식). */
 export function ProductImage({ product, shade, className, label }: { product: ProductView; shade: ShadeView; className: string; label?: boolean }) {
   if (product.image_url) return <img className={className} src={product.image_url} alt={label ? product.name : ""} />;
-  return <span className={className} style={{ background: shade.hex }} role={label ? "img" : undefined} aria-label={label ? `${shade.name} 색` : undefined} />;
+  return <span className={className} style={{ background: shade.hex }} role={label ? "img" : undefined} aria-label={label ? tx(`${shade.name} 색`, `${shade.name} color`) : undefined} />;
 }
 
 /** 최근 7일(오늘이 마지막)의 그날 마지막 기록 점. 기록이 없는 날은 작은 빈 점으로 둔다. */
@@ -95,7 +96,7 @@ export function WeekDots({ items, size }: { items: MoodLogItem[]; size?: number 
                 style={{ width: diameter, height: diameter, background: item ? (info?.color ?? "var(--warm-400)") : undefined }}
               />
             </span>
-            <span className={`week-dots__label${isToday ? " week-dots__label--today" : ""}`}>{isToday ? "오늘" : weekdayLabel(day)}</span>
+            <span className={`week-dots__label${isToday ? " week-dots__label--today" : ""}`}>{isToday ? tx("오늘", "Today") : weekdayLabel(day)}</span>
           </div>
         );
       })}
@@ -107,7 +108,7 @@ export function WeekDots({ items, size }: { items: MoodLogItem[]; size?: number 
 export function MoodClose({ tone = "rose" }: { tone?: "rose" | "berry" }) {
   return (
     <button type="button" className={`mood-close mood-close--${tone} nowrap`} onClick={() => navigate("/mood")}>
-      닫기
+      {tx("닫기", "Close")}
     </button>
   );
 }
@@ -115,7 +116,7 @@ export function MoodClose({ tone = "rose" }: { tone?: "rose" | "berry" }) {
 /** 아직 만들지 않은 기능(공유·제형 영상·제형 라이브러리) 자리 */
 export function Pending({ children, className = "" }: { children: string; className?: string }) {
   return (
-    <span className={`${className} is-pending nowrap`} title="준비 중이에요">
+    <span className={`${className} is-pending nowrap`} title={tx("준비 중이에요", "Coming soon")}>
       {children}
     </span>
   );

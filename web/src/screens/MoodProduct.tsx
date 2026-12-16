@@ -10,14 +10,16 @@ import { api } from "../api/client";
 import { MoodTexture, Pending, ProductImage } from "../components/Mood";
 import { NavBar } from "../components/NavBar";
 import { BANDS, TEXTURES, levelInfo } from "../data/mood";
+import { tx } from "../lib/i18n";
 import { navigate } from "../lib/router";
 import { oliveYoungPurchaseUrl } from "../lib/purchase";
 import { useCart, useMoodDraft, useWishlist } from "../lib/store";
 import { won } from "./Cart";
 import { hasEstimatedColor } from "./MoodResult";
 
-/** 서버 finish 값(규칙 기반 추정) 한국어 */
-const FINISH_LABEL: Record<string, string> = { matte: "매트", glossy: "글로시", sheer: "시어", satin: "새틴" };
+/** 서버 finish 값(규칙 기반 추정) 표시 */
+const finishLabel = (finish: string): string | undefined =>
+  ({ matte: tx("매트", "matte"), glossy: tx("글로시", "glossy"), sheer: tx("시어", "sheer"), satin: tx("새틴", "satin") } as Record<string, string>)[finish];
 const QUANTITY_MAX = 99;
 
 export function MoodProduct({ index }: { index: number }) {
@@ -31,11 +33,11 @@ export function MoodProduct({ index }: { index: number }) {
   if (!item) {
     return (
       <div className="screen mood-screen">
-        <NavBar title="상품 상세" onBack={() => navigate("/mood/result")} />
+        <NavBar title={tx("상품 상세", "Product")} onBack={() => navigate("/mood/result")} />
         <div className="body mood-body stack-16">
-          <p className="mood-sub">상품 정보를 찾지 못했어요. 무드 추천에서 다시 골라 주세요.</p>
+          <p className="mood-sub">{tx("상품 정보를 찾지 못했어요. 무드 추천에서 다시 골라 주세요.", "Couldn’t find this product. Please pick again from your mood picks.")}</p>
           <button type="button" className="btn-mood" onClick={() => navigate("/mood/result")}>
-            무드 추천 보기
+            {tx("무드 추천 보기", "View mood picks")}
           </button>
         </div>
       </div>
@@ -45,7 +47,7 @@ export function MoodProduct({ index }: { index: number }) {
   const { product, shade } = item;
   const band = BANDS[levelInfo(draft.log?.level ?? draft.level).band];
   const texture = TEXTURES[band.texture];
-  const finish = shade.finish ? FINISH_LABEL[shade.finish] : undefined;
+  const finish = shade.finish ? finishLabel(shade.finish) : undefined;
   const recommendationId = draft.rec?.id;
   const saved = wishlist.items.some((it) => it.shade.id === shade.id);
 
@@ -60,7 +62,7 @@ export function MoodProduct({ index }: { index: number }) {
     try {
       await api.feedback(recommendationId, shade.id, "like");
     } catch (e) {
-      setError(`찜은 저장했지만 추천에 반영하지 못했어요. ${(e as Error).message}`);
+      setError(tx(`찜은 저장했지만 추천에 반영하지 못했어요. ${(e as Error).message}`, `Saved to favorites, but couldn’t update your picks. ${(e as Error).message}`));
     }
   };
 
@@ -76,7 +78,7 @@ export function MoodProduct({ index }: { index: number }) {
 
   return (
     <div className="screen mood-screen">
-      <NavBar title="상품 상세" onBack={() => navigate("/mood/result")} right={<Pending className="mood-nav-link">공유</Pending>} />
+      <NavBar title={tx("상품 상세", "Product")} onBack={() => navigate("/mood/result")} right={<Pending className="mood-nav-link">{tx("공유", "Share")}</Pending>} />
       <div className="body mood-body mood-result">
         <ProductImage className="mood-hero" product={product} shade={shade} label />
 
@@ -89,14 +91,14 @@ export function MoodProduct({ index }: { index: number }) {
             <p className="row" style={{ gap: 6, alignItems: "baseline" }}>
               {product.discount_pct ? <span className="mood-price c-rose">{product.discount_pct}%</span> : null}
               <span className="mood-price">
-                {product.sale_price != null ? won(product.sale_price) : "가격 정보 없음"}
+                {product.sale_price != null ? won(product.sale_price) : tx("가격 정보 없음", "Price unavailable")}
                 {product.price_is_starting ? "~" : ""}
               </span>
             </p>
             {(saved || recommendationId) && (
               <button type="button" className={`save-heart${saved ? " save-heart--on" : ""}`} aria-pressed={saved} onClick={toggleWish}>
                 <img src={saved ? iconHeartOn : iconHeart} alt="" width={16} height={16} />
-                {saved ? "찜했어요" : "찜하기"}
+                {saved ? tx("찜했어요", "Saved") : tx("찜하기", "Save")}
               </button>
             )}
           </div>
@@ -104,20 +106,21 @@ export function MoodProduct({ index }: { index: number }) {
 
         <section className="stack-12" style={{ gap: 10 }}>
           <div className="row" style={{ gap: 8 }}>
-            <h3 className="mood-section-title">제형 미리보기</h3>
-            <Pending className="mood-pill">▶ 제형 영상</Pending>
+            <h3 className="mood-section-title">{tx("제형 미리보기", "Texture preview")}</h3>
+            <Pending className="mood-pill">{tx("▶ 제형 영상", "▶ Texture video")}</Pending>
           </div>
           <div className="texture-media" style={{ height: 220 }}>
             <MoodTexture kind={band.texture} size={354} />
             <span className="texture-media__label">TEXTURE · {texture.name}</span>
           </div>
           <p className="mood-sub">
-            {texture.name} · 오늘 무드 텍스처 예시예요 · 실제 상품 제형과 다를 수 있어요{finish ? ` · 이 쉐이드는 ${finish} 제형으로 추정돼요(이름 기반 추정치)` : ""}
+            {texture.name} · {tx("오늘 무드 텍스처 예시예요 · 실제 상품 제형과 다를 수 있어요", "A sample texture for today’s mood · may differ from the actual product")}
+            {finish ? tx(` · 이 쉐이드는 ${finish} 제형으로 추정돼요(이름 기반 추정치)`, ` · This shade is estimated to be ${finish} (based on its name)`) : ""}
           </p>
         </section>
 
         <section className="mood-insight glass-mood">
-          <h3 className="mood-card-title">왜 추천했나요?</h3>
+          <h3 className="mood-card-title">{tx("왜 추천했나요?", "Why this pick?")}</h3>
           {item.reasons.map((reason) => (
             <p key={reason} className="mood-reason">
               <span className="mood-reason__dot" aria-hidden />
@@ -128,21 +131,21 @@ export function MoodProduct({ index }: { index: number }) {
 
         <section className="stack-12" style={{ gap: 10 }}>
           <p className="row" style={{ gap: 8, alignItems: "baseline" }}>
-            <span className="mood-card-title">컬러</span>
-            <span className="mood-caption-13">{shade.name} 선택됨</span>
+            <span className="mood-card-title">{tx("컬러", "Color")}</span>
+            <span className="mood-caption-13">{shade.name} {tx("선택됨", "selected")}</span>
           </p>
           <span className="mood-shade" style={{ background: shade.hex }} aria-hidden />
-          {hasEstimatedColor([item]) && <p className="mood-micro">쉐이드 색은 실측이 아닌 이름 키워드 추정치예요.</p>}
+          {hasEstimatedColor([item]) && <p className="mood-micro">{tx("쉐이드 색은 실측이 아닌 이름 키워드 추정치예요.", "Shade color is estimated from its name, not measured.")}</p>}
         </section>
 
         <div className="row-between">
-          <span className="mood-card-title">수량</span>
+          <span className="mood-card-title">{tx("수량", "Quantity")}</span>
           <div className="mood-stepper glass-mood">
-            <button type="button" aria-label="수량 줄이기" disabled={quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>
+            <button type="button" aria-label={tx("수량 줄이기", "Decrease quantity")} disabled={quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>
               −
             </button>
             <span>{quantity}</span>
-            <button type="button" aria-label="수량 늘리기" className="c-rose" onClick={() => setQuantity((q) => Math.min(QUANTITY_MAX, q + 1))}>
+            <button type="button" aria-label={tx("수량 늘리기", "Increase quantity")} className="c-rose" onClick={() => setQuantity((q) => Math.min(QUANTITY_MAX, q + 1))}>
               +
             </button>
           </div>
@@ -150,10 +153,10 @@ export function MoodProduct({ index }: { index: number }) {
 
         {error && <p className="error-box">{error}</p>}
         <button type="button" className="btn-mood" onClick={add}>
-          장바구니 담기
+          {tx("장바구니 담기", "Add to cart")}
         </button>
         <a className="btn-mood btn-mood--glass glass-mood" href={oliveYoungPurchaseUrl(product)} target="_blank" rel="noopener noreferrer">
-          {product.purchase_link_kind === "product" ? "올리브영 상품 보기" : "올리브영에서 검색하기"}
+          {product.purchase_link_kind === "product" ? tx("올리브영 상품 보기", "View on Olive Young") : tx("올리브영에서 검색하기", "Search on Olive Young")}
         </a>
       </div>
     </div>

@@ -14,6 +14,7 @@ import sheetCoral from "../assets/figma/selfie-sheet-coral.svg";
 import sheetRose from "../assets/figma/selfie-sheet-rose.svg";
 import iconCamera from "../assets/figma/icon-camera.svg";
 import { SEASONS, seasonOf } from "../data/seasons";
+import { tx } from "../lib/i18n";
 import { navigate } from "../lib/router";
 import { useLastDiagnosis, useSelfieReference } from "../lib/store";
 import { useAddRecommendations } from "./Result";
@@ -25,22 +26,27 @@ const MAX_EDGE = 1280;
 
 type Phase = "age" | "minor" | "camera" | "denied" | "analyzing" | "result" | "failed";
 
+// 모듈 상수라 import 때 한 번만 평가되지 않도록 getter로 둔다(언어가 바뀌면 새 문구).
 export const DEVICE_LABEL: Record<CalibrationDevice, string> = {
-  phone: "폰 카메라",
-  camera: "카메라",
-  pad: "태블릿",
-  all: "전체 기기",
+  get phone() { return tx("폰 카메라", "phone camera"); },
+  get camera() { return tx("카메라", "camera"); },
+  get pad() { return tx("태블릿", "tablet"); },
+  get all() { return tx("전체 기기", "all devices"); },
 };
 export const CONFIDENCE_LABEL: Record<SelfieReference["confidence_level"], string> = {
-  high: "높음",
-  medium: "보통",
-  low: "낮음",
+  get high() { return tx("높음", "High"); },
+  get medium() { return tx("보통", "Medium"); },
+  get low() { return tx("낮음", "Low"); },
 };
-export const UNDERTONE_SIDE: Record<SelfieReference["undertone"], string> = { warm: "웜", cool: "쿨", neutral: "중립" };
+export const UNDERTONE_SIDE: Record<SelfieReference["undertone"], string> = {
+  get warm() { return tx("웜", "warm"); },
+  get cool() { return tx("쿨", "cool"); },
+  get neutral() { return tx("중립", "neutral"); },
+};
 const LIGHTNESS_LABEL: Record<SelfieReference["lightness"], string> = {
-  brighter: "평균보다 밝음",
-  average: "평균 정도",
-  deeper: "평균보다 어두움",
+  get brighter() { return tx("평균보다 밝음", "Lighter than average"); },
+  get average() { return tx("평균 정도", "Average"); },
+  get deeper() { return tx("평균보다 어두움", "Deeper than average"); },
 };
 
 /** 캔버스에 그려 JPEG로 만든다(긴 변 MAX_EDGE). 원본 프레임·파일은 보관하지 않는다. */
@@ -195,7 +201,7 @@ export function Selfie() {
           <button
             type="button"
             className="selfie-gallery"
-            aria-label="사진 선택"
+            aria-label={tx("사진 선택", "Choose photo")}
             disabled={!camera}
             onClick={() => fileRef.current?.click()}
           >
@@ -208,17 +214,17 @@ export function Selfie() {
             hidden
             onChange={(e) => pickFile(e.target.files?.[0])}
           />
-          <button type="button" className="selfie-capture" aria-label="촬영" disabled={!camera} onClick={shoot}>
+          <button type="button" className="selfie-capture" aria-label={tx("촬영", "Capture")} disabled={!camera} onClick={shoot}>
             <img src={capture} alt="" width={84} height={84} />
           </button>
           <button
             type="button"
             className="selfie-flip t-micro-b"
-            aria-label="카메라 전환"
+            aria-label={tx("카메라 전환", "Switch camera")}
             disabled={!camera}
             onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}
           >
-            전환
+            {tx("전환", "Flip")}
           </button>
         </>
       }
@@ -228,51 +234,63 @@ export function Selfie() {
             minor={phase === "minor"}
             onAdult={() => setPhase("camera")}
             onMinor={() => setPhase("minor")}
-            exit={{ label: "질문 결과 보기", onClick: close }}
+            exit={{ label: tx("질문 결과 보기", "View question result"), onClick: close }}
           />
         ) : phase === "denied" ? (
           <Sheet
-            title="카메라를 쓸 수 없어요"
-            body={["카메라 분석은 아직 진행되지 않았어요. 사진을 선택해 분석하거나 권한을 설정한 뒤 다시 열어 주세요.", "질문으로 받은 결과는 사진 분석 결과와 별개예요."]}
-            perks={["사진 선택", "기기 내 분석", "질문 결과 유지"]}
-            primary={{ label: "사진 업로드로 분석하기", onClick: () => fileRef.current?.click() }}
-            secondary={{ label: "질문 진단 결과만 보기", onClick: close }}
-            note="사진은 기기 내 분석에만 사용하고 저장하지 않아요."
+            title={tx("카메라를 쓸 수 없어요", "Camera unavailable")}
+            body={[
+              tx("카메라 분석은 아직 진행되지 않았어요. 사진을 선택해 분석하거나 권한을 설정한 뒤 다시 열어 주세요.", "Camera analysis hasn't run yet. Upload a photo, or allow camera access and reopen."),
+              tx("질문으로 받은 결과는 사진 분석 결과와 별개예요.", "Your question result is separate from photo analysis."),
+            ]}
+            perks={[tx("사진 선택", "Choose photo"), tx("기기 내 분석", "On-device analysis"), tx("질문 결과 유지", "Keeps your result")]}
+            primary={{ label: tx("사진 업로드로 분석하기", "Analyze an uploaded photo"), onClick: () => fileRef.current?.click() }}
+            secondary={{ label: tx("질문 진단 결과만 보기", "View question result only"), onClick: close }}
+            note={tx("사진은 기기 내 분석에만 사용하고 저장하지 않아요.", "Photos are only analyzed on your device and never saved.")}
           />
         ) : phase === "failed" ? (
           failure === "face_not_found" ? (
             <Sheet
-              title={["얼굴을 잘 찾지 못했어요", "한 번만 다시 찍어볼까요?"]}
-              body={["조명이 어둡거나 얼굴이 가이드 밖에 있었어요.", "창가 자연광에서 정면으로 찍으면 정확해져요."]}
-              perks={["창가 자연광", "정면 · 맨얼굴", "안경 벗기"]}
-              primary={{ label: "다시 찍기", onClick: () => setPhase("camera") }}
-              secondary={{ label: "질문으로만 진단하기", onClick: close }}
-              note="질문으로만 진단해도 결과를 받을 수 있어요. 사진은 분석 후 바로 지워요."
+              title={[tx("얼굴을 잘 찾지 못했어요", "We couldn't find your face"), tx("한 번만 다시 찍어볼까요?", "Try once more?")]}
+              body={[
+                tx("조명이 어둡거나 얼굴이 가이드 밖에 있었어요.", "The light was dim or your face was outside the guide."),
+                tx("창가 자연광에서 정면으로 찍으면 정확해져요.", "Face the camera in natural light by a window for best results."),
+              ]}
+              perks={[tx("창가 자연광", "Window light"), tx("정면 · 맨얼굴", "Front-on · bare face"), tx("안경 벗기", "No glasses")]}
+              primary={{ label: tx("다시 찍기", "Retake"), onClick: () => setPhase("camera") }}
+              secondary={{ label: tx("질문으로만 진단하기", "Use questions only"), onClick: close }}
+              note={tx("질문으로만 진단해도 결과를 받을 수 있어요. 사진은 분석 후 바로 지워요.", "You can still get a result from questions only. Photos are deleted right after analysis.")}
             />
           ) : (
             <Sheet
-              title={["지금은 셀카를 분석할 수 없어요", "질문 결과는 그대로 쓸 수 있어요"]}
-              body={["기기 안 분석 엔진을 불러오지 못했어요.", "사진은 분석하지 못한 채 바로 지웠어요."]}
-              perks={["기기 안에서만 분석", "서버 전송 없음", "분석 후 바로 삭제"]}
-              primary={{ label: "다시 찍기", onClick: () => setPhase("camera") }}
-              secondary={{ label: "질문으로만 진단하기", onClick: close }}
-              note="질문으로만 진단해도 결과를 받을 수 있어요. 사진은 분석 후 바로 지워요."
+              title={[tx("지금은 셀카를 분석할 수 없어요", "Can't analyze selfies right now"), tx("질문 결과는 그대로 쓸 수 있어요", "Your question result still works")]}
+              body={[
+                tx("기기 안 분석 엔진을 불러오지 못했어요.", "The on-device analysis engine didn't load."),
+                tx("사진은 분석하지 못한 채 바로 지웠어요.", "The photo was deleted without being analyzed."),
+              ]}
+              perks={[tx("기기 안에서만 분석", "On-device only"), tx("서버 전송 없음", "Nothing sent to a server"), tx("분석 후 바로 삭제", "Deleted after analysis")]}
+              primary={{ label: tx("다시 찍기", "Retake"), onClick: () => setPhase("camera") }}
+              secondary={{ label: tx("질문으로만 진단하기", "Use questions only"), onClick: close }}
+              note={tx("질문으로만 진단해도 결과를 받을 수 있어요. 사진은 분석 후 바로 지워요.", "You can still get a result from questions only. Photos are deleted right after analysis.")}
             />
           )
         ) : phase === "result" && reference ? (
           <Sheet
             title={resultTitle(reference, seasonName)}
             body={[
-              `한국인 858명 얼굴 사진으로 학습한 모델이 ${DEVICE_LABEL[reference.device]} 기준으로 비교했어요. 같은 사람도 기기·조명이 바뀌면 10명 중 2~4명은 웜/쿨이 달라져요.`,
+              tx(
+                `한국인 858명 얼굴 사진으로 학습한 모델이 ${DEVICE_LABEL[reference.device]} 기준으로 비교했어요. 같은 사람도 기기·조명이 바뀌면 10명 중 2~4명은 웜/쿨이 달라져요.`,
+                `A model trained on 858 Korean faces compared your photo against the ${DEVICE_LABEL[reference.device]} baseline. Even for the same person, 2-4 in 10 get a different warm/cool result when the device or lighting changes.`,
+              ),
             ]}
             perks={[
-              `확신도 · ${CONFIDENCE_LABEL[reference.confidence_level]}`,
-              `기준 · ${DEVICE_LABEL[reference.device]}`,
-              "계절은 질문 결과로",
+              tx(`확신도 · ${CONFIDENCE_LABEL[reference.confidence_level]}`, `Confidence · ${CONFIDENCE_LABEL[reference.confidence_level]}`),
+              tx(`기준 · ${DEVICE_LABEL[reference.device]}`, `Baseline · ${DEVICE_LABEL[reference.device]}`),
+              tx("계절은 질문 결과로", "Season from your answers"),
             ]}
-            primary={{ label: "결과에 참고로 함께 보기", onClick: saveAndClose }}
-            secondary={{ label: "같은 조명에서 다시 찍기", onClick: () => setPhase("camera") }}
-            note="셀카는 참고용 보조 지표예요. 최종 톤은 질문 답변 4개로 정해요."
+            primary={{ label: tx("결과에 참고로 함께 보기", "Add to result as reference"), onClick: saveAndClose }}
+            secondary={{ label: tx("같은 조명에서 다시 찍기", "Retake in the same light"), onClick: () => setPhase("camera") }}
+            note={tx("셀카는 참고용 보조 지표예요. 최종 톤은 질문 답변 4개로 정해요.", "A selfie is only a reference. Your final tone comes from your 4 answers.")}
           />
         ) : null
       }
@@ -283,14 +301,14 @@ export function Selfie() {
 function resultTitle(reference: SelfieReference, seasonName: string): string[] {
   const first =
     reference.undertone === "neutral"
-      ? "셀카로는 웜/쿨이 뚜렷하지 않아요"
-      : `셀카로 보면 ${UNDERTONE_SIDE[reference.undertone]} 쪽이에요`;
+      ? tx("셀카로는 웜/쿨이 뚜렷하지 않아요", "Your selfie isn't clearly warm or cool")
+      : tx(`셀카로 보면 ${UNDERTONE_SIDE[reference.undertone]} 쪽이에요`, `Your selfie leans ${UNDERTONE_SIDE[reference.undertone]}`);
   const second =
     reference.direction === "same"
-      ? `질문 결과(${seasonName})와 같은 방향이에요`
+      ? tx(`질문 결과(${seasonName})와 같은 방향이에요`, `Same direction as your result (${seasonName})`)
       : reference.direction === "different"
-        ? `질문 결과(${seasonName})와 다른 방향이에요`
-        : `질문 결과(${seasonName})를 기준으로 보세요`;
+        ? tx(`질문 결과(${seasonName})와 다른 방향이에요`, `Different from your result (${seasonName})`)
+        : tx(`질문 결과(${seasonName})를 기준으로 보세요`, `Go by your question result (${seasonName})`);
   return [first, second];
 }
 
@@ -305,21 +323,27 @@ function ViewfinderOverlay({
   failure: SelfieError["code"];
 }) {
   const guide: Record<Phase, string> = {
-    age: "촬영 전 확인",
-    minor: "촬영 전 확인",
-    camera: "흰 종이를 얼굴 옆에 · 창가 자연광",
-    denied: "카메라를 사용할 수 없어요",
-    analyzing: "분석 중 · 움직이지 마세요",
-    result: "분석 완료 · 사진은 지웠어요",
-    failed: failure === "face_not_found" ? "얼굴을 찾지 못했어요" : "분석 엔진 연결 안 됨",
+    age: tx("촬영 전 확인", "Before you shoot"),
+    minor: tx("촬영 전 확인", "Before you shoot"),
+    camera: tx("흰 종이를 얼굴 옆에 · 창가 자연광", "White paper by your face · window light"),
+    denied: tx("카메라를 사용할 수 없어요", "Camera unavailable"),
+    analyzing: tx("분석 중 · 움직이지 마세요", "Analyzing · hold still"),
+    result: tx("분석 완료 · 사진은 지웠어요", "Done · photo deleted"),
+    failed:
+      failure === "face_not_found"
+        ? tx("얼굴을 찾지 못했어요", "Face not found")
+        : tx("분석 엔진 연결 안 됨", "Analysis engine offline"),
   };
   const progress: Partial<Record<Phase, string>> = {
-    age: "촬영 대기 중",
-    minor: "촬영 대기 중",
-    denied: "카메라 연결 안 됨",
-    analyzing: "피부 영역 분석 중",
-    result: "100% · 피부 영역 분석 완료",
-    failed: failure === "face_not_found" ? "분석 멈춤 · 얼굴 없음" : "분석 멈춤 · 엔진 없음",
+    age: tx("촬영 대기 중", "Waiting to shoot"),
+    minor: tx("촬영 대기 중", "Waiting to shoot"),
+    denied: tx("카메라 연결 안 됨", "Camera not connected"),
+    analyzing: tx("피부 영역 분석 중", "Analyzing skin area"),
+    result: tx("100% · 피부 영역 분석 완료", "100% · Skin area analyzed"),
+    failed:
+      failure === "face_not_found"
+        ? tx("분석 멈춤 · 얼굴 없음", "Stopped · no face")
+        : tx("분석 멈춤 · 엔진 없음", "Stopped · no engine"),
   };
   const label = progress[phase];
   return (
@@ -330,24 +354,24 @@ function ViewfinderOverlay({
         <>
           <img src={dot} alt="" width={10} height={10} className="selfie-dot selfie-dot--top" />
           <span className="selfie-tag selfie-tag--top t-body-b">
-            피부 밝기 · {LIGHTNESS_LABEL[reference.lightness]}
+            {tx("피부 밝기", "Skin brightness")} · {LIGHTNESS_LABEL[reference.lightness]}
           </span>
           <span className="selfie-tag selfie-tag--mid t-micro-b">
-            언더톤 · {UNDERTONE_SIDE[reference.undertone]} 쪽
+            {tx(`언더톤 · ${UNDERTONE_SIDE[reference.undertone]} 쪽`, `Undertone · leans ${UNDERTONE_SIDE[reference.undertone]}`)}
           </span>
         </>
       )}
       {(phase === "analyzing" || phase === "result") && (
         <>
           <img src={dot} alt="" width={10} height={10} className="selfie-dot selfie-dot--bottom" />
-          <span className="selfie-tag selfie-tag--bottom t-micro-b">사진은 저장하지 않아요</span>
+          <span className="selfie-tag selfie-tag--bottom t-micro-b">{tx("사진은 저장하지 않아요", "Photo not saved")}</span>
         </>
       )}
       {phase === "camera" ? (
         <div className="selfie-quality">
-          <span className="t-caption-b">창가 자연광</span>
-          <span className="t-caption-b">정면</span>
-          <span className="t-caption-b c-ochre">맨얼굴이면 더 정확해요</span>
+          <span className="t-caption-b">{tx("창가 자연광", "Window light")}</span>
+          <span className="t-caption-b">{tx("정면", "Front-on")}</span>
+          <span className="t-caption-b c-ochre">{tx("맨얼굴이면 더 정확해요", "Bare face is more accurate")}</span>
         </div>
       ) : (
         label && (
@@ -374,7 +398,7 @@ export function CameraShell({
   viewfinder,
   controls,
   sheet,
-  title = "피부톤 진단",
+  title = tx("피부톤 진단", "Skin tone check"),
 }: {
   onClose: () => void;
   viewfinder: ReactNode;
@@ -385,18 +409,18 @@ export function CameraShell({
   return (
     <div className="screen selfie">
       <header className="selfie-nav">
-        <button type="button" aria-label="닫기" className="t-title-m c-white" onClick={onClose}>
+        <button type="button" aria-label={tx("닫기", "Close")} className="t-title-m c-white" onClick={onClose}>
           ✕
         </button>
         <h1 className="t-title-s c-white">{title}</h1>
-        <span className="t-body c-white">플래시</span>
+        <span className="t-body c-white">{tx("플래시", "Flash")}</span>
       </header>
       <div className="selfie-viewfinder">{viewfinder}</div>
       <div className="selfie-controls">
         <div className="selfie-modes" aria-hidden>
-          <span className="selfie-mode selfie-mode--on t-body-b">피부</span>
-          <span className="selfie-mode t-body c-white">퍼스널컬러</span>
-          <span className="selfie-mode t-body c-white">호수</span>
+          <span className="selfie-mode selfie-mode--on t-body-b">{tx("피부", "Skin")}</span>
+          <span className="selfie-mode t-body c-white">{tx("퍼스널컬러", "Personal color")}</span>
+          <span className="selfie-mode t-body c-white">{tx("호수", "Shade")}</span>
         </div>
         <div className="selfie-buttons">{controls}</div>
       </div>
@@ -423,18 +447,21 @@ export function AgeCheckSheet({
   onMinor: () => void;
   exit: { label: string; onClick: () => void };
 }) {
-  const body = ["만 14세 미만은 보호자 동의 후에 셀카를 쓸 수 있어요.", "질문 진단 결과는 동의 없이도 볼 수 있어요."];
-  const perks = ["기기 안에서만 분석", "서버 전송 없음", "분석 후 바로 삭제"];
-  const note = "나이는 셀카 사용 여부 확인에만 쓰고 저장하지 않아요.";
+  const body = [
+    tx("만 14세 미만은 보호자 동의 후에 셀카를 쓸 수 있어요.", "Under 14s need a guardian's consent to use selfies."),
+    tx("질문 진단 결과는 동의 없이도 볼 수 있어요.", "You can see your question result without consent."),
+  ];
+  const perks = [tx("기기 안에서만 분석", "On-device only"), tx("서버 전송 없음", "Nothing sent to a server"), tx("분석 후 바로 삭제", "Deleted after analysis")];
+  const note = tx("나이는 셀카 사용 여부 확인에만 쓰고 저장하지 않아요.", "Your age is only used to check selfie eligibility and is not saved.");
   return minor ? (
-    <Sheet title="보호자 동의 후에 셀카를 쓸 수 있어요" body={body} perks={perks} primary={exit} note={note} />
+    <Sheet title={tx("보호자 동의 후에 셀카를 쓸 수 있어요", "Selfies need guardian consent")} body={body} perks={perks} primary={exit} note={note} />
   ) : (
     <Sheet
-      title="만 14세 이상인가요?"
+      title={tx("만 14세 이상인가요?", "Are you 14 or older?")}
       body={body}
       perks={perks}
-      primary={{ label: "네, 만 14세 이상이에요", onClick: onAdult }}
-      secondary={{ label: "만 14세 미만이에요 · 보호자 동의", onClick: onMinor }}
+      primary={{ label: tx("네, 만 14세 이상이에요", "Yes, I'm 14 or older"), onClick: onAdult }}
+      secondary={{ label: tx("만 14세 미만이에요 · 보호자 동의", "I'm under 14 · guardian consent"), onClick: onMinor }}
       note={note}
     />
   );
@@ -516,12 +543,12 @@ export function RecommendRetry() {
         <>
           <img src={face} alt="" width={200} height={260} className="selfie-face" />
           <img src={faceGuide} alt="" width={240} height={310} className="selfie-guide" />
-          <p className="selfie-pill t-body-b">연결이 불안정해요</p>
+          <p className="selfie-pill t-body-b">{tx("연결이 불안정해요", "Connection is unstable")}</p>
           <div className="selfie-progress">
             <div className="selfie-progress__track">
               <div className="selfie-progress__fill" style={{ width: "72%" }} />
             </div>
-            <p className="t-caption-b">{busy ? "다시 연결하는 중" : failed ? "아직 연결되지 않았어요" : "전송 대기"}</p>
+            <p className="t-caption-b">{busy ? tx("다시 연결하는 중", "Reconnecting") : failed ? tx("아직 연결되지 않았어요", "Still not connected") : tx("전송 대기", "Waiting to send")}</p>
           </div>
         </>
       }
@@ -533,17 +560,20 @@ export function RecommendRetry() {
           <span className="selfie-capture">
             <img src={capture} alt="" width={84} height={84} />
           </span>
-          <span className="selfie-flip t-micro-b">전환</span>
+          <span className="selfie-flip t-micro-b">{tx("전환", "Flip")}</span>
         </>
       }
       sheet={
         <Sheet
-          title="추천 립을 불러오지 못했어요"
-          body={["진단 결과는 이 기기에 저장해 뒀어요.", "연결되면 내 톤에 맞는 립을 다시 불러올게요."]}
-          perks={["결과 보관됨", "Wi-Fi 확인", "다시 시도"]}
-          primary={{ label: busy ? "불러오는 중…" : "다시 시도", onClick: retry, disabled: busy }}
-          secondary={{ label: "결과만 먼저 보기", onClick: () => navigate("/result") }}
-          note="이 화면에서는 사진을 쓰지 않아요. 다시 시도할 때는 내 톤 정보로만 추천을 불러와요."
+          title={tx("추천 립을 불러오지 못했어요", "Couldn't load recommended lips")}
+          body={[
+            tx("진단 결과는 이 기기에 저장해 뒀어요.", "Your result is saved on this device."),
+            tx("연결되면 내 톤에 맞는 립을 다시 불러올게요.", "We'll load lips for your tone once you're connected."),
+          ]}
+          perks={[tx("결과 보관됨", "Result saved"), tx("Wi-Fi 확인", "Check Wi-Fi"), tx("다시 시도", "Try again")]}
+          primary={{ label: busy ? tx("불러오는 중…", "Loading…") : tx("다시 시도", "Try again"), onClick: retry, disabled: busy }}
+          secondary={{ label: tx("결과만 먼저 보기", "See result first"), onClick: () => navigate("/result") }}
+          note={tx("이 화면에서는 사진을 쓰지 않아요. 다시 시도할 때는 내 톤 정보로만 추천을 불러와요.", "No photo is used here. Retrying only uses your tone info to load recommendations.")}
         />
       }
     />

@@ -4,18 +4,20 @@ import { useEffect, useState } from "react";
 import { api, type MoodLogItem } from "../api/client";
 import { MoodClose } from "../components/Mood";
 import { NavBar } from "../components/NavBar";
-import { factorLabel, itemsIn, lastDays, latestOn, levelInfo, sameDay, timeLabel, weekPattern, weekdayLabel } from "../data/mood";
+import { emotionLabel, factorLabel, itemsIn, lastDays, latestOn, levelInfo, sameDay, timeLabel, weekPattern, weekdayLabel } from "../data/mood";
+import { tx } from "../lib/i18n";
 import { navigate } from "../lib/router";
 import { clearMoodDraft } from "../lib/store";
 
 const RECENT_COUNT = 10;
-const LEGEND = [
-  { label: "불쾌함", color: "#8c8ae8" },
-  { label: "보통", color: "#4fb6cb" },
-  { label: "기분 좋음", color: "#f29a82" },
+const legend = () => [
+  { label: tx("불쾌함", "Low"), color: "#8c8ae8" },
+  { label: tx("보통", "Neutral"), color: "#4fb6cb" },
+  { label: tx("기분 좋음", "Good"), color: "#f29a82" },
 ];
 
-const dateLabel = (d: Date) => `${d.getMonth() + 1}월 ${d.getDate()}일`;
+const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dateLabel = (d: Date) => tx(`${d.getMonth() + 1}월 ${d.getDate()}일`, `${MONTHS_EN[d.getMonth()]} ${d.getDate()}`);
 
 function startRecord() {
   clearMoodDraft();
@@ -47,15 +49,15 @@ export function MoodHistory() {
 
   return (
     <div className="screen mood-screen">
-      <NavBar title="무드 기록" onBack={() => navigate("/mood")} right={<MoodClose />} />
+      <NavBar title={tx("무드 기록", "Mood log")} onBack={() => navigate("/mood")} right={<MoodClose />} />
       <div className="body mood-body mood-result">
         {error && <p className="error-box">{error}</p>}
-        {!logs && !error && <p className="mood-sub">기록을 불러오는 중이에요.</p>}
+        {!logs && !error && <p className="mood-sub">{tx("기록을 불러오는 중이에요.", "Loading your log…")}</p>}
 
         {logs && logs.length === 0 && (
           <section className="mood-insight glass-mood">
-            <p className="mood-card-title">아직 무드 기록이 없어요</p>
-            <p className="mood-caption-13">기분을 기록하면 주간 흐름과 감정 패턴을 여기서 볼 수 있어요.</p>
+            <p className="mood-card-title">{tx("아직 무드 기록이 없어요", "No mood entries yet")}</p>
+            <p className="mood-caption-13">{tx("기분을 기록하면 주간 흐름과 감정 패턴을 여기서 볼 수 있어요.", "Log your mood to see weekly flow and emotion patterns here.")}</p>
           </section>
         )}
 
@@ -67,10 +69,10 @@ export function MoodHistory() {
                   {dateLabel(days[0])} – {dateLabel(days[6])}
                 </p>
                 <span className="row c-rose" style={{ gap: 4 }}>
-                  <button type="button" className="mood-arrow" aria-label="이전 주" disabled={!canPrev} onClick={() => setOffset((o) => o + 1)}>
+                  <button type="button" className="mood-arrow" aria-label={tx("이전 주", "Previous week")} disabled={!canPrev} onClick={() => setOffset((o) => o + 1)}>
                     ‹
                   </button>
-                  <button type="button" className="mood-arrow" aria-label="다음 주" disabled={offset === 0} onClick={() => setOffset((o) => o - 1)}>
+                  <button type="button" className="mood-arrow" aria-label={tx("다음 주", "Next week")} disabled={offset === 0} onClick={() => setOffset((o) => o - 1)}>
                     ›
                   </button>
                 </span>
@@ -94,7 +96,7 @@ export function MoodHistory() {
             </section>
 
             <section className="mood-insight glass-mood">
-              <p className="mood-card-title">{offset === 0 ? "이번 주 기분 흐름" : "이 주의 기분 흐름"}</p>
+              <p className="mood-card-title">{offset === 0 ? tx("이번 주 기분 흐름", "This week’s mood flow") : tx("이 주의 기분 흐름", "Mood flow this week")}</p>
               <div className="mood-chart">
                 {days.map((day) => {
                   const level = latestOn(week, day)?.level;
@@ -109,7 +111,7 @@ export function MoodHistory() {
                 })}
               </div>
               <div className="row" style={{ gap: 12 }}>
-                {LEGEND.map((l) => (
+                {legend().map((l) => (
                   <span key={l.label} className="row mood-legend" style={{ gap: 4 }}>
                     <span className="mood-legend__dot" style={{ background: l.color }} />
                     {l.label}
@@ -119,12 +121,12 @@ export function MoodHistory() {
             </section>
 
             <section className="mood-pattern">
-              <p className="mood-pattern__title">{offset === 0 ? "이번 주 무드 패턴" : "이 주의 무드 패턴"}</p>
-              {pattern.length ? pattern.map((line) => <p key={line}>· {line}</p>) : <p>이 주에는 기록이 없어요.</p>}
+              <p className="mood-pattern__title">{offset === 0 ? tx("이번 주 무드 패턴", "This week’s mood pattern") : tx("이 주의 무드 패턴", "Mood pattern this week")}</p>
+              {pattern.length ? pattern.map((line) => <p key={line}>· {line}</p>) : <p>{tx("이 주에는 기록이 없어요.", "No entries this week.")}</p>}
             </section>
 
             <section className="stack-12">
-              <h3 className="mood-section-title">최근 기록</h3>
+              <h3 className="mood-section-title">{tx("최근 기록", "Recent entries")}</h3>
               {logs.slice(0, RECENT_COUNT).map((item) => {
                 const info = item.level ? levelInfo(item.level) : null;
                 return (
@@ -133,13 +135,13 @@ export function MoodHistory() {
                     <div className="grow stack-4" style={{ gap: 6 }}>
                       <div>
                         <p className="mood-micro">{timeLabel(item.created_at)}</p>
-                        <p className="mood-record__label">{info?.label ?? "기분 기록"}</p>
+                        <p className="mood-record__label">{info?.label ?? tx("기분 기록", "Mood entry")}</p>
                       </div>
                       {item.emotions.length > 0 && (
                         <div className="row" style={{ gap: 4, flexWrap: "wrap" }}>
                           {item.emotions.map((e) => (
                             <span key={e} className="mood-tag">
-                              {e}
+                              {emotionLabel(e)}
                             </span>
                           ))}
                         </div>
@@ -155,7 +157,7 @@ export function MoodHistory() {
         )}
 
         <button type="button" className="btn-mood" onClick={startRecord}>
-          오늘 기분 기록하기
+          {tx("오늘 기분 기록하기", "Log today’s mood")}
         </button>
       </div>
     </div>

@@ -55,6 +55,19 @@ SUB_LABEL_KO: dict[SubTone, str] = {
     SubTone.MUTE: "뮤트",
     SubTone.DEEP: "딥",
 }
+# 영어 화면(lang=en)용 표기
+SEASON_LABEL_EN: dict[Season, str] = {
+    Season.SPRING: "Spring Warm",
+    Season.SUMMER: "Summer Cool",
+    Season.AUTUMN: "Autumn Warm",
+    Season.WINTER: "Winter Cool",
+}
+SUB_LABEL_EN: dict[SubTone, str] = {
+    SubTone.LIGHT: "Light",
+    SubTone.BRIGHT: "Bright",
+    SubTone.MUTE: "Muted",
+    SubTone.DEEP: "Deep",
+}
 SEASON_UNDERTONE: dict[Season, Undertone] = {
     Season.SPRING: Undertone.WARM,
     Season.SUMMER: Undertone.COOL,
@@ -119,6 +132,13 @@ def _build_tones() -> dict[str, Tone]:
 
 
 TONES: dict[str, Tone] = _build_tones()
+
+
+def tone_label(tone: Tone, lang: str = "ko") -> str:
+    """톤 표시 이름. lang="en"이면 영어(예: Spring Warm Bright), 그 밖에는 한국어."""
+    if lang == "en":
+        return f"{SEASON_LABEL_EN[tone.season]} {SUB_LABEL_EN[tone.sub]}"
+    return tone.label_ko
 
 
 def get_tone(tone_id: str) -> Tone:

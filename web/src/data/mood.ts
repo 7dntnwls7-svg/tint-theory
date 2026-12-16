@@ -2,6 +2,7 @@
 // 통계 문장은 여기서 만들지 않고 GET /me/mood-logs 기록으로만 계산한다(기록이 없으면 빈 상태).
 
 import type { MoodFactor, MoodLogItem } from "../api/client";
+import { tx } from "../lib/i18n";
 import buddyAura from "../assets/figma/mood-buddy-aura.svg";
 import buddyBerry from "../assets/figma/mood-buddy-berry.svg";
 import buddyCoral from "../assets/figma/mood-buddy-coral.svg";
@@ -26,11 +27,11 @@ export interface MoodLevel {
 }
 
 export const LEVELS: MoodLevel[] = [
-  { level: 1, label: "아주 불쾌함", sub: "많이 힘든 하루였나 봐요", band: "low", color: "#6b67d6", dot: 17 },
-  { level: 2, label: "약간 불쾌함", sub: "조금 지친 하루였나 봐요", band: "low", color: "#8c8ae8", dot: 20 },
-  { level: 3, label: "보통", sub: "무난하고 잔잔한 하루예요", band: "mid", color: "#4fb6cb", dot: 23 },
-  { level: 4, label: "약간 기분 좋음", sub: "가볍고 산뜻한 하루예요", band: "high", color: "#f29a82", dot: 26 },
-  { level: 5, label: "아주 기분 좋음", sub: "반짝이는 하루예요", band: "high", color: "#ef7e63", dot: 29 },
+  { level: 1, get label() { return tx("아주 불쾌함", "Very low"); }, get sub() { return tx("많이 힘든 하루였나 봐요", "Seems like a really tough day"); }, band: "low", color: "#6b67d6", dot: 17 },
+  { level: 2, get label() { return tx("약간 불쾌함", "Low"); }, get sub() { return tx("조금 지친 하루였나 봐요", "Seems like a tiring day"); }, band: "low", color: "#8c8ae8", dot: 20 },
+  { level: 3, get label() { return tx("보통", "Neutral"); }, get sub() { return tx("무난하고 잔잔한 하루예요", "A calm, easy kind of day"); }, band: "mid", color: "#4fb6cb", dot: 23 },
+  { level: 4, get label() { return tx("약간 기분 좋음", "Good"); }, get sub() { return tx("가볍고 산뜻한 하루예요", "A light, fresh kind of day"); }, band: "high", color: "#f29a82", dot: 26 },
+  { level: 5, get label() { return tx("아주 기분 좋음", "Great"); }, get sub() { return tx("반짝이는 하루예요", "A sparkling kind of day"); }, band: "high", color: "#ef7e63", dot: 29 },
 ];
 
 /* 포스터: 눈 달린 기하학 캐릭터(Figma 'Buddy / Season') 두 명 + 분홍 오라.
@@ -94,27 +95,27 @@ export interface BandInfo {
 export const BANDS: Record<Band, BandInfo> = {
   low: {
     emotions: ["지침", "불안", "스트레스", "짜증", "우울", "외로움", "무기력", "걱정", "실망", "예민함"],
-    memo: "마감 때문에 이틀 연속 야근했어요",
+    get memo() { return tx("마감 때문에 이틀 연속 야근했어요", "Worked late two nights in a row"); },
     orb: { bg: "var(--coral-100)", big: { src: buddyCoral, eyes: true }, small: { src: buddyLilacSmall } },
     texture: "gel",
-    textureFeel: "진정",
-    dayWord: "불쾌한 날",
+    get textureFeel() { return tx("진정", "Soothing"); },
+    get dayWord() { return tx("불쾌한 날", "low-mood days"); },
   },
   mid: {
     emotions: ["차분함", "평온함", "무난함", "만족", "담담함", "여유", "집중", "무심함"],
-    memo: "비 와서 집에서 쉬었어요",
+    get memo() { return tx("비 와서 집에서 쉬었어요", "Rainy day, stayed in and rested"); },
     orb: { bg: "var(--lilac-100)", big: { src: buddyLilac }, small: CORAL_SMALL },
     texture: "cream",
-    textureFeel: "포근함",
-    dayWord: "보통인 날",
+    get textureFeel() { return tx("포근함", "Cozy"); },
+    get dayWord() { return tx("보통인 날", "neutral days"); },
   },
   high: {
     emotions: ["설렘", "행복", "신남", "자신감", "감사", "뿌듯함", "사랑스러움", "활기참"],
-    memo: "오랜만에 친구들이랑 저녁 약속!",
+    get memo() { return tx("오랜만에 친구들이랑 저녁 약속!", "Dinner with friends, finally!"); },
     orb: { bg: "var(--berry-100)", big: { src: buddyBerry }, small: CORAL_SMALL },
     texture: "glitter",
-    textureFeel: "반짝임",
-    dayWord: "기분 좋은 날",
+    get textureFeel() { return tx("반짝임", "Sparkle"); },
+    get dayWord() { return tx("기분 좋은 날", "good-mood days"); },
   },
 };
 
@@ -123,9 +124,23 @@ export function isCustomEmotion(word: string): boolean {
   return !Object.values(BANDS).some((b) => b.emotions.includes(word));
 }
 
-/** 서버(MoodLogRequest.factors)가 받는 값 그대로. 화면에는 '일 · 학업'처럼 띄워 쓴다. */
+/** 감정 단어의 영어 표시. 서버·기록에는 한국어 값 그대로 저장하고 화면에만 쓴다(직접 입력한 단어는 그대로 보인다). */
+const EMOTION_EN: Record<string, string> = {
+  지침: "Drained", 불안: "Anxious", 스트레스: "Stressed", 짜증: "Irritated", 우울: "Down", 외로움: "Lonely", 무기력: "Listless", 걱정: "Worried", 실망: "Let down", 예민함: "Sensitive",
+  차분함: "Calm", 평온함: "Peaceful", 무난함: "Okay", 만족: "Content", 담담함: "Composed", 여유: "Relaxed", 집중: "Focused", 무심함: "Indifferent",
+  설렘: "Excited", 행복: "Happy", 신남: "Thrilled", 자신감: "Confident", 감사: "Grateful", 뿌듯함: "Proud", 사랑스러움: "Lovely", 활기참: "Energetic",
+};
+export const emotionLabel = (word: string) => tx(word, EMOTION_EN[word] ?? word);
+/** 직접 입력한 단어가 기본 감정의 영어 이름(대소문자 무시)이면 그 감정의 한국어 값으로 바꾼다. 서버 집계에서 같은 감정으로 세기 위함. */
+export function emotionValue(word: string): string {
+  const lower = word.toLowerCase();
+  return Object.keys(EMOTION_EN).find((ko) => EMOTION_EN[ko].toLowerCase() === lower) ?? word;
+}
+
+/** 서버(MoodLogRequest.factors)가 받는 값 그대로(한국어). 화면에는 factorLabel로 표시한다. */
 export const FACTORS: MoodFactor[] = ["일·학업", "연애", "가족", "친구", "건강", "날씨", "수면", "돈", "자기관리"];
-export const factorLabel = (factor: string) => factor.replace("·", " · ");
+const FACTOR_EN: Record<string, string> = { "일·학업": "Work · Study", 연애: "Love", 가족: "Family", 친구: "Friends", 건강: "Health", 날씨: "Weather", 수면: "Sleep", 돈: "Money", 자기관리: "Self-care" };
+export const factorLabel = (factor: string) => tx(factor.replace("·", " · "), FACTOR_EN[factor] ?? factor);
 
 export const EMOTION_MAX = 10;
 export const EMOTION_WORD_MAX = 20;
@@ -140,28 +155,28 @@ export interface TextureInfo {
 
 export const TEXTURES: Record<TextureKind, TextureInfo> = {
   tint: {
-    name: "워터리 틴트",
-    desc: "물처럼 가볍게 스며드는 립 틴트",
+    get name() { return tx("워터리 틴트", "Watery Tint"); },
+    get desc() { return tx("물처럼 가볍게 스며드는 립 틴트", "A lip tint that melts in like water"); },
     poster: { bg: "var(--coral-100)", big: { src: buddyCoral, eyes: true }, small: { src: buddyLilacSmall } },
   },
   gel: {
-    name: "젤리 젤",
-    desc: "말랑하게 진정시키는 수분 젤",
+    get name() { return tx("젤리 젤", "Jelly Gel"); },
+    get desc() { return tx("말랑하게 진정시키는 수분 젤", "A squishy hydrating gel that soothes"); },
     poster: { bg: "var(--sky-100)", big: { src: buddySky }, small: CORAL_SMALL },
   },
   cream: {
-    name: "휘핑 크림",
-    desc: "폭신하게 감싸는 크림 · 밤",
+    get name() { return tx("휘핑 크림", "Whipped Cream"); },
+    get desc() { return tx("폭신하게 감싸는 크림 · 밤", "A fluffy cream balm that wraps lips"); },
     poster: { bg: "var(--lilac-100)", big: { src: buddyLilac }, small: CORAL_SMALL },
   },
   oil: {
-    name: "글로우 오일",
-    desc: "빛을 머금은 오일 · 글로스",
+    get name() { return tx("글로우 오일", "Glow Oil"); },
+    get desc() { return tx("빛을 머금은 오일 · 글로스", "A light-catching oil gloss"); },
     poster: { src: textureOil },
   },
   glitter: {
-    name: "샴페인 글리터",
-    desc: "반짝이는 포인트 섀도우",
+    get name() { return tx("샴페인 글리터", "Champagne Glitter"); },
+    get desc() { return tx("반짝이는 포인트 섀도우", "A sparkling accent shadow"); },
     poster: { bg: "var(--berry-100)", big: { src: buddyBerry }, small: CORAL_SMALL },
   },
 };
@@ -172,9 +187,11 @@ export const TEXTURE_ORDER: TextureKind[] = ["tint", "gel", "cream", "oil", "gli
 /* ── 기록 계산(모두 GET /me/mood-logs 응답 기준) ── */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const WEEKDAYS_KO = ["일", "월", "화", "수", "목", "금", "토"];
+const WEEKDAYS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-export const weekdayLabel = (d: Date) => WEEKDAYS[d.getDay()];
+export const weekdayLabel = (d: Date) => tx(WEEKDAYS_KO[d.getDay()], WEEKDAYS_EN[d.getDay()]);
 
 function startOfDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -224,7 +241,7 @@ function topCount(values: string[]): [string, number] | null {
 
 /** R 감정 인사이트: 오늘 기록의 첫 감정·첫 원인이 최근 7일에 몇 번 나왔는지 */
 export function moodInsight(items: MoodLogItem[], current: MoodLogItem): string {
-  if (items.length <= 1) return "오늘이 첫 무드 기록이에요. 기록이 쌓이면 감정 패턴을 알려 드릴게요.";
+  if (items.length <= 1) return tx("오늘이 첫 무드 기록이에요. 기록이 쌓이면 감정 패턴을 알려 드릴게요.", "This is your first mood entry. We'll show your emotion patterns as entries add up.");
   const week = itemsIn(items, lastDays(7));
   const lines: string[] = [];
   const emotion = current.emotions[0];
@@ -232,19 +249,23 @@ export function moodInsight(items: MoodLogItem[], current: MoodLogItem): string 
     const n = week.filter((item) => item.emotions.includes(emotion)).length;
     lines.push(
       n > 1
-        ? `최근 7일 기록 ${week.length}번 중 ‘${emotion}’${hasBatchim(emotion) ? "이" : "가"} ${n}번이에요.`
-        : `‘${emotion}’${hasBatchim(emotion) ? "은" : "는"} 최근 7일 동안 처음 고른 감정이에요.`,
+        ? tx(`최근 7일 기록 ${week.length}번 중 ‘${emotion}’${hasBatchim(emotion) ? "이" : "가"} ${n}번이에요.`, `‘${emotionLabel(emotion)}’ came up ${n} times in your ${week.length} entries from the last 7 days.`)
+        : tx(`‘${emotion}’${hasBatchim(emotion) ? "은" : "는"} 최근 7일 동안 처음 고른 감정이에요.`, `‘${emotionLabel(emotion)}’ is a new feeling for the last 7 days.`),
     );
   }
   const factor = current.factors[0];
   if (factor) {
     const n = week.filter((item) => item.factors.includes(factor)).length;
-    lines.push(n > 1 ? `‘${factorLabel(factor)}’ 영향은 ${n}번 있었어요.` : `‘${factorLabel(factor)}’ 영향은 이번이 처음이에요.`);
+    lines.push(
+      n > 1
+        ? tx(`‘${factorLabel(factor)}’ 영향은 ${n}번 있었어요.`, `‘${factorLabel(factor)}’ affected your mood ${n} times.`)
+        : tx(`‘${factorLabel(factor)}’ 영향은 이번이 처음이에요.`, `‘${factorLabel(factor)}’ is a first-time influence.`),
+    );
   }
   if (lines.length === 0) {
     const band = levelInfo(current.level).band;
     const n = week.filter((item) => levelInfo(item.level).band === band).length;
-    lines.push(`최근 7일 기록 ${week.length}번 중 ${BANDS[band].dayWord}이 ${n}번이에요.`);
+    lines.push(tx(`최근 7일 기록 ${week.length}번 중 ${BANDS[band].dayWord}이 ${n}번이에요.`, `${n} of your ${week.length} entries in the last 7 days were ${BANDS[band].dayWord}.`));
   }
   return lines.join(" ");
 }
@@ -255,15 +276,15 @@ export function weekPattern(week: MoodLogItem[]): string[] {
   const lines: string[] = [];
   // 두 번 이상 나온 것만 '가장 많이'로 말한다(모두 한 번이면 어느 것을 골라도 우연이라서).
   const emotion = topCount(week.flatMap((item) => item.emotions));
-  if (emotion && emotion[1] > 1) lines.push(`가장 많이 고른 감정은 ‘${emotion[0]}’${hasBatchim(emotion[0]) ? "이에요" : "예요"} (${emotion[1]}번).`);
-  else if (emotion) lines.push(`고른 감정 ${new Set(week.flatMap((item) => item.emotions)).size}가지 중 반복된 감정은 아직 없어요.`);
+  if (emotion && emotion[1] > 1) lines.push(tx(`가장 많이 고른 감정은 ‘${emotion[0]}’${hasBatchim(emotion[0]) ? "이에요" : "예요"} (${emotion[1]}번).`, `Your most picked feeling is ‘${emotionLabel(emotion[0])}’ (${emotion[1]} times).`));
+  else if (emotion) lines.push(tx(`고른 감정 ${new Set(week.flatMap((item) => item.emotions)).size}가지 중 반복된 감정은 아직 없어요.`, `None of your ${new Set(week.flatMap((item) => item.emotions)).size} picked feelings repeated yet.`));
   const factor = topCount(week.flatMap((item) => item.factors));
-  if (factor && factor[1] > 1) lines.push(`‘${factorLabel(factor[0])}’ 영향이 있던 기록이 ${factor[1]}번이었어요.`);
+  if (factor && factor[1] > 1) lines.push(tx(`‘${factorLabel(factor[0])}’ 영향이 있던 기록이 ${factor[1]}번이었어요.`, `‘${factorLabel(factor[0])}’ affected ${factor[1]} of your entries.`));
   const bands = (["high", "mid", "low"] as Band[])
     .map((band) => [band, week.filter((item) => levelInfo(item.level).band === band).length] as const)
     .filter(([, n]) => n > 0)
-    .map(([band, n]) => `${BANDS[band].dayWord} ${n}번`);
-  lines.push(`기록 ${week.length}번 · ${bands.join(" · ")}`);
+    .map(([band, n]) => tx(`${BANDS[band].dayWord} ${n}번`, `${n} ${BANDS[band].dayWord}`));
+  lines.push(tx(`기록 ${week.length}번 · ${bands.join(" · ")}`, `${week.length} entries · ${bands.join(" · ")}`));
   return lines;
 }
 
@@ -271,8 +292,9 @@ export function weekPattern(week: MoodLogItem[]): string[] {
 export function timeLabel(iso: string, now: Date = new Date()): string {
   const d = new Date(iso);
   const h = d.getHours();
-  const clock = `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}`;
-  if (sameDay(d, now)) return `오늘 ${clock}`;
-  if (sameDay(d, new Date(now.getTime() - DAY_MS))) return `어제 ${clock}`;
-  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${clock}`;
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  const clock = tx(`${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${mm}`, `${h % 12 || 12}:${mm} ${h < 12 ? "AM" : "PM"}`);
+  if (sameDay(d, now)) return tx(`오늘 ${clock}`, `Today ${clock}`);
+  if (sameDay(d, new Date(now.getTime() - DAY_MS))) return tx(`어제 ${clock}`, `Yesterday ${clock}`);
+  return tx(`${d.getMonth() + 1}월 ${d.getDate()}일 ${clock}`, `${MONTHS_EN[d.getMonth()]} ${d.getDate()} ${clock}`);
 }

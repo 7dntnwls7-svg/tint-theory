@@ -4,6 +4,7 @@
 import type { BodyAnswers, BodyType } from "../data/body";
 import type { SelfAnswers } from "../data/selfDiagnosis";
 import type { SkinAnswers, SkinScores } from "../data/skin";
+import { getLang, tx, type Lang } from "../lib/i18n";
 import type { SkinPhotoEstimate } from "./ondevice";
 
 const BASE = import.meta.env.VITE_API_BASE ?? "/api";
@@ -34,7 +35,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: { "Content-Type": "application/json", "X-User-Id": userId(), ...init.headers },
   });
   if (!response.ok) {
-    let detail = `요청이 실패했어요 (${response.status})`;
+    let detail = tx(`요청이 실패했어요 (${response.status})`, `Request failed (${response.status})`);
     try {
       const body = await response.json();
       if (typeof body.detail === "string") detail = body.detail;
@@ -169,6 +170,8 @@ export interface NewArrivalItem {
 
 export interface NewArrivalsResponse {
   tone: { id: string; label: string } | null;
+  /** 답변·이유·안내 문구 언어(요청한 lang) */
+  lang: Lang;
   query: string | null;
   window: { from: string; to: string };
   /** 수집일(window.to)로부터 지난 날 수 */
@@ -326,9 +329,10 @@ export const api = {
       body: JSON.stringify({ shade_id: shadeId, action }),
     }),
   /** GET /recommendations?context=new_arrivals — 최근 1개월 신상 립(RAG). 진단 전이면 최신 출시순, q는 선택 질문. */
-  newArrivals: (limit = 6, q?: string) =>
+  /** 신상 립 RAG. q가 있으면 질문 임베딩 검색 + 근거 답변. lang은 화면 언어(답변·이유 문구 언어). */
+  newArrivals: (limit = 6, q?: string, lang: Lang = getLang()) =>
     request<NewArrivalsResponse>(
-      `/recommendations?category=lip&context=new_arrivals&limit=${limit}${q ? `&q=${encodeURIComponent(q)}` : ""}`,
+      `/recommendations?category=lip&context=new_arrivals&limit=${limit}&lang=${lang}${q ? `&q=${encodeURIComponent(q)}` : ""}`,
     ),
   /** GET /promotions/winter — 겨울 프로모션(쿠폰은 예시 정책). */
   winterPromotion: () => request<WinterPromotion>("/promotions/winter"),

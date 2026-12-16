@@ -8,6 +8,7 @@ import { BottomNav } from "../components/BottomNav";
 import { SeasonUnit } from "../components/SeasonUnit";
 import { BODY_TYPES } from "../data/body";
 import { SEASONS } from "../data/seasons";
+import { tx } from "../lib/i18n";
 import { navigate } from "../lib/router";
 import { useLastBody, useLastSkin } from "../lib/store";
 
@@ -30,15 +31,15 @@ export function DiagnosisHub() {
     <>
       <div className="screen screen--with-nav">
         <header className="hub-top">
-          <h1 className="t-title-m">진단</h1>
+          <h1 className="t-title-m">{tx("진단", "Test")}</h1>
         </header>
         <div className="body stack-12" style={{ paddingTop: 8 }}>
-          <p className="hub-title">어떤 진단부터 해볼까요?</p>
-          <p className="t-body c-sub">4가지를 모두 하면 색 · 기분 · 피부 · 핏까지 맞춰 추천해요</p>
+          <p className="hub-title">{tx("어떤 진단부터 해볼까요?", "Where would you like to start?")}</p>
+          <p className="t-body c-sub">{tx("4가지를 모두 하면 색 · 기분 · 피부 · 핏까지 맞춰 추천해요", "Take all 4 for picks matched to your color, mood, skin and fit")}</p>
           <div className="stack-8">
             <div className="row-between">
-              <span className="t-small-b nowrap">4개 중 {done}개 완료</span>
-              <span className="t-caption c-sub nowrap">결과는 결과 탭에 모여요</span>
+              <span className="t-small-b nowrap">{tx(`4개 중 ${done}개 완료`, `${done} of 4 done`)}</span>
+              <span className="t-caption c-sub nowrap">{tx("결과는 결과 탭에 모여요", "Results are in the Result tab")}</span>
             </div>
             <div className="progress" style={{ gap: 6 }}>
               {[0, 1, 2, 3].map((i) => (
@@ -50,8 +51,8 @@ export function DiagnosisHub() {
 
           <HubCard
             step={1}
-            title="퍼스널컬러 진단"
-            desc="어울리는 색 4계절 · 질문 4개 · 1분"
+            title={tx("퍼스널컬러 진단", "Personal color test")}
+            desc={tx("어울리는 색 4계절 · 질문 4개 · 1분", "Your 4-season colors · 4 questions · 1 min")}
             iconBg="var(--surface)"
             icon={
               <span className="hub-units">
@@ -60,23 +61,23 @@ export function DiagnosisHub() {
                 ))}
               </span>
             }
-            status={tone ? `완료 · ${SEASONS[tone.season].name}` : "아직 안 했어요"}
+            status={tone ? tx(`완료 · ${SEASONS[tone.season].name}`, `Done · ${SEASONS[tone.season].name}`) : tx("아직 안 했어요", "Not yet")}
             statusKind={tone ? "berry" : "surface"}
             onClick={() => navigate(tone ? "/result" : "/diagnosis/self/1")}
           />
           <HubCard
             step={2}
-            title="감정 기반 진단"
-            desc="오늘 기분 5단계 → 무드 컬러 · 30초"
+            title={tx("감정 기반 진단", "Mood test")}
+            desc={tx("오늘 기분 5단계 → 무드 컬러 · 30초", "Today's mood, 5 levels → mood color · 30 sec")}
             iconBg="var(--mood-100)"
             icon={<img src={orb} alt="" width={40} height={40} />}
-            status="오늘 기록 전"
+            status={tx("오늘 기록 전", "Not logged today")}
             statusKind="surface"
           />
           <HubCard
             step={3}
-            title="피부 진단"
-            desc="바우만 16타입 · 4단계 · 2분"
+            title={tx("피부 진단", "Skin test")}
+            desc={tx("바우만 16타입 · 4단계 · 2분", "Baumann 16 types · 4 steps · 2 min")}
             iconBg="var(--lilac-100)"
             icon={
               <span className="hub-units hub-units--tiles">
@@ -86,17 +87,17 @@ export function DiagnosisHub() {
                 <span>W</span>
               </span>
             }
-            status={bauman ? `완료 · ${bauman}` : tone ? "다음 추천" : "아직 안 했어요"}
+            status={bauman ? tx(`완료 · ${bauman}`, `Done · ${bauman}`) : tone ? tx("다음 추천", "Up next") : tx("아직 안 했어요", "Not yet")}
             statusKind={bauman ? "berry" : tone ? "ink" : "surface"}
             onClick={() => navigate(bauman && lastSkin ? "/skin/result" : "/skin")}
           />
           <HubCard
             step={4}
-            title="체형 진단"
-            desc="골격 3타입 → 맞춤 기본 티 · 질문 5개"
+            title={tx("체형 진단", "Body type test")}
+            desc={tx("골격 3타입 → 맞춤 기본 티 · 질문 5개", "3 frame types → your best basic tee · 5 questions")}
             iconBg="var(--coral-100)"
             icon={<img src={basicTee} alt="" width={44} height={44} />}
-            status={bodyType ? `완료 · ${BODY_TYPES[bodyType].label}` : "아직 안 했어요"}
+            status={bodyType ? tx(`완료 · ${BODY_TYPES[bodyType].label}`, `Done · ${BODY_TYPES[bodyType].label}`) : tx("아직 안 했어요", "Not yet")}
             statusKind={bodyType ? "berry" : "surface"}
             onClick={() => navigate(bodyType && lastBody ? "/body/result" : "/body")}
           />
@@ -124,7 +125,7 @@ export function HubCard(props: {
       type={props.onClick ? "button" : undefined}
       className={`hub-card${props.onClick ? "" : " is-pending"}`}
       onClick={props.onClick}
-      title={props.onClick ? undefined : "다음 단계에서 연결해요"}
+      title={props.onClick ? undefined : tx("다음 단계에서 연결해요", "Coming in the next step")}
     >
       <span className="hub-card__icon" style={{ background: props.iconBg }}>
         {props.icon}

@@ -1,5 +1,6 @@
 // 상단 NavBar: 뒤로 · 가운데 제목 · 오른쪽(진행 표시 등)
 import type { ReactNode } from "react";
+import { tx } from "../lib/i18n";
 import iconBack from "../assets/figma/icon-back.svg";
 import iconBackClear from "../assets/figma/icon-back-clear.svg";
 import iconClose from "../assets/figma/icon-close.svg";
@@ -22,7 +23,7 @@ export function NavBar({
     <header className={`navbar${clear ? " navbar--clear" : ""}`}>
       <div className="navbar__side" style={{ justifyContent: "flex-start" }}>
         {onBack && (
-          <button type="button" aria-label={close ? "닫기" : "뒤로"} onClick={onBack}>
+          <button type="button" aria-label={close ? tx("닫기", "Close") : tx("뒤로", "Back")} onClick={onBack}>
             <img src={close ? iconClose : clear ? iconBackClear : iconBack} alt="" className="icon-24" />
           </button>
         )}

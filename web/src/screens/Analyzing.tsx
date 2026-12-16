@@ -4,14 +4,20 @@ import type { ReactNode } from "react";
 import stepFill from "../assets/figma/step-fill.svg";
 import { SeasonUnit } from "../components/SeasonUnit";
 import { SEASON_ORDER } from "../data/seasons";
+import { tx } from "../lib/i18n";
 
-const STEPS = ["답변과 측정값 정리하기", "피부 밝기와 웜·쿨 정도 계산하기", "잘 어울리는 색 반응 모으기", "4계절 색과 비교하기"];
+const defaultSteps = () => [
+  tx("답변과 측정값 정리하기", "Sorting your answers and measurements"),
+  tx("피부 밝기와 웜·쿨 정도 계산하기", "Estimating skin brightness and warm/cool"),
+  tx("잘 어울리는 색 반응 모으기", "Gathering how colors suit you"),
+  tx("4계절 색과 비교하기", "Comparing with the 4 seasons"),
+];
 
 export function Analyzing({
-  title = "내 톤을 분석하고 있어요",
-  badge = "AI가 근거를 찾는 중",
-  steps = STEPS,
-  note = "사진은 기기 안에서만 분석하고 저장하지 않아요",
+  title = tx("내 톤을 분석하고 있어요", "Analyzing your tone"),
+  badge = tx("AI가 근거를 찾는 중", "AI is finding evidence"),
+  steps = defaultSteps(),
+  note = tx("사진은 기기 안에서만 분석하고 저장하지 않아요", "Photos are analyzed on your device and never saved"),
   loader,
 }: {
   title?: string;

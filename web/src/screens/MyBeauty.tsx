@@ -16,6 +16,7 @@ import { BottomNav } from "../components/BottomNav";
 import { SeasonUnit } from "../components/SeasonUnit";
 import { SKIN_LETTERS } from "../data/skin";
 import { SEASONS } from "../data/seasons";
+import { tx } from "../lib/i18n";
 import { navigate } from "../lib/router";
 import { useCart, useLastDiagnosis, useWishlist } from "../lib/store";
 
@@ -27,11 +28,12 @@ const SKINCARE_PER_STEP = 3;
 type TileKey = ColorCategory | "skincare";
 type TileState = { kind: "loading" } | { kind: "need" } | { kind: "ok"; count: number; newArrivals: boolean } | { kind: "error" };
 
+// label은 getter라 그릴 때마다 현재 언어로 평가된다.
 const TILES: { key: TileKey; label: string; visual: string; bg: string }[] = [
-  { key: "lip", label: "립", visual: visualLip, bg: "var(--berry-100)" },
-  { key: "blusher", label: "블러셔", visual: visualBlusher, bg: "var(--berry-100)" },
-  { key: "eyeshadow", label: "섀도우", visual: visualShadow, bg: "var(--line)" },
-  { key: "skincare", label: "스킨케어", visual: visualSkincare, bg: "var(--line)" },
+  { key: "lip", get label() { return tx("립", "Lip"); }, visual: visualLip, bg: "var(--berry-100)" },
+  { key: "blusher", get label() { return tx("블러셔", "Blush"); }, visual: visualBlusher, bg: "var(--berry-100)" },
+  { key: "eyeshadow", get label() { return tx("섀도우", "Shadow"); }, visual: visualShadow, bg: "var(--line)" },
+  { key: "skincare", get label() { return tx("스킨케어", "Skincare"); }, visual: visualSkincare, bg: "var(--line)" },
 ];
 
 export function MyBeauty() {
@@ -84,15 +86,15 @@ export function MyBeauty() {
   }, [beauty, tone, bauman]);
 
   const tileSub = (key: TileKey, state: TileState) => {
-    if (key === "skincare") return bauman ? `${bauman} 매칭` : "피부 진단 전";
-    if (!tone) return "퍼스널컬러 진단 전";
-    if (state.kind === "ok" && !state.newArrivals) return "신상 없음 · 전체 상품";
-    return `${SEASONS[tone.season].name} 호수`;
+    if (key === "skincare") return bauman ? tx(`${bauman} 매칭`, `${bauman} match`) : tx("피부 진단 전", "Skin test not done");
+    if (!tone) return tx("퍼스널컬러 진단 전", "Color test not done");
+    if (state.kind === "ok" && !state.newArrivals) return tx("신상 없음 · 전체 상품", "No new arrivals · all products");
+    return tx(`${SEASONS[tone.season].name} 호수`, `${SEASONS[tone.season].name} shades`);
   };
   const tileCount = (state: TileState) => {
-    if (state.kind === "ok") return `추천 ${state.count}개`;
-    if (state.kind === "need") return "진단 전";
-    if (state.kind === "error") return "확인 불가";
+    if (state.kind === "ok") return tx(`추천 ${state.count}개`, `${state.count} picks`);
+    if (state.kind === "need") return tx("진단 전", "Not done");
+    if (state.kind === "error") return tx("확인 불가", "Unavailable");
     return "…";
   };
 
@@ -102,14 +104,14 @@ export function MyBeauty() {
         <img src={auraLilac} alt="" className="my-aura" />
         <img src={auraPink} alt="" className="my-aura" />
         <header className="topnav my-topnav">
-          <h1 className="my-title">MY 뷰티</h1>
-          <button type="button" aria-label="설정" className="is-pending" title="다음 단계에서 연결해요">
+          <h1 className="my-title">{tx("MY 뷰티", "MY Beauty")}</h1>
+          <button type="button" aria-label={tx("설정", "Settings")} className="is-pending" title={tx("다음 단계에서 연결해요", "Coming in the next step")}>
             <img src={iconSettings} alt="" width={24} height={24} />
           </button>
         </header>
         <div className="body stack-24 my-body">
           <section className="my-profile">
-            <p className="t-caption-b c-sub">내 뷰티 프로필</p>
+            <p className="t-caption-b c-sub">{tx("내 뷰티 프로필", "My beauty profile")}</p>
             <div className="my-pair">
               <div className="my-cell">
                 {tone ? (
@@ -120,16 +122,16 @@ export function MyBeauty() {
                       <SeasonUnit season={tone.season} size={26} />
                     )}
                     <p className="t-title-s nowrap">{SEASONS[tone.season].name}</p>
-                    <p className="t-micro nowrap">퍼스널컬러{lastDiagnosis?.response.method === "self" ? " · 셀프 진단" : ""}</p>
+                    <p className="t-micro nowrap">{tx("퍼스널컬러", "Personal color")}{lastDiagnosis?.response.method === "self" ? tx(" · 셀프 진단", " · Self test") : ""}</p>
                   </>
                 ) : (
                   <>
-                    <p className="t-title-s nowrap">{beauty === undefined ? "불러오는 중" : "아직 진단 전"}</p>
-                    <p className="t-micro nowrap">퍼스널컬러 · 질문 4개</p>
+                    <p className="t-title-s nowrap">{beauty === undefined ? tx("불러오는 중", "Loading") : tx("아직 진단 전", "Not tested")}</p>
+                    <p className="t-micro nowrap">{tx("퍼스널컬러 · 질문 4개", "Color · 4 Qs")}</p>
                   </>
                 )}
                 <button type="button" className="my-cell__tap t-micro-m" onClick={() => navigate("/diagnosis/self/1")}>
-                  {tone ? "수정 ›" : "진단하기 ›"}
+                  {tone ? tx("수정 ›", "Edit ›") : tx("진단하기 ›", "Test ›")}
                 </button>
               </div>
               <button type="button" className="my-cell" onClick={() => navigate("/skin")}>
@@ -145,28 +147,28 @@ export function MyBeauty() {
                   </>
                 ) : (
                   <>
-                    <span className="t-title-s nowrap">{beauty === undefined ? "불러오는 중" : "아직 진단 전"}</span>
-                    <span className="t-micro nowrap">피부 · 바우만 16타입</span>
+                    <span className="t-title-s nowrap">{beauty === undefined ? tx("불러오는 중", "Loading") : tx("아직 진단 전", "Not tested")}</span>
+                    <span className="t-micro nowrap">{tx("피부 · 바우만 16타입", "Skin · Baumann 16")}</span>
                   </>
                 )}
-                <span className="t-micro-m">{bauman ? "수정 ›" : "진단하기 ›"}</span>
+                <span className="t-micro-m">{bauman ? tx("수정 ›", "Edit ›") : tx("진단하기 ›", "Test ›")}</span>
               </button>
             </div>
           </section>
           {error && <p className="error-box">{error}</p>}
 
-          <EntryRow title="찜 · 장바구니" desc={`찜 ${wishlist.items.length}개 · 장바구니 ${cart.items.length}개`} onClick={() => navigate("/cart")} />
+          <EntryRow title={tx("찜 · 장바구니", "Wishlist · Cart")} desc={tx(`찜 ${wishlist.items.length}개 · 장바구니 ${cart.items.length}개`, `Wishlist ${wishlist.items.length} · Cart ${cart.items.length}`)} onClick={() => navigate("/cart")} />
 
-          <p className="t-subhead">진단 더 해보기</p>
+          <p className="t-subhead">{tx("진단 더 해보기", "More tests")}</p>
           <div className="stack-12">
-            <EntryRow title="피부 타입 진단" desc="바우만 16타입 · 4단계 → 맞춤 스킨케어" onClick={() => navigate("/skin")} />
-            <EntryRow title="피부타입별 통합 랭킹" desc="화해 · 글로우픽 순위를 한눈에" />
-            <EntryRow title="체형별 스타일" desc="골격 3타입 → 맞춤 기본 티 · 질문 5개" onClick={() => navigate("/body")} />
+            <EntryRow title={tx("피부 타입 진단", "Skin type test")} desc={tx("바우만 16타입 · 4단계 → 맞춤 스킨케어", "Baumann 16 types · 4 steps → your skincare")} onClick={() => navigate("/skin")} />
+            <EntryRow title={tx("피부타입별 통합 랭킹", "Rankings by skin type")} desc={tx("화해 · 글로우픽 순위를 한눈에", "Hwahae · Glowpick ranks at a glance")} />
+            <EntryRow title={tx("체형별 스타일", "Style by body type")} desc={tx("골격 3타입 → 맞춤 기본 티 · 질문 5개", "3 frame types → your best basic tee · 5 questions")} onClick={() => navigate("/body")} />
           </div>
 
           <div className="row-between">
-            <p className="t-subhead nowrap">나에게 맞춘 신상</p>
-            <p className="t-caption c-muted nowrap">추천 결과 기준</p>
+            <p className="t-subhead nowrap">{tx("나에게 맞춘 신상", "New for you")}</p>
+            <p className="t-caption c-muted nowrap">{tx("추천 결과 기준", "Based on your picks")}</p>
           </div>
           <div className="my-tiles">
             {TILES.map((tile) => {
@@ -197,7 +199,7 @@ export function MyBeauty() {
               );
             })}
           </div>
-          <p className="note">색조는 옵션(호수)명, 스킨케어는 상품명 효능 키워드로 자동 분류했어요. 실제 색상·성분은 상품 페이지에서 확인해 주세요.</p>
+          <p className="note">{tx("색조는 옵션(호수)명, 스킨케어는 상품명 효능 키워드로 자동 분류했어요. 실제 색상·성분은 상품 페이지에서 확인해 주세요.", "Makeup is sorted by shade name, skincare by benefit keywords in the product name. Please check actual colors and ingredients on the product page.")}</p>
         </div>
       </div>
       <BottomNav active="profile" />
@@ -213,7 +215,7 @@ function EntryRow({ title, desc, onClick }: { title: string; desc: string; onCli
       className={`entry-row${onClick ? "" : " is-pending"}`}
       onClick={onClick}
       disabled={!onClick}
-      title={onClick ? undefined : "다음 단계에서 연결해요"}
+      title={onClick ? undefined : tx("다음 단계에서 연결해요", "Coming in the next step")}
     >
       <span className="grow entry-row__text">
         <span className="t-subhead nowrap">{title}</span>

@@ -1,6 +1,7 @@
 // Figma 15-0 체형 진단 시작(564:56998) · 15-1 ~ 15-1e 질문 5개(564:57037 · 57243 · 57285 · 57327 · 57369) · 15-0b 직접 선택(564:57794).
 // 마지막 질문과 직접 선택에서 저장 동의를 받고 POST /diagnoses(type=body)로 보낸다. 판정은 서버가 한다.
 import { useState } from "react";
+import { tx } from "../lib/i18n";
 import radioOn from "../assets/figma/skin-radio-on.svg";
 import { api } from "../api/client";
 import { NavBar, Progress } from "../components/NavBar";
@@ -11,22 +12,22 @@ import { clearBodyAnswers, useBodyAnswers, useLastBody } from "../lib/store";
 import { Analyzing } from "./Analyzing";
 import { MIN_ANALYZING_MS } from "./SelfQuestion";
 
-const ANALYZING_STEPS = ["답변 5개 모으기", "골격·질감 답변 나누기", "3가지 체형과 비교하기", "일치도 계산하기"];
-const CONSENT_TEXT = "체형 결과를 내 Beauty ID에 저장하는 데 동의해요 (언제든 삭제할 수 있어요)";
+const analyzingSteps = () => [tx("답변 5개 모으기", "Collecting 5 answers"), tx("골격·질감 답변 나누기", "Sorting frame and texture answers"), tx("3가지 체형과 비교하기", "Comparing with 3 body types"), tx("일치도 계산하기", "Calculating match")];
+const consentText = () => tx("체형 결과를 내 Beauty ID에 저장하는 데 동의해요 (언제든 삭제할 수 있어요)", "I agree to save my body type result to my Beauty ID (you can delete it anytime)");
 
 export function BodyStart() {
   return (
     <div className="screen">
-      <NavBar title="체형 진단" onBack={() => navigate("/diagnosis")} />
+      <NavBar title={tx("체형 진단", "Body Type")} onBack={() => navigate("/diagnosis")} />
       <div className="body body-start">
         <div className="stack-12">
-          <p className="t-caption-b c-berry">BODY TYPE · 골격 진단</p>
+          <p className="t-caption-b c-berry">{tx("BODY TYPE · 골격 진단", "BODY TYPE · Frame analysis")}</p>
           <h2 className="t-headline">
-            내 체형에 어울리는 옷,
+            {tx("내 체형에 어울리는 옷,", "Find clothes that suit")}
             <br />
-            질문 5개로 찾아요
+            {tx("질문 5개로 찾아요", "your body type in 5 questions")}
           </h2>
-          <p className="t-body c-sub">타고난 뼈대와 살의 질감으로 나누는 3가지 체형이에요. 퍼스널컬러와 합쳐 핏과 색을 함께 추천해요.</p>
+          <p className="t-body c-sub">{tx("타고난 뼈대와 살의 질감으로 나누는 3가지 체형이에요. 퍼스널컬러와 합쳐 핏과 색을 함께 추천해요.", "Three body types based on your natural frame and flesh texture. Combined with your personal color, we recommend both fit and color.")}</p>
         </div>
         <div className="stack-12">
           {BODY_ORDER.map((key) => {
@@ -42,13 +43,13 @@ export function BodyStart() {
             );
           })}
         </div>
-        <p className="body-meta t-caption-m c-sub">질문 5개 · 약 1분 · 결과는 3가지 타입 중 하나와 일치도로 알려드려요</p>
+        <p className="body-meta t-caption-m c-sub">{tx("질문 5개 · 약 1분 · 결과는 3가지 타입 중 하나와 일치도로 알려드려요", "5 questions · about 1 min · your result is one of 3 types with a match score")}</p>
         <div className="stack-12">
           <button type="button" className="btn-primary" onClick={() => navigate("/body/q/1")}>
-            진단 시작하기
+            {tx("진단 시작하기", "Start")}
           </button>
           <button type="button" className="btn-secondary glass" onClick={() => navigate("/body/manual")}>
-            체형을 알고 있어요 · 직접 선택
+            {tx("체형을 알고 있어요 · 직접 선택", "I know my type · Choose manually")}
           </button>
         </div>
       </div>
@@ -93,7 +94,7 @@ function Consent({ checked, onChange }: { checked: boolean; onChange: (checked: 
     <label className="consent">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span className="consent__box" aria-hidden />
-      <span className="t-caption c-sub">{CONSENT_TEXT}</span>
+      <span className="t-caption c-sub">{consentText()}</span>
     </label>
   );
 }
@@ -113,7 +114,7 @@ export function BodyQuestion({ index }: { index: number }) {
 
   const submit = async () => {
     if (!BODY_QUESTIONS.every((q) => answers[q.key])) {
-      setError("앞 질문에 답하지 않은 항목이 있어요.");
+      setError(tx("앞 질문에 답하지 않은 항목이 있어요.", "Some earlier questions are unanswered."));
       return;
     }
     setError(null);
@@ -135,10 +136,10 @@ export function BodyQuestion({ index }: { index: number }) {
   if (phase === "analyzing") {
     return (
       <Analyzing
-        title="내 체형을 정리하고 있어요"
-        badge="답변을 3가지 체형과 비교하는 중"
-        steps={ANALYZING_STEPS}
-        note="질문 답만 보내요 · 사진은 쓰지 않아요"
+        title={tx("내 체형을 정리하고 있어요", "Working out your body type")}
+        badge={tx("답변을 3가지 체형과 비교하는 중", "Comparing answers with 3 body types")}
+        steps={analyzingSteps()}
+        note={tx("질문 답만 보내요 · 사진은 쓰지 않아요", "Only your answers are sent · no photos used")}
         loader={BODY_ORDER.map((key, i) => (
           <span key={key} className={`skin-loader-tile loader-unit loader-unit--${SEASON_ORDER[i]}`}>
             {BODY_TYPES[key].letter}
@@ -150,7 +151,7 @@ export function BodyQuestion({ index }: { index: number }) {
 
   return (
     <div className="screen question-screen">
-      <NavBar title="체형 진단" onBack={back} right={<span className="t-en-small-m c-muted nowrap">{index + 1}/{total}</span>} />
+      <NavBar title={tx("체형 진단", "Body Type")} onBack={back} right={<span className="t-en-small-m c-muted nowrap">{index + 1}/{total}</span>} />
       <div className="body stack-24 grow" style={{ paddingBottom: 36 }}>
         <Progress total={total} done={index + 1} />
         <div className="stack-12">
@@ -173,7 +174,7 @@ export function BodyQuestion({ index }: { index: number }) {
         {error && <p className="error-box">{error}</p>}
         <div className="row" style={{ gap: 12 }}>
           <button type="button" className="btn-secondary glass" style={{ width: 110 }} onClick={back}>
-            이전
+            {tx("이전", "Back")}
           </button>
           <button
             type="button"
@@ -181,7 +182,7 @@ export function BodyQuestion({ index }: { index: number }) {
             disabled={!selected || (isLast && !consent)}
             onClick={() => (isLast ? submit() : navigate(`/body/q/${index + 2}`))}
           >
-            {isLast ? "결과 보기" : "다음"}
+            {isLast ? tx("결과 보기", "See result") : tx("다음", "Next")}
           </button>
         </div>
       </div>
@@ -212,19 +213,19 @@ export function BodyManual() {
 
   return (
     <div className="screen question-screen">
-      <NavBar title="체형 직접 선택" onBack={() => navigate("/body")} />
+      <NavBar title={tx("체형 직접 선택", "Choose Body Type")} onBack={() => navigate("/body")} />
       <div className="body stack-24 grow" style={{ paddingBottom: 36 }}>
         <div className="stack-12">
-          <p className="t-micro-b c-berry">BODY TYPE · 직접 선택</p>
+          <p className="t-micro-b c-berry">{tx("BODY TYPE · 직접 선택", "BODY TYPE · Manual")}</p>
           <h2 className="t-title-l">
-            내 체형을
+            {tx("내 체형을", "Choose")}
             <br />
-            골라 주세요
+            {tx("골라 주세요", "your body type")}
           </h2>
-          <p className="t-body c-sub">잘 모르겠으면 질문 5개로 1분 만에 진단할 수 있어요.</p>
+          <p className="t-body c-sub">{tx("잘 모르겠으면 질문 5개로 1분 만에 진단할 수 있어요.", "Not sure? Answer 5 questions and find out in a minute.")}</p>
         </div>
         <BodyOptions
-          label="체형"
+          label={tx("체형", "Body type")}
           options={BODY_ORDER.map((key) => ({ value: key, title: BODY_TYPES[key].label, desc: BODY_TYPES[key].manualDesc }))}
           value={choice}
           onChoose={setChoice}
@@ -234,10 +235,10 @@ export function BodyManual() {
         {error && <p className="error-box">{error}</p>}
         <div className="row" style={{ gap: 12 }}>
           <button type="button" className="btn-secondary glass" style={{ width: 110 }} onClick={() => navigate("/body/q/1")}>
-            1분 진단하기
+            {tx("1분 진단하기", "1-min quiz")}
           </button>
           <button type="button" className="btn-primary grow" disabled={!choice || !consent || busy} onClick={submit}>
-            이 체형으로 결과 보기
+            {tx("이 체형으로 결과 보기", "See result for this type")}
           </button>
         </div>
       </div>

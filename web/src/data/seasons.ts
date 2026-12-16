@@ -22,8 +22,11 @@ import chipRed from "../assets/figma/chip-red.svg";
 import chipBerry from "../assets/figma/chip-berry.svg";
 import chipFuchsia from "../assets/figma/chip-fuchsia.svg";
 import type { Season } from "../api/client";
+import { tx } from "../lib/i18n";
 
 export interface ColorChip {
+  /** 언어와 무관한 한국어 원문 칩 이름(참고용 식별자). 화면에는 label을 쓰고, data/body.ts의 칩 색 표는 dot으로 찾는다. */
+  id?: string;
   label: string;
   dot: string;
 }
@@ -49,90 +52,101 @@ export interface SeasonInfo {
   cardColors: string;
 }
 
+/** 칩 하나. label만 언어에 따라 바뀐다. */
+function chip(ko: string, en: string, dot: string): ColorChip {
+  return {
+    id: ko,
+    get label() {
+      return tx(ko, en);
+    },
+    dot,
+  };
+}
+
 export const SEASONS: Record<Season, SeasonInfo> = {
   spring: {
     key: "spring",
-    name: "봄 웜톤",
-    short: "봄 웜",
+    get name() { return tx("봄 웜톤", "Spring Warm"); },
+    get short() { return tx("봄 웜", "Spring Warm"); },
     eyebrow: "SPRING WARM",
-    palette: "코랄 · 피치 · 밝은 베이지",
+    get palette() { return tx("코랄 · 피치 · 밝은 베이지", "Coral · Peach · Light Beige"); },
     unit: unitSpring,
-    tile: "봄 웜 · 밝음",
-    feel: "따뜻하고 밝은",
+    get tile() { return tx("봄 웜 · 밝음", "Spring Warm · Light"); },
+    get feel() { return tx("따뜻하고 밝은", "warm, light"); },
     good: [
-      { label: "코랄", dot: chipCoral },
-      { label: "피치", dot: chipPeach },
-      { label: "살구 베이지", dot: chipApricot },
+      chip("코랄", "Coral", chipCoral),
+      chip("피치", "Peach", chipPeach),
+      chip("살구 베이지", "Apricot Beige", chipApricot),
     ],
     avoid: [
-      { label: "블루 레드", dot: chipBlueRed },
-      { label: "쿨 푸시아", dot: chipCoolFuchsia },
+      chip("블루 레드", "Blue Red", chipBlueRed),
+      chip("쿨 푸시아", "Cool Fuchsia", chipCoolFuchsia),
     ],
     cardBg: "--coral-100",
-    cardColors: "코랄 · 피치 · 살구 베이지",
+    get cardColors() { return tx("코랄 · 피치 · 살구 베이지", "Coral · Peach · Apricot Beige"); },
   },
   summer: {
     key: "summer",
-    name: "여름 쿨톤",
-    short: "여름 쿨",
+    get name() { return tx("여름 쿨톤", "Summer Cool"); },
+    get short() { return tx("여름 쿨", "Summer Cool"); },
     eyebrow: "SUMMER COOL",
-    palette: "로즈 · 핑크 · 라벤더",
+    get palette() { return tx("로즈 · 핑크 · 라벤더", "Rose · Pink · Lavender"); },
     unit: unitSummer,
-    tile: "여름 쿨 · 밝음",
-    feel: "시원하고 밝은",
+    get tile() { return tx("여름 쿨 · 밝음", "Summer Cool · Light"); },
+    get feel() { return tx("시원하고 밝은", "cool, light"); },
     good: [
-      { label: "로즈 핑크", dot: chipRosePink },
-      { label: "라벤더", dot: chipLavender },
-      { label: "쿨 베이지", dot: chipCoolBeige },
+      chip("로즈 핑크", "Rose Pink", chipRosePink),
+      chip("라벤더", "Lavender", chipLavender),
+      chip("쿨 베이지", "Cool Beige", chipCoolBeige),
     ],
     avoid: [
-      { label: "오렌지", dot: chipOrange },
-      { label: "브릭", dot: chipBrickSummer },
+      chip("오렌지", "Orange", chipOrange),
+      chip("브릭", "Brick", chipBrickSummer),
     ],
     cardBg: "--lilac-100",
-    cardColors: "로즈 · 라벤더 · 쿨 핑크",
+    get cardColors() { return tx("로즈 · 라벤더 · 쿨 핑크", "Rose · Lavender · Cool Pink"); },
   },
   autumn: {
     key: "autumn",
-    name: "가을 웜톤",
-    short: "가을 웜",
+    get name() { return tx("가을 웜톤", "Autumn Warm"); },
+    get short() { return tx("가을 웜", "Autumn Warm"); },
     eyebrow: "AUTUMN WARM",
-    palette: "브릭 · 테라코타 · 브라운",
+    get palette() { return tx("브릭 · 테라코타 · 브라운", "Brick · Terracotta · Brown"); },
     unit: unitAutumn,
-    tile: "가을 웜 · 깊음",
-    feel: "따뜻하고 깊은",
+    get tile() { return tx("가을 웜 · 깊음", "Autumn Warm · Deep"); },
+    get feel() { return tx("따뜻하고 깊은", "warm, deep"); },
     good: [
-      { label: "브릭", dot: chipBrick },
-      { label: "테라코타", dot: chipTerracotta },
-      { label: "카멜", dot: chipCamel },
+      chip("브릭", "Brick", chipBrick),
+      chip("테라코타", "Terracotta", chipTerracotta),
+      chip("카멜", "Camel", chipCamel),
     ],
     avoid: [
-      { label: "쿨 핑크", dot: chipCoolPink },
-      { label: "라벤더", dot: chipLavender },
+      chip("쿨 핑크", "Cool Pink", chipCoolPink),
+      chip("라벤더", "Lavender", chipLavender),
     ],
     cardBg: "--ochre-100",
-    cardColors: "브릭 · 테라코타 · 브라운",
+    get cardColors() { return tx("브릭 · 테라코타 · 브라운", "Brick · Terracotta · Brown"); },
   },
   winter: {
     key: "winter",
-    name: "겨울 쿨톤",
-    short: "겨울 쿨",
+    get name() { return tx("겨울 쿨톤", "Winter Cool"); },
+    get short() { return tx("겨울 쿨", "Winter Cool"); },
     eyebrow: "WINTER COOL",
-    palette: "레드 · 베리 · 푸시아",
+    get palette() { return tx("레드 · 베리 · 푸시아", "Red · Berry · Fuchsia"); },
     unit: unitWinter,
-    tile: "겨울 쿨 · 깊음",
-    feel: "시원하고 선명한",
+    get tile() { return tx("겨울 쿨 · 깊음", "Winter Cool · Deep"); },
+    get feel() { return tx("시원하고 선명한", "cool, vivid"); },
     good: [
-      { label: "레드", dot: chipRed },
-      { label: "베리", dot: chipBerry },
-      { label: "푸시아", dot: chipFuchsia },
+      chip("레드", "Red", chipRed),
+      chip("베리", "Berry", chipBerry),
+      chip("푸시아", "Fuchsia", chipFuchsia),
     ],
     avoid: [
-      { label: "코랄", dot: chipCoral },
-      { label: "카멜", dot: chipCamel },
+      chip("코랄", "Coral", chipCoral),
+      chip("카멜", "Camel", chipCamel),
     ],
     cardBg: "--berry-100",
-    cardColors: "레드 · 베리 · 푸시아",
+    get cardColors() { return tx("레드 · 베리 · 푸시아", "Red · Berry · Fuchsia"); },
   },
 };
 

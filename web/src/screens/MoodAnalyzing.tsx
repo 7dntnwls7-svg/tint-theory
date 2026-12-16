@@ -2,12 +2,13 @@
 import { useEffect, useState } from "react";
 import { MoodOrb } from "../components/Mood";
 import type { Band } from "../data/mood";
+import { tx } from "../lib/i18n";
 
-const STEPS = ["기분 · 감정 · 원인 매칭", "최근 7일 무드 패턴 비교", "컬러 · 향 · 텍스처 고르는 중"];
 /** 단계가 채워지는 시각(ms). 화면은 최소 2.4초 보인다(MoodSteps). */
 const STEP_DONE_AT = [500, 1200, 1900];
 
 export function MoodAnalyzing({ band }: { band: Band }) {
+  const STEPS = [tx("기분 · 감정 · 원인 매칭", "Matching mood · feelings · causes"), tx("최근 7일 무드 패턴 비교", "Comparing your last 7 days"), tx("컬러 · 향 · 텍스처 고르는 중", "Picking color · scent · texture")];
   const [done, setDone] = useState(0);
 
   useEffect(() => {
@@ -21,12 +22,12 @@ export function MoodAnalyzing({ band }: { band: Band }) {
         <MoodOrb band={band} size={200} />
         <div className="stack-8" style={{ alignItems: "center" }}>
           <h2 className="mood-title" style={{ textAlign: "center" }}>
-            감정 패턴을
+            {tx("감정 패턴을", "Analyzing")}
             <br />
-            분석하고 있어요
+            {tx("분석하고 있어요", "your emotion pattern")}
           </h2>
           <p className="mood-sub" style={{ textAlign: "center" }}>
-            오늘 기록과 최근 7일 무드를 함께 살펴볼게요
+            {tx("오늘 기록과 최근 7일 무드를 함께 살펴볼게요", "Looking at today and your last 7 days together")}
           </p>
         </div>
         <ol className="mood-steps glass-mood">

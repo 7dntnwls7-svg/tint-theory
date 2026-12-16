@@ -62,14 +62,14 @@
 
 ### 파이프라인 4 신상 립 RAG (`services/new_arrivals.py::NewArrivalService`)
 
-`GET /recommendations?category=lip&context=new_arrivals[&q=질문]`. 기존 추천(파이프라인 3)과 데이터 성격이 달라(호수 색은 이름 추정, 리뷰·인기 없음) 한 목록에 섞지 않는다.
+`GET /recommendations?category=lip&context=new_arrivals[&q=질문][&lang=ko|en]`. 기존 추천(파이프라인 3)과 데이터 성격이 달라(호수 색은 이름 추정, 리뷰·인기 없음) 한 목록에 섞지 않는다.
 
 | 단계 | 구현 |
 |---|---|
 | ① 수집 | `NewArrivalCollector` 프로토콜. 기본 `SeedFileCollector` ← `data/new_arrivals_source.csv`(`catalog/loader.py::load_new_arrivals`, 립 행만, 판촉 태그 제거, 톤별 추천 호수 파싱). `GeminiSearchCollector`는 `TINT_NEW_ARRIVALS_COLLECTOR=gemini`일 때(검색 한도 필요). https가 아닌 URL·출시일 없는 행은 버리거나 제외 목록으로 |
 | ② 색인 | 수집일(`seen_date`, 오늘을 넘지 않음) 기준 31일 안의 판매시작일만. 같은 브랜드·상품명은 하나로. 호수(+추천 호수명)를 `classify_shade`로 색 추정. 문서 본문을 `gemini-embedding-001`(RETRIEVAL_DOCUMENT, 768차원)로 임베딩, 본문이 같으면 이전 벡터 재사용. `repositories/new_arrivals.py::JsonNewArrivalStore`(원자적 쓰기, 형식 버전) |
 | ③ 검색 | 톤: 내 계절 추천 호수가 있으면 그 중, 없으면 전체 호수 중 16톤 립 앵커와 ΔE2000 최소 → `closeness`(scale 50). 톤 점수 = 0.7 × 그 값 + 0.3 × 추천 호수 일치. 질문: RETRIEVAL_QUERY 임베딩 코사인. 질문이 있으면 0.6 × 질문 + 0.4 × 톤 |
-| ④ 생성 | `q`가 있을 때만. 상위 5개 본문을 [자료]로 넣고 "자료에 있는 상품만, [번호] 인용, 추정 색은 단정하지 않기" 지시. 인용 번호 → 상품 id(`answer.citations`). 실패 시 템플릿. (스냅샷 시각, 톤, 질문) 키로 64개 캐시 |
+| ④ 생성 | `q`가 있을 때만. 상위 5개 본문을 [자료]로 넣고 "자료에 있는 상품만, [번호] 인용, 추정 색은 단정하지 않기" 지시. 인용 번호 → 상품 id(`answer.citations`). 실패 시 템플릿. `lang=en`이면 영어로 답하라고 지시하고 이유·안내·템플릿 문구도 영어(순위·점수는 언어와 무관). (스냅샷 시각, 톤, 질문, 언어) 키로 64개 캐시 |
 | ⑤ 갱신 | 색인 없으면 첫 요청에서 동기 수집(실패 시 503). 24시간(`DEFAULT_MAX_AGE`) 지나면 백그라운드 스레드 1개로 다시 수집하고 응답은 기존 색인(`stale=true`). 수집 실패 시 이전 색인 유지 + `last_error` |
 
 ### 파이프라인 2 상품 스캔 (`services/scan.py::ScanService.scan`)
@@ -119,7 +119,7 @@ tone 구성 점수의 기준 색: `context=tone`·`mood`는 16톤 립 앵커, `s
 |---|---|---|
 | `POST /diagnoses` | `api/routers/diagnoses.py` | `DiagnosisService.submit`(personal_color+camera의 선택 필드 `device`는 `api/schemas.py`가 `core/tones.py::CalibrationDevice`(all·camera·pad·phone)로 검증하고 metrics와 함께 저장. 서버는 vision을 import하지 않는다. 피부 질문형 `skin`+`self` → `judge_skin_self`, 체형 `body`+`self`·`manual` → `judge_body_self`·`judge_body_manual` → `ProfileService.apply_body`) |
 | `GET /me/beauty-id` | `api/routers/me.py` | `ProfileService.beauty_id` |
-| `GET /recommendations?category=lip&context=tone\|skin\|mood\|new_arrivals` | `api/routers/recommendations.py` | `RecommendationService.recommend`. `category=skincare`(context=skin)는 `SkincareService.routine`. `context=new_arrivals`(lip만, 선택 `q`)는 `NewArrivalService.recommend`(파이프라인 4) |
+| `GET /recommendations?category=lip&context=tone\|skin\|mood\|new_arrivals` | `api/routers/recommendations.py` | `RecommendationService.recommend`. `category=skincare`(context=skin)는 `SkincareService.routine`. `context=new_arrivals`(lip만, 선택 `q`·`lang`)는 `NewArrivalService.recommend`(파이프라인 4). `lang=en`은 이 context에서만(그 밖은 422) |
 | `POST /scans` | `api/routers/scans.py` | `ScanService.scan` |
 | `GET /products/{id}/link` | `api/routers/products.py` | `CatalogService.product_link` |
 | `POST /shade-conversions` | `api/routers/shade_conversions.py` | `ShadeConversionService.convert` |

@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import { NavBar, Progress } from "../components/NavBar";
 import { SwatchOption } from "../components/SwatchOption";
 import { SELF_QUESTIONS, type SelfAnswers } from "../data/selfDiagnosis";
+import { tx } from "../lib/i18n";
 import { navigate } from "../lib/router";
 import { clearSelfAnswers, useLastDiagnosis, useSelfAnswers } from "../lib/store";
 import { Analyzing } from "./Analyzing";
@@ -27,7 +28,7 @@ export function SelfQuestion({ index }: { index: number }) {
   const submit = async () => {
     const complete = SELF_QUESTIONS.every((q) => answers[q.key]);
     if (!complete) {
-      setError("앞 질문에 답하지 않은 항목이 있어요.");
+      setError(tx("앞 질문에 답하지 않은 항목이 있어요.", "Some earlier questions are still unanswered."));
       return;
     }
     setError(null);
@@ -50,11 +51,11 @@ export function SelfQuestion({ index }: { index: number }) {
 
   return (
     <div className="screen question-screen">
-      <NavBar title="셀프 진단" onBack={back} right={<span className="t-en-small-m c-muted nowrap">{index + 1}/{total}</span>} />
+      <NavBar title={tx("셀프 진단", "Self diagnosis")} onBack={back} right={<span className="t-en-small-m c-muted nowrap">{index + 1}/{total}</span>} />
       <div className="body stack-24 grow" style={{ paddingBottom: 36 }}>
         <Progress total={total} done={index + 1} />
         <div className="stack-12">
-          <p className="t-eyebrow">질문 {index + 1}</p>
+          <p className="t-eyebrow">{tx("질문", "Question")} {index + 1}</p>
           <h2 className="t-headline">
             {question.title[0]}
             <br />
@@ -62,7 +63,7 @@ export function SelfQuestion({ index }: { index: number }) {
           </h2>
           <p className="t-body c-sub">{question.hint}</p>
         </div>
-        <div className={`swatch-grid swatch-grid--${question.layout}`} role="radiogroup" aria-label={`질문 ${index + 1}`}>
+        <div className={`swatch-grid swatch-grid--${question.layout}`} role="radiogroup" aria-label={tx(`질문 ${index + 1}`, `Question ${index + 1}`)}>
           {question.options.map((option) => (
             <SwatchOption
               key={option.value}
@@ -89,13 +90,13 @@ export function SelfQuestion({ index }: { index: number }) {
           <label className="consent">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span className="consent__box" aria-hidden />
-            <span className="t-caption c-sub">진단 결과를 내 Beauty ID에 저장하는 데 동의해요 (언제든 삭제할 수 있어요)</span>
+            <span className="t-caption c-sub">{tx("진단 결과를 내 Beauty ID에 저장하는 데 동의해요 (언제든 삭제할 수 있어요)", "I agree to save my result to my Beauty ID (you can delete it anytime)")}</span>
           </label>
         )}
         {error && <p className="error-box">{error}</p>}
         <div className="row" style={{ gap: 12 }}>
           <button type="button" className="btn-secondary glass" style={{ width: 110 }} onClick={back}>
-            이전
+            {tx("이전", "Back")}
           </button>
           <button
             type="button"
@@ -103,7 +104,7 @@ export function SelfQuestion({ index }: { index: number }) {
             disabled={!selected || (isLast && !consent)}
             onClick={() => (isLast ? submit() : navigate(`/diagnosis/self/${index + 2}`))}
           >
-            {isLast ? "결과 보기" : "다음"}
+            {isLast ? tx("결과 보기", "See result") : tx("다음", "Next")}
           </button>
         </div>
       </div>

@@ -7,6 +7,27 @@
 .topnav { height: 48px; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
 .topnav__title { font: 700 20px/28px var(--font-en); letter-spacing: -0.4px; }
 .topnav__scan { background: var(--ink); color: var(--white); padding: 8px 12px; border-radius: 999px; font: 700 12px/20px var(--font-kr); }
+.topnav__search { display: flex; }
+/* 언어 전환(KO/EN): 스캔 알약 옆 테두리 알약, 누르면 아래로 EN·KO 버튼 */
+.lang-switch { position: relative; }
+.lang-switch__current { min-width: 40px; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--ink); background: var(--white); color: var(--ink); font: 700 12px/20px var(--font-en); letter-spacing: 0.6px; }
+.lang-switch__menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 132px; border-radius: 16px; background: var(--white); border: 1px solid var(--line); box-shadow: var(--shadow-card); }
+.lang-switch__option { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; text-align: left; font: 500 13px/20px var(--font-kr); color: var(--text-sub); }
+.lang-switch__option b { font: 700 12px/20px var(--font-en); letter-spacing: 0.6px; color: var(--ink); width: 22px; }
+.lang-switch__option--on { background: var(--ink); color: var(--white); }
+.lang-switch__option--on b { color: var(--white); }
+/* 신상 립 검색(RAG) */
+.search-box { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 18px; border-radius: 999px; }
+.search-box input { flex: 1 0 0; min-width: 0; border: 0; outline: none; background: transparent; font: 400 15px/24px var(--font-kr); color: var(--ink); }
+.search-box:focus-within { outline: 2px solid var(--berry); outline-offset: 2px; }
+.search-box input::placeholder { color: var(--text-muted); }
+.search-box button { width: 40px; height: 40px; border-radius: 999px; background: var(--ink); display: flex; align-items: center; justify-content: center; }
+.search-box button img { filter: invert(1); }
+.search-box button:disabled { background: var(--gray-300); }
+.search-answer { min-height: 0; }
+.search-item { display: flex; gap: 12px; padding: 12px; color: inherit; text-decoration: none; align-items: flex-start; }
+.search-item__thumb { width: 72px; height: 72px; flex: none; border-radius: 16px; border: 1px solid var(--line); background: var(--white); object-fit: contain; }
+.search-item__dot { width: 12px; height: 12px; border-radius: 999px; border: 1px solid var(--line); flex: none; }
 .marquee { background: var(--ink); height: 34px; overflow: hidden; flex-shrink: 0; position: relative; }
 .marquee__track { position: absolute; top: 7px; left: 0; display: flex; white-space: pre; color: var(--white); animation: marquee 10s linear infinite; }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }

@@ -17,7 +17,7 @@
    색을 고른다. 질문이 있으면 질문 임베딩과 문서의 코사인 유사도를 0.6, 톤 점수를 0.4로 섞는다.
 ④ 생성: 질문이 있을 때만 상위 문서를 근거로 Gemini가 2~3문장 답을 만들고 [번호]로 출처를 단다.
    Gemini로 가는 것은 **톤 이름과 질문, 상품 자료뿐**이다(사용자 ID·진단 수치·무드 기록은 보내지 않음).
-   실패하면 템플릿 문장으로 대신한다.
+   실패하면 템플릿 문장으로 대신한다. `lang="en"`이면 답변·이유·안내 문구를 영어로 만든다(상품 자료는 원문 그대로).
 ⑤ 갱신: 마지막 수집이 `max_age`(기본 24시간)보다 오래되면 응답은 기존 색인으로 바로 주고
    뒤에서 한 번만 다시 수집한다. `tint rag refresh`로 언제든 직접 갱신한다.
 
@@ -49,7 +49,7 @@ from tint_theory.catalog.loader import (
 )
 from tint_theory.catalog.shade_classifier import LAB_SOURCE, classify_shade
 from tint_theory.core.color import delta_e_2000
-from tint_theory.core.tones import SEASON_LABEL_KO, Tone, get_tone
+from tint_theory.core.tones import SEASON_LABEL_EN, SEASON_LABEL_KO, Tone, get_tone, tone_label
 from tint_theory.models import NewArrival, NewArrivalDoc, NewArrivalShade, NewArrivalSnapshot
 from tint_theory.repositories.new_arrivals import NewArrivalStore
 from tint_theory.services.catalog import OliveYoungSearchLinkProvider
@@ -60,6 +60,8 @@ from tint_theory.services.recommendation import RecommendationConfig, closeness,
 
 WINDOW_DAYS = 31  # "최근 1개월"
 SEASON_LABEL = {season.value: label for season, label in SEASON_LABEL_KO.items()}
+SEASON_LABEL_ENGLISH = {season.value: label for season, label in SEASON_LABEL_EN.items()}
+PRICE_KIND_EN = {"정가": "regular price", "할인가": "sale price", "미확인": "unverified"}
 DEFAULT_MAX_AGE = timedelta(hours=24)
 QUERY_WEIGHT = 0.6  # 질문이 있을 때 질문 유사도 : 톤 점수 = 0.6 : 0.4 (설계 추정치)
 PICK_WEIGHT = 0.3  # 톤 점수 안에서 자료의 톤별 추천 호수 일치 비중 (설계 추정치)
@@ -230,7 +232,7 @@ class NewArrivalService:
         self._now = now
         self._refresh_lock = threading.Lock()
         self._thread: threading.Thread | None = None
-        self._answers: OrderedDict[tuple[str, str, str], dict[str, Any]] = OrderedDict()
+        self._answers: OrderedDict[tuple[str, str, str, str], dict[str, Any]] = OrderedDict()
 
     # ── ①② 수집·색인 ─────────────────────────────────────────────
     def refresh(self) -> NewArrivalSnapshot:
@@ -343,7 +345,11 @@ class NewArrivalService:
             return None
         return get_tone(profile.tone_id) if profile.tone_id else None
 
-    def recommend(self, user_id: str, q: str | None = None, limit: int = 6) -> dict[str, Any]:
+    def recommend(
+        self, user_id: str, q: str | None = None, limit: int = 6, lang: str = "ko"
+    ) -> dict[str, Any]:
+        """lang="en"이면 답변·이유·안내 문구를 영어로 만든다. 순위·점수는 언어와 무관하다."""
+        en = lang == "en"
         snapshot, stale = self._current()
         tone = self._tone(user_id)
         query = (q or "").strip() or None
@@ -353,9 +359,17 @@ class NewArrivalService:
             try:
                 query_vec = self._gemini.embed([query], QUERY)[0]
             except ExternalServiceError:
-                notes.append("질문 검색(임베딩)에 실패해 톤 색차로만 골랐어요.")
+                notes.append(
+                    "Question search (embedding) failed, so picks are by tone color distance only."
+                    if en
+                    else "질문 검색(임베딩)에 실패해 톤 색차로만 골랐어요."
+                )
         elif query:
-            notes.append("질문 검색(임베딩)을 쓸 수 없어 톤 색차로만 골랐어요.")
+            notes.append(
+                "Question search (embedding) is unavailable, so picks are by tone color distance only."
+                if en
+                else "질문 검색(임베딩)을 쓸 수 없어 톤 색차로만 골랐어요."
+            )
 
         scale = RecommendationConfig.delta_e_scale
         ranked = []
@@ -388,13 +402,15 @@ class NewArrivalService:
         ranked.sort(key=lambda r: (r[0], r[1].arrival.launched_at or date.min), reverse=True)
         top = ranked[:limit]
         items = [
-            _item_view(doc, b, comps, score, tone, picks) for score, doc, b, comps, picks in top
+            _item_view(doc, b, comps, score, tone, picks, lang)
+            for score, doc, b, comps, picks in top
         ]
-        answer = self._answer(snapshot, tone, query, [r[1] for r in top]) if query else None
+        answer = self._answer(snapshot, tone, query, [r[1] for r in top], lang) if query else None
         return {
             "category": "lip",
             "context": "new_arrivals",
-            "tone": None if tone is None else {"id": tone.id, "label": tone.label_ko},
+            "tone": None if tone is None else {"id": tone.id, "label": tone_label(tone, lang)},
+            "lang": "en" if en else "ko",
             "query": query,
             "window": {
                 "from": snapshot.window_from.isoformat(),
@@ -412,8 +428,13 @@ class NewArrivalService:
             "items": items,
             "answer": answer,
             "notes": notes,
-            "note": "호수 색은 이름 키워드로 추정한 값이고, 가격은 확인일 기준이에요. "
-            "올리브영 외 판매처 상품은 외부 링크로 열려요.",
+            "note": (
+                "Shade colors are estimated from name keywords, and prices are as of the "
+                "checked date. Items sold outside Olive Young open as external links."
+                if en
+                else "호수 색은 이름 키워드로 추정한 값이고, 가격은 확인일 기준이에요. "
+                "올리브영 외 판매처 상품은 외부 링크로 열려요."
+            ),
         }
 
     def _answer(
@@ -422,8 +443,9 @@ class NewArrivalService:
         tone: Tone | None,
         query: str,
         docs: list[NewArrivalDoc],
+        lang: str = "ko",
     ) -> dict[str, Any]:
-        key = (snapshot.updated_at.isoformat(), tone.id if tone else "", query)
+        key = (snapshot.updated_at.isoformat(), tone.id if tone else "", query, lang)
         if key in self._answers:
             self._answers.move_to_end(key)
             return self._answers[key]
@@ -431,7 +453,7 @@ class NewArrivalService:
         answer = None
         if self._gemini and context:
             try:
-                text = self._gemini.generate(build_answer_prompt(tone, query, context)).text
+                text = self._gemini.generate(build_answer_prompt(tone, query, context, lang)).text
                 if text:
                     cited = sorted({int(n) for n in re.findall(r"\[(\d+)\]", text)})
                     answer = {
@@ -443,10 +465,18 @@ class NewArrivalService:
                 answer = None
         if answer is None:
             names = ", ".join(f"{d.arrival.brand} {d.arrival.name}" for d in context[:3])
+            if lang == "en":
+                text = (
+                    f"New arrivals closest to your question: {names}."
+                    if names
+                    else "No new arrivals match your question."
+                )
+            else:
+                text = (
+                    f"질문과 가까운 신상은 {names}예요." if names else "조건에 맞는 신상이 없어요."
+                )
             answer = {
-                "text": f"질문과 가까운 신상은 {names}예요."
-                if names
-                else "조건에 맞는 신상이 없어요.",
+                "text": text,
                 "source": "template",
                 "citations": [d.id for d in context[:3]],
             }
@@ -456,11 +486,21 @@ class NewArrivalService:
         return answer
 
 
-def build_answer_prompt(tone: Tone | None, query: str, docs: list[NewArrivalDoc]) -> str:
-    """Gemini로 보내는 프롬프트. 톤 이름·질문·상품 자료만 담는다(사용자 ID·진단 수치 없음)."""
+def build_answer_prompt(
+    tone: Tone | None, query: str, docs: list[NewArrivalDoc], lang: str = "ko"
+) -> str:
+    """Gemini로 보내는 프롬프트. 톤 이름·질문·상품 자료만 담는다(사용자 ID·진단 수치 없음).
+
+    lang="en"이면 영어로 답하라고 지시한다. 브랜드·상품·호수 이름은 자료 원문(한국어)을 그대로 쓰게 한다.
+    """
     material = "\n\n".join(f"[{i}] {doc.text}" for i, doc in enumerate(docs, start=1))
+    answer_lang = (
+        "영어 2~3문장으로 답한다(브랜드·상품·호수 이름은 자료 원문 그대로 쓴다)"
+        if lang == "en"
+        else "한국어 2~3문장으로 답한다"
+    )
     return (
-        "너는 립 제품 추천 도우미다. 아래 [자료]에 있는 상품만 근거로 질문에 한국어 2~3문장으로 답한다. "
+        f"너는 립 제품 추천 도우미다. 아래 [자료]에 있는 상품만 근거로 질문에 {answer_lang}. "
         "자료에 없는 상품·가격·효능은 만들지 않는다. 언급한 상품 뒤에 [번호]를 붙인다. "
         "호수 색은 이름으로 추정한 값이므로 단정하지 않는다. 자료로 답할 수 없으면 그렇다고 말한다.\n\n"
         f"퍼스널컬러: {tone.label_ko if tone else '미진단'}\n"
@@ -489,36 +529,12 @@ def _item_view(
     score: float,
     tone: Tone | None,
     picks: tuple[str, ...] = (),
+    lang: str = "ko",
 ) -> dict[str, Any]:
     arrival = doc.arrival
     url, link_kind = _link(arrival)
     external = arrival.seller != OLIVE_YOUNG
-    reasons = []
-    if picks and tone is not None:
-        reasons.append(
-            f"자료의 {SEASON_LABEL[tone.season.value]} 추천 호수: {', '.join(picks[:3])}"
-        )
-    if best is not None and tone is not None:
-        shade, de = best
-        reasons.append(
-            f"{shade.name}: {tone.label_ko} 립 기준 색과 ΔE {de:.1f}로 {closeness_word(de)}"
-            " (호수명 키워드 추정)"
-        )
-    elif not doc.shades:
-        reasons.append("호수명·상품명에 색 단어가 없어 톤 색차를 계산하지 못했어요.")
-    if "query" in components:
-        reasons.append(f"질문과의 관련도 {components['query']:.2f}")
-    price = (
-        f"{arrival.price_krw:,}원{'~' if arrival.price_is_starting else ''}"
-        f"({arrival.price_kind}, {arrival.seen_date} 확인)"
-        if arrival.price_krw
-        else "가격 미확인"
-    )
-    launched = arrival.launched_at.isoformat() if arrival.launched_at else "출시일 미확인"
-    reasons.append(f"{launched} 출시 · {price}")
-    reasons.append(
-        f"외부 판매처({arrival.seller_name}) · 외부 링크" if external else "올리브영 판매"
-    )
+    reasons = _reasons(doc, best, components, tone, picks, external, lang)
     return {
         "id": doc.id,
         "brand": arrival.brand,
@@ -556,3 +572,71 @@ def _item_view(
         "components": components,
         "reasons": reasons,
     }
+
+
+def _reasons(
+    doc: NewArrivalDoc,
+    best: tuple[NewArrivalShade, float] | None,
+    components: dict[str, float],
+    tone: Tone | None,
+    picks: tuple[str, ...],
+    external: bool,
+    lang: str = "ko",
+) -> list[str]:
+    """추천 이유 문구. 분기는 한 벌이고 lang="en"이면 문구만 영어로 고른다."""
+    en = lang == "en"
+    arrival = doc.arrival
+    reasons = []
+    if picks and tone is not None:
+        shades = ", ".join(picks[:3])
+        season = tone.season.value
+        reasons.append(
+            f"Listed {SEASON_LABEL_ENGLISH[season]} shades: {shades}"
+            if en
+            else f"자료의 {SEASON_LABEL[season]} 추천 호수: {shades}"
+        )
+    if best is not None and tone is not None:
+        shade, de = best
+        reasons.append(
+            f"{shade.name}: ΔE {de:.1f} from the {tone_label(tone, 'en')} lip reference, "
+            f"{closeness_word(de, 'en')} (estimated from shade-name keywords)"
+            if en
+            else f"{shade.name}: {tone.label_ko} 립 기준 색과 ΔE {de:.1f}로 {closeness_word(de)}"
+            " (호수명 키워드 추정)"
+        )
+    elif not doc.shades:
+        reasons.append(
+            "No color words in the shade or product name, so tone distance is unknown."
+            if en
+            else "호수명·상품명에 색 단어가 없어 톤 색차를 계산하지 못했어요."
+        )
+    if "query" in components:
+        relevance = f"{components['query']:.2f}"
+        reasons.append(
+            f"Relevance to your question {relevance}" if en else f"질문과의 관련도 {relevance}"
+        )
+    if not arrival.price_krw:
+        price = "price unverified" if en else "가격 미확인"
+    elif en:
+        kind = PRICE_KIND_EN.get(arrival.price_kind, arrival.price_kind)
+        starting = "from " if arrival.price_is_starting else ""
+        price = f"{starting}₩{arrival.price_krw:,} ({kind}, checked {arrival.seen_date})"
+    else:
+        price = (
+            f"{arrival.price_krw:,}원{'~' if arrival.price_is_starting else ''}"
+            f"({arrival.price_kind}, {arrival.seen_date} 확인)"
+        )
+    launched = arrival.launched_at.isoformat() if arrival.launched_at else None
+    if en:
+        launched_text = f"Launched {launched}" if launched else "Launch date unverified"
+    else:
+        launched_text = f"{launched or '출시일 미확인'} 출시"
+    reasons.append(f"{launched_text} · {price}")
+    if en:
+        seller = (
+            f"Sold by {arrival.seller_name} · external link" if external else "Sold at Olive Young"
+        )
+    else:
+        seller = f"외부 판매처({arrival.seller_name}) · 외부 링크" if external else "올리브영 판매"
+    reasons.append(seller)
+    return reasons

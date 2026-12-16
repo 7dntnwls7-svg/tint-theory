@@ -9,6 +9,7 @@ import { api, type BenefitResult, type PromotionCoupon, type Season } from "../a
 import { BottomNav } from "../components/BottomNav";
 import { SeasonUnit } from "../components/SeasonUnit";
 import { SEASONS } from "../data/seasons";
+import { tx } from "../lib/i18n";
 import { navigate } from "../lib/router";
 import { oliveYoungPurchaseUrl } from "../lib/purchase";
 import { useCart, useWishlist, type CartItem } from "../lib/store";
@@ -19,7 +20,7 @@ function seasonOfProduct(item: CartItem): Season | null {
   return (tag as Season | undefined) ?? null;
 }
 
-export const won = (value: number) => `${value.toLocaleString("ko-KR")}원`;
+export const won = (value: number) => tx(`${value.toLocaleString("ko-KR")}원`, `₩${value.toLocaleString("en-US")}`);
 
 export function Cart() {
   const cart = useCart();
@@ -74,41 +75,41 @@ export function Cart() {
     <>
       <div className="screen screen--with-nav">
         <header className="row-between" style={{ height: 48, padding: "8px 16px" }}>
-          <h1 className="t-title-l nowrap">찜 · 장바구니</h1>
-          <span className="t-small-m c-sub is-pending" title="다음 단계에서 연결해요">
-            편집
+          <h1 className="t-title-l nowrap">{tx("찜 · 장바구니", "Wishlist · Cart")}</h1>
+          <span className="t-small-m c-sub is-pending" title={tx("다음 단계에서 연결해요", "Coming in the next step")}>
+            {tx("편집", "Edit")}
           </span>
         </header>
         <div className="body stack-16" style={{ paddingBottom: 24 }}>
           <div className="row" style={{ gap: 8 }}>
             <span className="chip chip--filter chip--on" style={{ padding: "4px 16px" }}>
-              상품 {items.length}
+              {tx(`상품 ${items.length}`, `Items ${items.length}`)}
             </span>
             {/* 룩 · 호수 변환 저장은 아직 데이터가 없어 개수 없이 대기 표시만 한다. */}
-            <span className="chip chip--filter is-pending" style={{ padding: "4px 16px" }} title="다음 단계에서 연결해요">
-              룩
+            <span className="chip chip--filter is-pending" style={{ padding: "4px 16px" }} title={tx("다음 단계에서 연결해요", "Coming in the next step")}>
+              {tx("룩", "Looks")}
             </span>
-            <span className="chip chip--filter is-pending" style={{ padding: "4px 16px" }} title="다음 단계에서 연결해요">
-              호수 변환
+            <span className="chip chip--filter is-pending" style={{ padding: "4px 16px" }} title={tx("다음 단계에서 연결해요", "Coming in the next step")}>
+              {tx("호수 변환", "Shade match")}
             </span>
           </div>
 
           {items.length === 0 ? (
             <div className="stack-16">
-              <p className="t-body c-sub">찜하거나 담은 상품이 없어요. 진단 결과에서 추천 립을 담아 보세요.</p>
+              <p className="t-body c-sub">{tx("찜하거나 담은 상품이 없어요. 진단 결과에서 추천 립을 담아 보세요.", "Nothing saved or added yet. Add recommended lips from your results.")}</p>
               <button type="button" className="btn-primary" onClick={() => navigate("/result")}>
-                진단 결과 보기
+                {tx("진단 결과 보기", "View my results")}
               </button>
             </div>
           ) : (
             <>
               <div className="row" style={{ gap: 8 }}>
-                <Checkbox checked={allSelected} onChange={(v) => updateAll((prev) => prev.map((it) => ({ ...it, selected: v })))} label="전체 선택" />
+                <Checkbox checked={allSelected} onChange={(v) => updateAll((prev) => prev.map((it) => ({ ...it, selected: v })))} label={tx("전체 선택", "Select all")} />
                 <span className="grow t-small-b">
-                  전체 선택 ({selected.length}/{items.length})
+                  {tx("전체 선택", "Select all")} ({selected.length}/{items.length})
                 </span>
                 <button type="button" className="t-small-m c-sub" onClick={() => remove(selected.map((it) => it.shade.id))}>
-                  선택 삭제
+                  {tx("선택 삭제", "Delete selected")}
                 </button>
               </div>
 
@@ -128,7 +129,7 @@ export function Cart() {
                       <span className="t-caption c-sub nowrap">{item.product.brand}</span>
                       <span className="t-small-b">{item.product.name}</span>
                       <a href={oliveYoungPurchaseUrl(item.product)} target="_blank" rel="noopener noreferrer" className="t-caption c-berry">
-                        {item.product.purchase_link_kind === "product" ? "올리브영 상품 보기 ↗" : "올리브영 검색 ↗"}
+                        {item.product.purchase_link_kind === "product" ? tx("올리브영 상품 보기 ↗", "View on Olive Young ↗") : tx("올리브영 검색 ↗", "Search Olive Young ↗")}
                       </a>
                       <span className="t-caption c-sub">
                         {item.shade.name}
@@ -137,21 +138,21 @@ export function Cart() {
                       <span className="row nowrap" style={{ gap: 4 }}>
                         {item.product.discount_pct ? <span className="t-en-body-sb c-berry">{item.product.discount_pct}%</span> : null}
                         <span className="t-body-b">
-                          {item.product.sale_price != null ? won(item.product.sale_price) : "가격 정보 없음"}
+                          {item.product.sale_price != null ? won(item.product.sale_price) : tx("가격 정보 없음", "Price unavailable")}
                           {item.product.price_is_starting ? "~" : ""}
                         </span>
                       </span>
                       <div className="stepper">
-                        <button type="button" aria-label="수량 줄이기" className="c-muted" disabled={item.quantity <= 1} onClick={() => update(item.shade.id, { quantity: item.quantity - 1 })}>
+                        <button type="button" aria-label={tx("수량 줄이기", "Decrease quantity")} className="c-muted" disabled={item.quantity <= 1} onClick={() => update(item.shade.id, { quantity: item.quantity - 1 })}>
                           −
                         </button>
                         <span>{item.quantity}</span>
-                        <button type="button" aria-label="수량 늘리기" onClick={() => update(item.shade.id, { quantity: Math.min(99, item.quantity + 1) })}>
+                        <button type="button" aria-label={tx("수량 늘리기", "Increase quantity")} onClick={() => update(item.shade.id, { quantity: Math.min(99, item.quantity + 1) })}>
                           +
                         </button>
                       </div>
                     </div>
-                    <button type="button" aria-label="삭제" onClick={() => remove([item.shade.id])}>
+                    <button type="button" aria-label={tx("삭제", "Delete")} onClick={() => remove([item.shade.id])}>
                       <img src={iconRemove} alt="" className="icon-20" />
                     </button>
                   </article>
@@ -160,11 +161,11 @@ export function Cart() {
 
               <section className="card stack-8" style={{ padding: 20 }}>
                 <div className="row-between t-small">
-                  <span className="c-sub">선택 상품</span>
-                  <span className="t-small-m">{selected.length}개</span>
+                  <span className="c-sub">{tx("선택 상품", "Selected items")}</span>
+                  <span className="t-small-m">{tx(`${selected.length}개`, `${selected.length}`)}</span>
                 </div>
                 <div className="row-between t-small">
-                  <span className="c-sub">상품 금액</span>
+                  <span className="c-sub">{tx("상품 금액", "Subtotal")}</span>
                   <span className="t-small-m">
                     {won(current?.subtotal ?? localTotal)}
                     {priceSuffix}
@@ -172,13 +173,13 @@ export function Cart() {
                 </div>
                 {coupon && selected.length > 0 && (
                   <div className="row-between t-small">
-                    <span className="c-sub">윈터 쿠폰 할인</span>
-                    <span className="t-small-m c-berry">{current ? `${current.coupon_discount > 0 ? "-" : ""}${won(current.coupon_discount)}` : benefitError ? "계산 실패" : "계산 중…"}</span>
+                    <span className="c-sub">{tx("윈터 쿠폰 할인", "Winter coupon")}</span>
+                    <span className="t-small-m c-berry">{current ? `${current.coupon_discount > 0 ? "-" : ""}${won(current.coupon_discount)}` : benefitError ? tx("계산 실패", "Failed") : tx("계산 중…", "Calculating…")}</span>
                   </div>
                 )}
                 <div style={{ height: 1, background: "var(--line)" }} />
                 <div className="row-between">
-                  <span className="t-body-b">결제 예정 금액</span>
+                  <span className="t-body-b">{tx("결제 예정 금액", "Estimated total")}</span>
                   <span className="t-title-m">
                     {won(selected.length === 0 ? 0 : current?.total ?? localTotal)}
                     {priceSuffix}
@@ -186,7 +187,7 @@ export function Cart() {
                 </div>
                 {coupon && selected.length > 0 && (
                   <div className="stack-4" style={{ paddingTop: 4 }}>
-                    <p className="note">{coupon.name} 적용 기준이에요. 실제 올리브영 결제 금액과 다를 수 있어요.</p>
+                    <p className="note">{tx(`${coupon.name} 적용 기준이에요. 실제 올리브영 결제 금액과 다를 수 있어요.`, `Based on ${coupon.name}. May differ from the actual Olive Young total.`)}</p>
                     {current?.notes.map((note) => (
                       <p key={note} className="note">
                         {note}
@@ -195,8 +196,8 @@ export function Cart() {
                   </div>
                 )}
               </section>
-              {benefitError && <p className="error-box">쿠폰 할인을 계산하지 못했어요. {benefitError}</p>}
-              <p className="t-caption c-muted">상품별 올리브영 링크에서 구매를 이어갈 수 있어요. 실제 가격과 옵션은 판매처에서 확인해 주세요.</p>
+              {benefitError && <p className="error-box">{tx("쿠폰 할인을 계산하지 못했어요.", "Couldn't calculate the coupon discount.")} {benefitError}</p>}
+              <p className="t-caption c-muted">{tx("상품별 올리브영 링크에서 구매를 이어갈 수 있어요. 실제 가격과 옵션은 판매처에서 확인해 주세요.", "Continue to purchase via each Olive Young link. Please check actual prices and options with the seller.")}</p>
             </>
           )}
         </div>

@@ -7,7 +7,8 @@ import sliderThumb from "../assets/figma/mood-slider-thumb.svg";
 import { api, type MoodFactor as Factor } from "../api/client";
 import { MoodClose, MoodOrb } from "../components/Mood";
 import { NavBar } from "../components/NavBar";
-import { BANDS, EMOTION_MAX, EMOTION_WORD_MAX, FACTORS, LEVELS, NOTE_MAX, factorLabel, isCustomEmotion, levelInfo } from "../data/mood";
+import { BANDS, EMOTION_MAX, EMOTION_WORD_MAX, FACTORS, LEVELS, NOTE_MAX, emotionLabel, emotionValue, factorLabel, isCustomEmotion, levelInfo } from "../data/mood";
+import { tx } from "../lib/i18n";
 import { navigate } from "../lib/router";
 import { useMoodDraft } from "../lib/store";
 import { MoodAnalyzing } from "./MoodAnalyzing";
@@ -75,17 +76,17 @@ export function MoodLevel() {
 
   return (
     <div className="screen mood-screen">
-      <NavBar title="기분" onBack={() => navigate("/mood/start")} right={<MoodClose tone="berry" />} />
+      <NavBar title={tx("기분", "Mood")} onBack={() => navigate("/mood/start")} right={<MoodClose tone="berry" />} />
       <div className="body mood-level__body">
         <h2 className="mood-level__title">
-          오늘 기분은 어떤가요?
+          {tx("오늘 기분은 어떤가요?", "How are you feeling today?")}
           <br />
-          동그라미를 밀거나 눌러 보세요
+          {tx("동그라미를 밀거나 눌러 보세요", "Swipe or tap the circle")}
         </h2>
         <button
           type="button"
           className="mood-level__orb"
-          aria-label={`기분 단계 바꾸기, 지금 ${info.label}`}
+          aria-label={tx(`기분 단계 바꾸기, 지금 ${info.label}`, `Change mood level, now ${info.label}`)}
           onPointerDown={(e) => (swipeFrom.current = e.clientX)}
           onPointerUp={onOrbUp}
           onClick={onOrbClick}
@@ -99,7 +100,7 @@ export function MoodLevel() {
           className="mood-slider"
           role="slider"
           tabIndex={0}
-          aria-label="오늘 기분"
+          aria-label={tx("오늘 기분", "Today’s mood")}
           aria-valuemin={1}
           aria-valuemax={5}
           aria-valuenow={draft.level}
@@ -122,7 +123,7 @@ export function MoodLevel() {
           </div>
         </div>
         <button type="button" className="btn-mood mood-level__next" onClick={() => navigate("/mood/emotion")}>
-          다음
+          {tx("다음", "Next")}
         </button>
       </div>
     </div>
@@ -136,7 +137,7 @@ function MoodHeader({ level }: { level: number }) {
     <div className="row" style={{ gap: 14 }}>
       <MoodOrb band={info.band} size={84} />
       <div>
-        <p className="mood-caption">오늘의 기분</p>
+        <p className="mood-caption">{tx("오늘의 기분", "Today’s mood")}</p>
         <p className="mood-header__label">{info.label}</p>
       </div>
     </div>
@@ -159,7 +160,7 @@ export function MoodEmotion() {
     }));
 
   const addWord = () => {
-    const w = word.trim().slice(0, EMOTION_WORD_MAX);
+    const w = emotionValue(word.trim().slice(0, EMOTION_WORD_MAX));
     if (w && !draft.emotions.includes(w) && !full) setDraft((prev) => ({ ...prev, emotions: [...prev.emotions, w] }));
     setWord("");
     setTyping(false);
@@ -167,23 +168,23 @@ export function MoodEmotion() {
 
   return (
     <div className="screen mood-screen">
-      <NavBar title="감정" onBack={() => navigate("/mood/level")} right={<MoodClose />} />
+      <NavBar title={tx("감정", "Feelings")} onBack={() => navigate("/mood/level")} right={<MoodClose />} />
       <div className="body mood-form">
         <MoodHeader level={draft.level} />
         <div className="stack-8">
           <h2 className="mood-title">
-            어떤 감정이 가장 잘
+            {tx("어떤 감정이 가장 잘", "Which feeling")}
             <br />
-            표현되나요?
+            {tx("표현되나요?", "fits best?")}
           </h2>
-          <p className="mood-sub">여러 개 골라도 괜찮아요. 고를수록 추천이 정확해져요.</p>
+          <p className="mood-sub">{tx("여러 개 골라도 괜찮아요. 고를수록 추천이 정확해져요.", "Pick as many as you like. More picks, better suggestions.")}</p>
         </div>
         <div className="mood-chips">
           {words.map((w) => {
             const on = draft.emotions.includes(w);
             return (
               <button key={w} type="button" aria-pressed={on} disabled={!on && full} className={`mood-chip glass-mood${on ? " mood-chip--on" : ""}`} onClick={() => toggle(w)}>
-                {w}
+                {emotionLabel(w)}
               </button>
             );
           })}
@@ -195,19 +196,19 @@ export function MoodEmotion() {
                 addWord();
               }}
             >
-              <input autoFocus value={word} maxLength={EMOTION_WORD_MAX} placeholder="감정 단어" aria-label="감정 직접 입력" onChange={(e) => setWord(e.target.value)} />
-              <button type="submit">추가</button>
+              <input autoFocus value={word} maxLength={EMOTION_WORD_MAX} placeholder={tx("감정 단어", "A feeling")} aria-label={tx("감정 직접 입력", "Type your own feeling")} onChange={(e) => setWord(e.target.value)} />
+              <button type="submit">{tx("추가", "Add")}</button>
             </form>
           ) : (
             <button type="button" className="mood-chip mood-chip--add" disabled={full} onClick={() => setTyping(true)}>
-              + 직접 입력
+              {tx("+ 직접 입력", "+ Add your own")}
             </button>
           )}
         </div>
-        {full && <p className="mood-caption">감정은 {EMOTION_MAX}개까지 고를 수 있어요.</p>}
+        {full && <p className="mood-caption">{tx(`감정은 ${EMOTION_MAX}개까지 고를 수 있어요.`, `You can pick up to ${EMOTION_MAX} feelings.`)}</p>}
         <div className="grow" />
         <button type="button" className="btn-mood" disabled={draft.emotions.length === 0} onClick={() => navigate("/mood/factor")}>
-          다음
+          {tx("다음", "Next")}
         </button>
       </div>
     </div>
@@ -254,15 +255,15 @@ export function MoodFactor() {
 
   return (
     <div className="screen mood-screen">
-      <NavBar title="원인" onBack={() => navigate("/mood/emotion")} right={<MoodClose />} />
+      <NavBar title={tx("원인", "Causes")} onBack={() => navigate("/mood/emotion")} right={<MoodClose />} />
       <div className="body mood-form">
         <div className="stack-8">
           <h2 className="mood-title">
-            어떤 일이 영향을
+            {tx("어떤 일이 영향을", "What affected")}
             <br />
-            주었나요?
+            {tx("주었나요?", "your mood?")}
           </h2>
-          <p className="mood-sub">기분에 영향을 준 일을 모두 골라 주세요.</p>
+          <p className="mood-sub">{tx("기분에 영향을 준 일을 모두 골라 주세요.", "Pick everything that affected your mood.")}</p>
         </div>
         <div className="mood-factors">
           {FACTORS.map((factor) => {
@@ -276,7 +277,7 @@ export function MoodFactor() {
           })}
         </div>
         <label className="mood-memo glass-mood">
-          <span className="mood-memo__label">한 줄 메모 (선택)</span>
+          <span className="mood-memo__label">{tx("한 줄 메모 (선택)", "One-line note (optional)")}</span>
           <input
             value={draft.note}
             maxLength={NOTE_MAX}
@@ -291,11 +292,11 @@ export function MoodFactor() {
         <label className="consent">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span className="consent__box" aria-hidden />
-          <span className="t-caption c-sub">오늘 기분·감정·원인·메모를 내 무드 기록에 저장하는 데 동의해요 (언제든 삭제할 수 있어요)</span>
+          <span className="t-caption c-sub">{tx("오늘 기분·감정·원인·메모를 내 무드 기록에 저장하는 데 동의해요 (언제든 삭제할 수 있어요)", "I agree to save today’s mood, feelings, causes and note to my mood log (you can delete it anytime)")}</span>
         </label>
         {error && <p className="error-box">{error}</p>}
         <button type="button" className="btn-mood" disabled={!consent} onClick={submit}>
-          분석하기
+          {tx("분석하기", "Analyze")}
         </button>
       </div>
     </div>

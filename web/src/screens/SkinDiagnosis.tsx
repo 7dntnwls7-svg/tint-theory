@@ -4,6 +4,7 @@
 // → 4축 확률만 POST /diagnoses(type=skin, method=model). 사진은 API 서버로 보내지 않고 응답 후 참조를 버린다.
 // 순서: 만 14세 확인(셀카와 같은 00-8a 시트) → 저장 동의 → 카메라 촬영(셀카 촬영 틀 재사용) 또는 갤러리 선택.
 import { useRef, useState } from "react";
+import { tx } from "../lib/i18n";
 import captureIcon from "../assets/figma/selfie-capture.svg";
 import selfieFace from "../assets/figma/selfie-face.svg";
 import faceGuideDashed from "../assets/figma/selfie-face-guide-dashed.png";
@@ -31,8 +32,8 @@ const PAIR_TONES: [string, string][] = [
   ["ink", "berry"],
 ];
 
-const ANALYZING_STEPS = ["답변 4단계 정리하기", "유수분·민감도 점수 계산하기", "색소·주름 점수 계산하기", "바우만 16타입과 비교하기"];
-const PHOTO_ANALYZING_STEPS = ["얼굴 영역 찾기", "유수분·민감도 확률 추정하기", "색소·주름 확률 추정하기", "바우만 16타입과 비교하기"];
+const analyzingSteps = () => [tx("답변 4단계 정리하기", "Organizing 4 steps of answers"), tx("유수분·민감도 점수 계산하기", "Scoring oil and sensitivity"), tx("색소·주름 점수 계산하기", "Scoring pigment and wrinkles"), tx("바우만 16타입과 비교하기", "Comparing with 16 Baumann types")];
+const photoAnalyzingSteps = () => [tx("얼굴 영역 찾기", "Finding the face area"), tx("유수분·민감도 확률 추정하기", "Estimating oil and sensitivity odds"), tx("색소·주름 확률 추정하기", "Estimating pigment and wrinkle odds"), tx("바우만 16타입과 비교하기", "Comparing with 16 Baumann types")];
 
 /** 분석 중 로더: 4축 글자 타일이 계절 로더와 같은 순서로 켜진다. */
 function SkinLoaderTiles() {
@@ -52,16 +53,16 @@ export function SkinStart() {
     <div className="screen skin-start">
       <img src={auraLilac} alt="" className="skin-aura" />
       <img src={auraPink} alt="" className="skin-aura" />
-      <NavBar title="피부 타입 진단" close onBack={() => navigate("/diagnosis")} />
+      <NavBar title={tx("피부 타입 진단", "Skin Type")} close onBack={() => navigate("/diagnosis")} />
       <div className="body stack-24 skin-start__body">
         <div className="stack-12">
           <p className="t-eyebrow c-sub">SKIN TYPE · BAUMANN 16</p>
           <h2 className="t-title-l">
-            내 피부를 4가지 기준으로
+            {tx("내 피부를 4가지 기준으로", "Let's find your skin type")}
             <br />
-            정확하게 알아볼게요
+            {tx("정확하게 알아볼게요", "with 4 criteria")}
           </h2>
-          <p className="t-body c-sub">피부과 전문의 바우만 박사의 분류법으로, 4개 축의 조합에 따라 16가지 타입 중 하나로 알려드려요.</p>
+          <p className="t-body c-sub">{tx("피부과 전문의 바우만 박사의 분류법으로, 4개 축의 조합에 따라 16가지 타입 중 하나로 알려드려요.", "Using dermatologist Dr. Baumann's classification, we match you to one of 16 types based on 4 axes.")}</p>
         </div>
         <div className="skin-axes">
           {SKIN_AXES.map((axis, i) => (
@@ -83,9 +84,9 @@ export function SkinStart() {
         </div>
         <div className="skin-meta">
           {[
-            ["4단계", "질문"],
-            ["약 2분", "소요"],
-            ["16타입", "결과"],
+            [tx("4단계", "4 steps"), tx("질문", "Questions")],
+            [tx("약 2분", "~2 min"), tx("소요", "Duration")],
+            [tx("16타입", "16 types"), tx("결과", "Result")],
           ].map(([value, label]) => (
             <div key={label} className="skin-meta__kv">
               <span className="t-subhead nowrap">{value}</span>
@@ -95,10 +96,10 @@ export function SkinStart() {
         </div>
         <div className="stack-12">
           <button type="button" className="btn-primary" onClick={() => navigate("/skin/q/1")}>
-            피부 진단 시작하기
+            {tx("피부 진단 시작하기", "Start skin quiz")}
           </button>
           <button type="button" className="btn-secondary glass" onClick={() => navigate("/skin/photo")}>
-            사진으로 진단(ResNet18 · 참고)
+            {tx("사진으로 진단(ResNet18 · 참고)", "Diagnose by photo (ResNet18 · reference)")}
           </button>
         </div>
       </div>
@@ -123,7 +124,7 @@ export function SkinQuestion({ index }: { index: number }) {
   const submit = async () => {
     const complete = SKIN_STEPS.every((s) => stepKeys(s).every((key) => answers[key]));
     if (!complete) {
-      setError("앞 질문에 답하지 않은 항목이 있어요.");
+      setError(tx("앞 질문에 답하지 않은 항목이 있어요.", "Some earlier questions are unanswered."));
       return;
     }
     setError(null);
@@ -145,10 +146,10 @@ export function SkinQuestion({ index }: { index: number }) {
   if (phase === "analyzing") {
     return (
       <Analyzing
-        title="내 피부 타입을 분석하고 있어요"
-        badge="답변을 바우만 4축으로 정리하는 중"
-        steps={ANALYZING_STEPS}
-        note="질문 답만 보내요 · 사진은 쓰지 않아요"
+        title={tx("내 피부 타입을 분석하고 있어요", "Analyzing your skin type")}
+        badge={tx("답변을 바우만 4축으로 정리하는 중", "Sorting answers into Baumann's 4 axes")}
+        steps={analyzingSteps()}
+        note={tx("질문 답만 보내요 · 사진은 쓰지 않아요", "Only your answers are sent · no photos used")}
         loader={<SkinLoaderTiles />}
       />
     );
@@ -156,7 +157,7 @@ export function SkinQuestion({ index }: { index: number }) {
 
   return (
     <div className="screen question-screen">
-      <NavBar title="피부 타입 진단" onBack={back} right={<span className="t-en-small-m c-muted nowrap">{index + 1}/{total}</span>} />
+      <NavBar title={tx("피부 타입 진단", "Skin Type")} onBack={back} right={<span className="t-en-small-m c-muted nowrap">{index + 1}/{total}</span>} />
       <div className="body stack-24 grow" style={{ paddingBottom: 36 }}>
         <div className="skin-stepper" aria-hidden>
           {SKIN_STEPS.map((s, i) => (
@@ -229,13 +230,13 @@ export function SkinQuestion({ index }: { index: number }) {
           <label className="consent">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span className="consent__box" aria-hidden />
-            <span className="t-caption c-sub">진단 결과를 내 Beauty ID에 저장하는 데 동의해요 (언제든 삭제할 수 있어요)</span>
+            <span className="t-caption c-sub">{tx("진단 결과를 내 Beauty ID에 저장하는 데 동의해요 (언제든 삭제할 수 있어요)", "I agree to save my result to my Beauty ID (you can delete it anytime)")}</span>
           </label>
         )}
         {error && <p className="error-box">{error}</p>}
         <div className="row" style={{ gap: 12 }}>
           <button type="button" className="btn-secondary glass" style={{ width: 110 }} onClick={back}>
-            이전
+            {tx("이전", "Back")}
           </button>
           <button
             type="button"
@@ -243,7 +244,7 @@ export function SkinQuestion({ index }: { index: number }) {
             disabled={!answered || (isLast && !consent)}
             onClick={() => (isLast ? submit() : navigate(`/skin/q/${index + 2}`))}
           >
-            다음
+            {tx("다음", "Next")}
           </button>
         </div>
       </div>
@@ -251,9 +252,9 @@ export function SkinQuestion({ index }: { index: number }) {
   );
 }
 
-const PHOTO_ERRORS: Record<SelfieError["code"], string> = {
-  face_not_found: "사진에서 얼굴을 잘 찾지 못했어요. 정면에서 밝게 찍은 사진으로 다시 골라 주세요.",
-  engine_unavailable: "지금은 사진을 분석할 수 없어요(기기 안 분석 엔진 연결 안 됨). 질문으로 진단해도 결과를 받을 수 있어요.",
+const PHOTO_ERRORS: Record<SelfieError["code"], () => string> = {
+  face_not_found: () => tx("사진에서 얼굴을 잘 찾지 못했어요. 정면에서 밝게 찍은 사진으로 다시 골라 주세요.", "We couldn't find a face in the photo. Please pick a bright, front-facing photo."),
+  engine_unavailable: () => tx("지금은 사진을 분석할 수 없어요(기기 안 분석 엔진 연결 안 됨). 질문으로 진단해도 결과를 받을 수 있어요.", "Photo analysis isn't available right now (on-device engine not connected). You can still get a result by answering the questions."),
 };
 
 /** 사진 갈래: 질문형의 보조 선택지. 결과는 파인튜닝 ResNet18의 추정 타입이며 피부 측정값이 아니다. */
@@ -291,7 +292,7 @@ export function SkinPhoto() {
     } catch (e) {
       busyRef.current = false; // 실패하면 다시 찍거나 고를 수 있다
       setPhase("pick");
-      setError(e instanceof SelfieError ? PHOTO_ERRORS[e.code] : (e as Error).message);
+      setError(e instanceof SelfieError ? PHOTO_ERRORS[e.code]() : (e as Error).message);
     }
     // photo는 이 함수가 끝나면 참조가 사라진다(저장·재사용하지 않음).
   };
@@ -320,7 +321,7 @@ export function SkinPhoto() {
     const camera = phase === "camera";
     return (
       <CameraShell
-        title="사진으로 피부 진단"
+        title={tx("사진으로 피부 진단", "Skin Type by Photo")}
         onClose={() => setPhase("pick")}
         viewfinder={
           <>
@@ -331,46 +332,46 @@ export function SkinPhoto() {
             )}
             <img src={camera ? faceGuideDashed : faceGuide} alt="" width={240} height={310} className="selfie-guide" />
             <p className={`selfie-pill t-body-b${camera ? " c-white" : ""}`}>
-              {camera ? "얼굴을 가이드 안에 · 정면으로" : "카메라를 사용할 수 없어요"}
+              {camera ? tx("얼굴을 가이드 안에 · 정면으로", "Face inside the guide · look straight") : tx("카메라를 사용할 수 없어요", "Camera unavailable")}
             </p>
             {camera && (
               <div className="selfie-quality">
-                <span className="t-caption-b">밝은 자연광</span>
-                <span className="t-caption-b">정면</span>
-                <span className="t-caption-b c-ochre">맨얼굴이면 더 정확해요</span>
+                <span className="t-caption-b">{tx("밝은 자연광", "Bright daylight")}</span>
+                <span className="t-caption-b">{tx("정면", "Front-facing")}</span>
+                <span className="t-caption-b c-ochre">{tx("맨얼굴이면 더 정확해요", "Bare face is more accurate")}</span>
               </div>
             )}
           </>
         }
         controls={
           <>
-            <button type="button" className="selfie-gallery" aria-label="갤러리에서 사진 고르기" disabled={!camera} onClick={openGallery}>
+            <button type="button" className="selfie-gallery" aria-label={tx("갤러리에서 사진 고르기", "Choose from gallery")} disabled={!camera} onClick={openGallery}>
               <img src={galleryThumb} alt="" />
             </button>
             {fileInput}
-            <button type="button" className="selfie-capture" aria-label="촬영" disabled={!camera} onClick={shoot}>
+            <button type="button" className="selfie-capture" aria-label={tx("촬영", "Capture")} disabled={!camera} onClick={shoot}>
               <img src={captureIcon} alt="" width={84} height={84} />
             </button>
             <button
               type="button"
               className="selfie-flip t-micro-b"
-              aria-label="카메라 전환"
+              aria-label={tx("카메라 전환", "Flip camera")}
               disabled={!camera}
               onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}
             >
-              전환
+              {tx("전환", "Flip")}
             </button>
           </>
         }
         sheet={
           camera ? undefined : (
             <Sheet
-              title="카메라를 쓸 수 없어요"
-              body={["카메라 권한이 없거나 연결된 카메라가 없어요.", "갤러리에서 얼굴 사진을 골라도 똑같이 분석해요."]}
-              perks={["갤러리 사진", "기기 안에서만 분석", "분석 후 바로 삭제"]}
-              primary={{ label: "갤러리에서 사진 고르기", onClick: openGallery }}
-              secondary={{ label: "질문으로 진단하기", onClick: () => navigate("/skin/q/1") }}
-              note="사진은 기기 안 분석에만 쓰고 저장하지 않아요."
+              title={tx("카메라를 쓸 수 없어요", "Camera unavailable")}
+              body={[tx("카메라 권한이 없거나 연결된 카메라가 없어요.", "Camera permission is off or no camera is connected."), tx("갤러리에서 얼굴 사진을 골라도 똑같이 분석해요.", "You can pick a face photo from your gallery and we analyze it the same way.")]}
+              perks={[tx("갤러리 사진", "Gallery photo"), tx("기기 안에서만 분석", "Analyzed on-device only"), tx("분석 후 바로 삭제", "Deleted right after")]}
+              primary={{ label: tx("갤러리에서 사진 고르기", "Choose from gallery"), onClick: openGallery }}
+              secondary={{ label: tx("질문으로 진단하기", "Take the quiz instead"), onClick: () => navigate("/skin/q/1") }}
+              note={tx("사진은 기기 안 분석에만 쓰고 저장하지 않아요.", "Photos are used for on-device analysis only and never saved.")}
             />
           )
         }
@@ -383,10 +384,10 @@ export function SkinPhoto() {
     return (
       <div className="screen selfie">
         <header className="selfie-nav">
-          <button type="button" aria-label="닫기" className="t-title-m c-white" onClick={() => navigate("/skin")}>
+          <button type="button" aria-label={tx("닫기", "Close")} className="t-title-m c-white" onClick={() => navigate("/skin")}>
             ✕
           </button>
-          <h1 className="t-title-s c-white">사진으로 피부 진단</h1>
+          <h1 className="t-title-s c-white">{tx("사진으로 피부 진단", "Skin Type by Photo")}</h1>
           <span />
         </header>
         <div className="selfie-dim" />
@@ -394,7 +395,7 @@ export function SkinPhoto() {
           minor={phase === "minor"}
           onAdult={() => setPhase("pick")}
           onMinor={() => setPhase("minor")}
-          exit={{ label: "질문으로 진단하기", onClick: () => navigate("/skin/q/1") }}
+          exit={{ label: tx("질문으로 진단하기", "Take the quiz instead"), onClick: () => navigate("/skin/q/1") }}
         />
       </div>
     );
@@ -403,10 +404,10 @@ export function SkinPhoto() {
   if (phase === "analyzing") {
     return (
       <Analyzing
-        title="내 피부 타입을 분석하고 있어요"
-        badge="ResNet18이 4개 축 확률을 계산하는 중"
-        steps={PHOTO_ANALYZING_STEPS}
-        note="사진은 기기 안에서만 분석하고 바로 지워요 · 서버에는 숫자만 보내요"
+        title={tx("내 피부 타입을 분석하고 있어요", "Analyzing your skin type")}
+        badge={tx("ResNet18이 4개 축 확률을 계산하는 중", "ResNet18 is estimating odds for 4 axes")}
+        steps={photoAnalyzingSteps()}
+        note={tx("사진은 기기 안에서만 분석하고 바로 지워요 · 서버에는 숫자만 보내요", "Photos are analyzed on-device and deleted right away · only numbers go to the server")}
         loader={<SkinLoaderTiles />}
       />
     );
@@ -414,41 +415,41 @@ export function SkinPhoto() {
 
   return (
     <div className="screen question-screen">
-      <NavBar title="사진으로 피부 진단" onBack={() => navigate("/skin")} />
+      <NavBar title={tx("사진으로 피부 진단", "Skin Type by Photo")} onBack={() => navigate("/skin")} />
       <div className="body stack-24 grow" style={{ paddingBottom: 36 }}>
         <div className="stack-12">
-          <p className="t-eyebrow c-sub">PHOTO · RESNET18 · 참고</p>
+          <p className="t-eyebrow c-sub">{tx("PHOTO · RESNET18 · 참고", "PHOTO · RESNET18 · REFERENCE")}</p>
           <h2 className="t-title-l">
-            얼굴 사진 한 장으로
+            {tx("얼굴 사진 한 장으로", "Estimate your skin type")}
             <br />
-            피부 타입을 추정해요
+            {tx("피부 타입을 추정해요", "from one face photo")}
           </h2>
           <p className="t-body c-sub">
-            한국인 얼굴 사진으로 파인튜닝한 ResNet18이 4개 축의 확률을 추정해요. 피부를 측정한 값이 아니라 참고값이에요. 질문으로 진단하는 쪽이 기본이에요.
+            {tx("한국인 얼굴 사진으로 파인튜닝한 ResNet18이 4개 축의 확률을 추정해요. 피부를 측정한 값이 아니라 참고값이에요. 질문으로 진단하는 쪽이 기본이에요.", "A ResNet18 fine-tuned on Korean face photos estimates odds for the 4 axes. This is a reference estimate, not a skin measurement. The quiz is the main method.")}
           </p>
         </div>
         <ul className="skin-lines t-body c-sub">
-          <li>정면 · 맨얼굴 · 밝은 자연광 사진이 좋아요</li>
-          <li>사진은 기기 안 엔진에서만 분석하고 바로 지워요</li>
-          <li>서버에는 4개 축 확률(숫자)만 보내요</li>
+          <li>{tx("정면 · 맨얼굴 · 밝은 자연광 사진이 좋아요", "Front-facing, bare-faced photos in bright daylight work best")}</li>
+          <li>{tx("사진은 기기 안 엔진에서만 분석하고 바로 지워요", "Photos are analyzed by the on-device engine only and deleted right away")}</li>
+          <li>{tx("서버에는 4개 축 확률(숫자)만 보내요", "Only the 4 axis odds (numbers) are sent to the server")}</li>
         </ul>
         <div className="grow" />
         <label className="consent">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span className="consent__box" aria-hidden />
-          <span className="t-caption c-sub">진단 결과를 내 Beauty ID에 저장하는 데 동의해요 (언제든 삭제할 수 있어요)</span>
+          <span className="t-caption c-sub">{tx("진단 결과를 내 Beauty ID에 저장하는 데 동의해요 (언제든 삭제할 수 있어요)", "I agree to save my result to my Beauty ID (you can delete it anytime)")}</span>
         </label>
         {error && <p className="error-box">{error}</p>}
         {fileInput}
         <div className="stack-12">
           <button type="button" className="btn-primary" disabled={!consent} onClick={() => setPhase("camera")}>
-            카메라로 찍기
+            {tx("카메라로 찍기", "Take a photo")}
           </button>
           <button type="button" className="btn-secondary glass" disabled={!consent} onClick={openGallery}>
-            갤러리에서 고르기
+            {tx("갤러리에서 고르기", "Choose from gallery")}
           </button>
           <button type="button" className="t-body c-sub" style={{ alignSelf: "center", padding: 8 }} onClick={() => navigate("/skin/q/1")}>
-            질문으로 진단하기
+            {tx("질문으로 진단하기", "Take the quiz instead")}
           </button>
         </div>
       </div>

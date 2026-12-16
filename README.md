@@ -148,10 +148,12 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 - 사용자 식별은 기기별 임의 ID를 `X-User-Id`로 보낸다(인증 전 단계). 사진은 보내지 않는다.
 - 진단 결과는 마지막 질문에서 저장 동의를 받아야 서버에 저장된다(`consent=true`, 동의 없으면 버튼 비활성).
 - 셀카는 API 서버가 아니라 기기 안 엔진 브리지(`vision/bridge.py`)로만 간다. 실제 앱에서 온디바이스 엔진이 할 일을 PC에서 대신하는 로컬 개발용 별도 프로세스다.
+- 화면 언어(KO/EN): 홈 상단 KO 버튼으로 바꾸고 기기(`localStorage` `tint.lang`)에만 저장한다. 번역 라이브러리 없이 `web/src/lib/i18n.ts`의 `tx("한국어", "English")`로 문구를 나란히 적고, 데이터 파일(`web/src/data/*.ts`)은 필드 모양을 그대로 둔 채 getter로 언어를 고른다. 서버로 보내는 값(무드 감정·요인 등)은 한국어 그대로이고 표시만 바뀐다. 서버 응답 문구는 신상 립 RAG(`lang`)만 영어로 오고, 그 밖의 진단·추천 이유는 아직 한국어다.
 
 | 기능 | Figma 화면 | 웹 경로 | API | 상태 |
 |---|---|---|---|---|
-| 홈 | 01 홈 | `#/` | `GET /recommendations?context=new_arrivals` | 연결(퀵 진단·진단 바로가기·무드 바로가기 동작. '이번 달 신상'은 신상 립 RAG 상위 6개: 올리브영 상품 이미지, 누르면 판매처 상품 페이지를 새 탭으로, 올리브영 외 판매처는 '외부 링크 ↗', 진단했으면 '○○에 가까운 순서예요'. 머리말 월·각주 기간은 데이터 수집일에서. 질문 입력창은 Figma 디자인이 없어 아직 없음. AI 인사이트·톤별 행은 표시만) |
+| 홈 | 01 홈 | `#/` | `GET /recommendations?context=new_arrivals` | 연결(퀵 진단·진단 바로가기·무드 바로가기 동작. '이번 달 신상'은 신상 립 RAG 상위 6개: 올리브영 상품 이미지, 누르면 판매처 상품 페이지를 새 탭으로, 올리브영 외 판매처는 '외부 링크 ↗', 진단했으면 '○○에 가까운 순서예요'. 머리말 월·각주 기간은 데이터 수집일에서. 상단 '스캔' 오른쪽 KO/EN 버튼으로 화면 언어 전환, 검색 아이콘은 신상 립 검색으로 이동. AI 인사이트·톤별 행은 표시만) |
+| 신상 립 검색(RAG) | (Figma 디자인 없음, 기존 NavBar·칩·카드로 구성) | `#/search` | `GET /recommendations?context=new_arrivals&q=…&lang=ko\|en` | 연결. 질문 입력·예시 질문 칩 → 신상 색인에서 질문 임베딩 + 내 톤으로 상위 6개, Gemini 근거 답변(인용된 상품에 [번호] 표시, 실패 시 자동 요약), 상품 이미지·가격·이유 2줄·판매처 링크 |
 | 진단 허브 | 진단 허브 | `#/diagnosis` | `GET /me/beauty-id` | 퍼스널컬러·피부·체형 연결. 감정 카드는 표시만 |
 | 퍼스널컬러 셀프 진단 | 08-q1~q4, 08-5 | `#/diagnosis/self/1~4` | `POST /diagnoses` | 연결 |
 | 진단 결과 | 08-6 (4계절) | `#/result` | (진단 응답) | 연결. 웜/쿨을 계절보다 먼저 표시, 판정 근거(질문 답변 4개 요약)·확신도·"셀프 진단·사진 판정은 참고용, 기기·조명에 따라 달라질 수 있어요" 안내. 학생 추천 필터·결과 카드 공유·직접 선택하기는 미연결 |
@@ -211,7 +213,7 @@ npm run build                     # 타입 검사 + 배포 빌드(web/dist)
 |---|---|
 | `POST /diagnoses` | `{type, method, metrics, consent}`. `personal_color`+`camera`(파이프라인 지표, 선택 필드 `device`: all·camera·pad·phone — 판정에 쓴 한국인 기준값의 촬영 기기. 허용 값만 받고 지표와 함께 저장, 생략 가능), `personal_color`+`self`(셀프 진단 4문항, `lip_color`는 coral_peach·rose_pink·nude_beige·brick_brown·red_berry·fuchsia_plum·none), `skin`+`camera`(광택·홍조·색소), `skin`+`self`(피부 질문 4단계: 유수분·민감도 3문항·색소·주름 → 바우만 4축·축별 점수·찾아볼 성분), `body`+`self`(체형 5문항 다수결 → straight·wave·natural, 일치도), `body`+`manual`(체형 직접 선택). 신뢰도 < 0.6이면 `suggest_self_diagnosis: true` |
 | `GET /me/beauty-id` | 톤·피부 Lab·ITA·베이스 호수(추정)·바우만·파우치 |
-| `GET /recommendations?category=lip&context=tone\|skin\|mood\|new_arrivals` | `category=lip&context=new_arrivals`면 최근 1개월 신상 립 RAG 결과만 돌려준다(아래 '신상 립 RAG', 기존 추천 상품과 섞지 않음, 선택 질문 `q` 200자 이하는 이 context에서만). `category=skincare&context=skin`이면 바우만 타입 맞춤 루틴(토너·세럼·크림·선케어, 상품명·효능 키워드 매칭, 민감(S)이면 레티놀 제외, 주의 성분 제외). 그 밖에는 신상 필터(출시 60일 안, 없으면 전체·`candidate_scope="all"`), 점수(톤 ΔE 40·리뷰 25·인기 15·가격 10·무드 10. `context=mood`는 무드 35·톤 25·리뷰 20·인기 10·가격 10 고정값, 피드백 학습 제외), 다양성 재정렬, 이유 3줄, A/B 버킷 |
+| `GET /recommendations?category=lip&context=tone\|skin\|mood\|new_arrivals` | `category=lip&context=new_arrivals`면 최근 1개월 신상 립 RAG 결과만 돌려준다(아래 '신상 립 RAG', 기존 추천 상품과 섞지 않음, 선택 질문 `q` 200자 이하와 응답 언어 `lang=ko`(기본)`\|en`은 이 context에서만. `lang=en`이면 AI 답변·추천 이유·안내 문구가 영어, 상품·호수 이름은 원문). `category=skincare&context=skin`이면 바우만 타입 맞춤 루틴(토너·세럼·크림·선케어, 상품명·효능 키워드 매칭, 민감(S)이면 레티놀 제외, 주의 성분 제외). 그 밖에는 신상 필터(출시 60일 안, 없으면 전체·`candidate_scope="all"`), 점수(톤 ΔE 40·리뷰 25·인기 15·가격 10·무드 10. `context=mood`는 무드 35·톤 25·리뷰 20·인기 10·가격 10 고정값, 피드백 학습 제외), 다양성 재정렬, 이유 3줄, A/B 버킷 |
 | `POST /scans` | `mode=barcode\|text\|color` → `status`: `confirmed`·`product_confirmed`·`candidates`·`not_found` (아래 '스캔 확정 규칙') + 내 정보 연결 + 구매처 + `notes` |
 | `GET /products/{id}/link` | 구매 링크(올리브영 제휴 가정, 외부 실패 시 캐시) |
 | `POST /shade-conversions` | 쉐이드·Lab·hex와 ΔE2000이 가장 가까운 다른 쉐이드 |

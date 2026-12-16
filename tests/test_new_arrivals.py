@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import urllib.error
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -24,6 +25,7 @@ from tint_theory.services.new_arrivals import (
     GeminiSearchCollector,
     parse_json_array,
 )
+from tint_theory.services.recommendation import closeness_word
 
 TODAY = date(2026, 12, 11)
 USER = {"X-User-Id": "user_rag"}
@@ -405,6 +407,68 @@ def test_stale_index_answers_immediately_and_refreshes_in_background():
     assert third["stale"] is False and third["updated_at"] != first["updated_at"]
 
 
+def test_english_answer_reasons_and_labels():
+    gemini = FakeGemini(answer="Coral Tint[1] suits you.")
+    client, _ = make_client(gemini=gemini)
+    diagnose(client, "spring_bright")
+    body = client.get(
+        "/recommendations", params={**PARAMS, "q": "daily lip", "lang": "en"}, headers=USER
+    ).json()
+    assert body["lang"] == "en" and body["tone"]["label"] == "Spring Warm Bright"
+    assert body["answer"]["source"] == "gemini"
+    (prompt,) = gemini.prompts
+    assert "영어 2~3문장" in prompt and "daily lip" in prompt
+    coral = next(i for i in body["items"] if i["name"] == "코랄 틴트")  # 상품 이름은 원문
+    assert any("ΔE" in r and "Spring Warm Bright" in r for r in coral["reasons"])
+    assert coral["reasons"][-1] == "Sold at Olive Young"
+    ko = client.get("/recommendations", params={**PARAMS, "q": "daily lip"}, headers=USER).json()
+    assert [i["id"] for i in ko["items"]] == [i["id"] for i in body["items"]]  # 순위는 언어와 무관
+    assert "external links" in body["note"]
+    korean = [r for item in body["items"] for r in item["reasons"]] + [body["note"]]
+    for text in korean:  # 이유·안내 문구 자체는 영어(호수 이름만 원문)
+        assert not any(word in text for word in ("출시", "가격", "판매", "추정", "관련도"))
+
+
+def test_english_answer_is_cached_separately_and_template_is_english():
+    gemini = FakeGemini(fail_generate=True)
+    client, _ = make_client(gemini=gemini)
+    ko = client.get("/recommendations", params={**PARAMS, "q": "글로스"}, headers=USER).json()
+    en = client.get(
+        "/recommendations", params={**PARAMS, "q": "글로스", "lang": "en"}, headers=USER
+    ).json()
+    assert ko["answer"]["text"].startswith("질문과 가까운 신상은")
+    assert en["answer"]["text"].startswith("New arrivals closest to your question")
+    assert len(gemini.prompts) == 2  # 언어마다 따로 만든다
+    no_embed = make_client(gemini=None)[0]
+    notes = no_embed.get(
+        "/recommendations", params={**PARAMS, "q": "gloss", "lang": "en"}, headers=USER
+    ).json()["notes"]
+    assert notes and notes[0].startswith("Question search")
+
+
+def test_english_reasons_price_and_without_tone():
+    starting = replace(ARRIVALS[0], price_kind="할인가", price_is_starting=True)
+    client, _ = make_client(collector=FakeCollector([starting]))
+    (item,) = client.get(URL, params={**PARAMS, "lang": "en"}, headers=USER).json()["items"]
+    assert (
+        item["reasons"][-2] == "Launched 2026-12-01 · from ₩12,000 (sale price, checked 2026-12-11)"
+    )
+    assert not any("ΔE" in r for r in item["reasons"])  # 진단 전에는 톤 색차 이유가 없다
+
+
+@pytest.mark.parametrize(
+    ("de", "word"), [(10, "close"), (20, "a fair match"), (30, "a distant match")]
+)
+def test_closeness_word_english(de, word):
+    assert closeness_word(de, "en") == word
+
+
+def test_default_language_is_korean():
+    client, _ = make_client()
+    body = client.get(URL, headers=USER).json()
+    assert body["lang"] == "ko" and body["items"][0]["reasons"][-1].endswith("외부 링크")
+
+
 def test_new_arrivals_validation():
     client, _ = make_client()
     bad_category = client.get(
@@ -415,6 +479,10 @@ def test_new_arrivals_validation():
     assert q_elsewhere.status_code == 422
     too_long = client.get("/recommendations", params={**PARAMS, "q": "가" * 201}, headers=USER)
     assert too_long.status_code == 422
+    bad_lang = client.get("/recommendations", params={**PARAMS, "lang": "ja"}, headers=USER)
+    assert bad_lang.status_code == 422
+    en_elsewhere = client.get("/recommendations?category=lip&context=tone&lang=en", headers=USER)
+    assert en_elsewhere.status_code == 422
 
 
 # ── Gemini 수집기·클라이언트 ───────────────────────────────────────
