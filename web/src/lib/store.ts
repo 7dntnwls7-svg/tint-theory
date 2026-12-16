@@ -1,6 +1,6 @@
 // 기기 안에만 두는 화면 상태. 진단 결과의 원본은 서버(Beauty ID)에 있고, 여기에는 화면 표시에 필요한 사본만 둔다.
 import { useCallback, useState } from "react";
-import type { BodyDiagnosisResult, DiagnosisResponse, MoodFactor, MoodLogItem, ProductView, RecommendationItem, ShadeView, SkinDiagnosisResult } from "../api/client";
+import type { BodyDiagnosisResult, DiagnosisResponse, MoodFactor, MoodLogItem, ProductView, RecommendationItem, Season, ShadeView, SkinDiagnosisResult } from "../api/client";
 import type { SelfieReference } from "../api/ondevice";
 import type { BodyAnswers } from "../data/body";
 import type { SelfAnswers } from "../data/selfDiagnosis";
@@ -63,6 +63,8 @@ const KEYS = {
   bodyAnswers: "tint.body_answers",
   body: "tint.last_body",
   selfie: "tint.selfie_reference",
+  chosenTone: "tint.chosen_tone",
+  onboardingSeen: "tint.onboarding_seen",
 } as const;
 
 function read<T>(storage: Storage, key: string, fallback: T): T {
@@ -173,4 +175,17 @@ export interface SavedSelfieReference {
 
 export function useSelfieReference() {
   return useStored<SavedSelfieReference | null>(localStorage, KEYS.selfie, null);
+}
+
+/**
+ * 직접 고른 퍼스널컬러(07 직접 선택). 진단 결과가 아니라 사용자가 고른 값이고 판정 근거가 없어서
+ * 서버로 보내지 않고, 탭을 닫으면 사라지게 sessionStorage에만 둔다. 홈 신상 정렬에만 쓴다.
+ */
+export function useChosenTone() {
+  return useStored<Season | null>(sessionStorage, KEYS.chosenTone, null);
+}
+
+/** 홈 첫 실행 안내 시트(06 방법 선택)를 이미 봤는지. 화면 표시 여부만 담고 개인 정보는 없다. */
+export function useOnboardingSeen() {
+  return useStored<boolean>(localStorage, KEYS.onboardingSeen, false);
 }

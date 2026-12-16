@@ -9,12 +9,13 @@ import moodWarm from "../assets/figma/logo-mood-warm.svg";
 import moodDreamy from "../assets/figma/logo-mood-dreamy.svg";
 import moodInsight from "../assets/figma/logo-mood-insight.svg";
 import { useEffect, useState } from "react";
-import { api, type NewArrivalItem, type NewArrivalsResponse } from "../api/client";
+import { api, type NewArrivalItem, type NewArrivalsResponse, type Season } from "../api/client";
 import { BottomNav } from "../components/BottomNav";
+import { OnboardingSheet } from "../components/OnboardingSheet";
 import { SeasonUnit } from "../components/SeasonUnit";
 import { SEASON_ORDER, SEASONS } from "../data/seasons";
 import { navigate } from "../lib/router";
-import { useLastDiagnosis } from "../lib/store";
+import { useChosenTone, useLastDiagnosis, useOnboardingSeen } from "../lib/store";
 
 const TICKER = "WINTER LIP FESTA  ·  톤별 립 최대 40%  ·  쿠폰 3종 받기  ·  올영 카드 즉시 10%  ·  스탬프 5개 = 립 샘플 키트  ·  ";
 
@@ -31,10 +32,14 @@ const NEW_ARRIVAL_COUNT = 6;
 /** '2026-11-30' → '2026.11.30' */
 const dotted = (iso: string) => iso.replaceAll("-", ".");
 
+/** 직접 고른 톤 키워드(tone_tags)가 붙은 호수 수. 호수 색은 이름 키워드 추정이라 정렬 보조로만 쓴다. */
+const toneMatches = (item: NewArrivalItem, tone: Season) => item.shades.filter((s) => s.tone_tags.includes(tone)).length;
+
 /** 신상 썸네일: 상품 이미지(올리브영), 없거나 못 불러오면 내 톤에 가까운 호수 색. 누르면 판매처 링크를 새 탭으로 연다. */
-function NewArrivalThumb({ item }: { item: NewArrivalItem }) {
+function NewArrivalThumb({ item, tone }: { item: NewArrivalItem; tone: Season | null }) {
   const [broken, setBroken] = useState(false);
-  const swatch = item.best_shade?.hex ?? item.shades[0]?.hex ?? "#f3eee9";
+  const toneShade = tone ? item.shades.find((s) => s.tone_tags.includes(tone)) : undefined;
+  const swatch = item.best_shade?.hex ?? toneShade?.hex ?? item.shades[0]?.hex ?? "#f3eee9";
   const label = `${item.brand} ${item.name}${item.external ? ` (외부 링크: ${item.seller_name})` : ""}`;
   return (
     <a href={item.url} target="_blank" rel="noopener noreferrer" className="stack-8 new-arrival" aria-label={label} title={label}>
@@ -51,6 +56,10 @@ function NewArrivalThumb({ item }: { item: NewArrivalItem }) {
 
 export function Home() {
   const [lastDiagnosis] = useLastDiagnosis();
+  const [chosenTone] = useChosenTone();
+  const [onboardingSeen, setOnboardingSeen] = useOnboardingSeen();
+  // 진단 기록도, 직접 고른 톤도 없는 첫 방문에만 06 안내 시트를 띄운다.
+  const showOnboarding = !lastDiagnosis && !chosenTone && !onboardingSeen;
   const [arrivals, setArrivals] = useState<NewArrivalsResponse | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -59,7 +68,10 @@ export function Home() {
       .then(setArrivals)
       .catch(() => setFailed(true));
   }, []);
-  const items = arrivals?.items ?? [];
+  // 서버가 Beauty ID로 정렬하지 못한 경우(진단 전)에만, 직접 고른 톤 키워드가 붙은 호수가 많은 상품을 앞으로 둔다.
+  const sortTone: Season | null = !arrivals?.tone && !lastDiagnosis ? chosenTone : null;
+  const rawItems = arrivals?.items ?? [];
+  const items = sortTone ? [...rawItems].sort((a, b) => toneMatches(b, sortTone) - toneMatches(a, sortTone)) : rawItems;
   const month = arrivals ? MONTHS[Number(arrivals.window.to.slice(5, 7)) - 1] : "";
 
   return (
@@ -100,11 +112,28 @@ export function Home() {
               ))}
             </span>
             <span className="grow stack-4">
+              {!lastDiagnosis && <span className="t-micro-b c-berry nowrap">퍼스널컬러가 없어요?</span>}
               <span className="t-subhead nowrap">1분 만에 내 톤 찾기</span>
               <span className="t-caption c-sub nowrap">질문 4개 · 가입 없이 · 사진은 선택</span>
             </span>
             <img src={iconChevron} alt="" className="icon-24" />
           </button>
+
+          {!lastDiagnosis && (
+            <button type="button" className="tone-known" onClick={() => navigate("/tone/select")}>
+              {chosenTone ? (
+                <>
+                  <span className="t-small-b">{SEASONS[chosenTone].name} 기준으로 보는 중</span>
+                  <span className="t-small-m c-berry">바꾸기 ›</span>
+                </>
+              ) : (
+                <>
+                  <span className="t-small-m c-sub">퍼스널컬러를 이미 알고 있어요</span>
+                  <span className="t-small-b c-berry">톤 바로 고르기 ›</span>
+                </>
+              )}
+            </button>
+          )}
 
           <div className="row" style={{ gap: 8 }}>
             <button type="button" className="btn-pill grow" onClick={() => navigate("/diagnosis")}>
@@ -138,12 +167,15 @@ export function Home() {
               <span className="t-small-m c-muted">{arrivals ? `${items.length}개` : ""}</span>
             </div>
             {arrivals?.tone && <p className="t-caption c-sub">{arrivals.tone.label}에 가까운 순서예요</p>}
+            {sortTone && (
+              <p className="t-caption c-sub">{SEASONS[sortTone].name} 키워드가 붙은 호수가 있는 상품부터 보여 드려요</p>
+            )}
             {failed ? (
               <p className="t-caption c-sub">신상 정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>
             ) : (
               <div className="thumbs" aria-busy={!arrivals}>
                 {arrivals
-                  ? items.map((item) => <NewArrivalThumb key={item.id} item={item} />)
+                  ? items.map((item) => <NewArrivalThumb key={item.id} item={item} tone={sortTone} />)
                   : Array.from({ length: NEW_ARRIVAL_COUNT }, (_, i) => <span key={i} className="thumb" aria-hidden />)}
               </div>
             )}
@@ -157,13 +189,14 @@ export function Home() {
             <div className="stack-12">
               {SEASON_ORDER.map((season) => {
                 const info = SEASONS[season];
-                // Figma ToneRow는 계절 결과 화면으로 간다. 웹 결과는 실제 답이 있어야 하므로 진단이 있으면 내 결과, 없으면 질문 1번으로 보낸다.
+                // Figma ToneRow는 계절 결과 화면으로 간다. 웹 결과는 실제 답이 있어야 하므로 진단이 있으면 내 결과,
+                // 없으면 그 톤을 미리 고른 직접 선택(07)으로 보낸다. 톤을 모르면 그 화면에서 진단으로 갈 수 있다.
                 return (
                   <button
                     type="button"
                     key={season}
                     className="tone-row glass"
-                    onClick={() => navigate(lastDiagnosis ? "/result" : "/diagnosis/self/1")}
+                    onClick={() => navigate(lastDiagnosis ? "/result" : `/tone/select?season=${season}`)}
                   >
                     <SeasonUnit season={season} size={52} />
                     <div className="grow stack-4">
@@ -187,6 +220,19 @@ export function Home() {
         </div>
       </div>
       <BottomNav active="home" />
+      {showOnboarding && (
+        <OnboardingSheet
+          onKnow={() => {
+            setOnboardingSeen(true);
+            navigate("/tone/select");
+          }}
+          onUnknown={() => {
+            setOnboardingSeen(true);
+            navigate("/diagnosis/self/1");
+          }}
+          onClose={() => setOnboardingSeen(true)}
+        />
+      )}
     </>
   );
 }

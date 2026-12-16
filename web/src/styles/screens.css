@@ -580,3 +580,22 @@ span.thumb { display: block; flex: none; }
 .selfie-row__text { flex: 1 0 0; min-width: 0; display: flex; flex-direction: column; }
 .selfie-row__text > * { line-height: 20px; }
 .selfie-row--ref { background: var(--ochre-100); border-color: var(--ochre-100); }
+
+/* 06 첫 실행 안내 시트(홈) · 07 직접 선택 진입 줄 */
+.onboard-scrim { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; background: rgba(23, 19, 27, 0.45); animation: onboard-fade 240ms ease-out; }
+.onboard-sheet { width: 100%; display: flex; flex-direction: column; gap: 16px; padding: 12px 20px 28px; border-radius: 28px 28px 0 0; background: var(--white); box-shadow: var(--shadow-frame); animation: onboard-up 240ms ease-out; }
+.onboard-sheet__handle { align-self: center; width: 40px; height: 4px; border-radius: 4px; background: var(--line); }
+.onboard-option { display: flex; align-items: center; gap: 16px; width: 100%; padding: 16px; border-radius: 24px; border: 1.2px solid var(--line); background: var(--white); box-shadow: var(--shadow-soft); text-align: left; }
+.onboard-option--accent { border-color: var(--berry); background: var(--berry-100); }
+.onboard-option:focus-visible, .onboard-later:focus-visible, .tone-known:focus-visible { outline: 2px solid var(--berry); outline-offset: 2px; }
+.onboard-option__units { display: grid; grid-template-columns: repeat(2, 20px); gap: 4px; flex-shrink: 0; }
+.onboard-option__q { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 22px; background: var(--white); color: var(--berry); font: 700 20px/1 var(--font-en); flex-shrink: 0; }
+.onboard-option__tag { align-self: flex-start; margin-top: 4px; padding: 2px 8px; border-radius: 8px; background: var(--line); color: var(--text-sub); }
+.onboard-option--accent .onboard-option__tag { background: var(--white); color: var(--berry-700); }
+.onboard-later { align-self: center; min-height: 44px; padding: 8px 12px; }
+.tone-known { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; margin-top: -16px; padding: 0 4px; text-align: left; }
+@keyframes onboard-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes onboard-fade { from { opacity: 0; } to { opacity: 1; } }
+/* 좁은 화면은 페이지 전체가 스크롤되므로 화면에 고정(fixed), 넓은 화면은 402×874 기기 틀 안에 둔다. */
+@media (min-width: 520px) { .onboard-scrim { position: absolute; } }
+@media (prefers-reduced-motion: reduce) { .onboard-scrim, .onboard-sheet { animation: none; } }
