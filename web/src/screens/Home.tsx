@@ -1,9 +1,7 @@
 // Figma 01 홈(564:50763)
 import logo from "../assets/figma/logo-mood-t.svg";
-import iconSearch from "../assets/figma/icon-search.svg";
 import iconChevron from "../assets/figma/icon-chevron.svg";
 import iconArrowRight from "../assets/figma/icon-arrow-right.svg";
-import moodExcited from "../assets/figma/logo-mood-excited.svg";
 import moodCalm from "../assets/figma/logo-mood-calm.svg";
 import moodWarm from "../assets/figma/logo-mood-warm.svg";
 import moodDreamy from "../assets/figma/logo-mood-dreamy.svg";
@@ -13,14 +11,15 @@ import { api, type NewArrivalItem, type NewArrivalsResponse, type Season } from 
 import { BottomNav } from "../components/BottomNav";
 import { OnboardingSheet } from "../components/OnboardingSheet";
 import { SeasonUnit } from "../components/SeasonUnit";
-import { SEASON_ORDER, SEASONS } from "../data/seasons";
+import { SEASON_ORDER, SEASONS, seasonOf } from "../data/seasons";
 import { navigate } from "../lib/router";
 import { useChosenTone, useLastDiagnosis, useOnboardingSeen } from "../lib/store";
 
 const TICKER = "WINTER LIP FESTA  ·  톤별 립 최대 40%  ·  쿠폰 3종 받기  ·  올영 카드 즉시 10%  ·  스탬프 5개 = 립 샘플 키트  ·  ";
 
 const MOODS = [
-  { label: "설렘", logo: moodExcited },
+  // 설렘 전용 아이콘은 잉크(선택) 카드용 흰 몸통이라, 흰 카드에서는 같은 모양의 헤더 로고(잉크 몸통 + 베리 별)를 쓴다.
+  { label: "설렘", logo },
   { label: "차분", logo: moodCalm },
   { label: "다정", logo: moodWarm },
   { label: "몽글", logo: moodDreamy },
@@ -60,6 +59,7 @@ export function Home() {
   const [onboardingSeen, setOnboardingSeen] = useOnboardingSeen();
   // 진단 기록도, 직접 고른 톤도 없는 첫 방문에만 06 안내 시트를 띄운다.
   const showOnboarding = !lastDiagnosis && !chosenTone && !onboardingSeen;
+  const insightSeason: Season | null = lastDiagnosis ? seasonOf(lastDiagnosis.response.result.tone_id) : chosenTone;
   const [arrivals, setArrivals] = useState<NewArrivalsResponse | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -80,8 +80,8 @@ export function Home() {
         <header className="topnav">
           <img src={logo} alt="" width={27} height={27} />
           <p className="topnav__title">tint theory</p>
-          <span className="topnav__scan">스캔</span>
-          <img src={iconSearch} alt="" className="icon-24" />
+          {/* Figma의 '스캔'·검색은 아직 동작이 없어, 누를 수 있어 보이지만 반응 없는 버튼이 되지 않게 빈 자리로 둔다. */}
+          <span style={{ width: 27 }} aria-hidden />
         </header>
         <div className="marquee" aria-label={TICKER}>
           <div className="marquee__track t-caption-b">
@@ -144,22 +144,28 @@ export function Home() {
             </button>
           </div>
 
+          {/* 고른 무드가 아직 없으므로 미리 켜진 칸 없이 둔다. 어느 칸이든 무드 홈으로 간다. */}
           <div className="mood-picker glass" style={{ marginTop: -8 }}>
-            {MOODS.map((mood, i) => (
-              <button type="button" key={mood.label} className={`mood-card${i === 0 ? " mood-card--on" : ""}`} onClick={() => navigate("/mood")}>
+            {MOODS.map((mood) => (
+              <button type="button" key={mood.label} className="mood-card" onClick={() => navigate("/mood")}>
                 <img src={mood.logo} alt="" width={52} height={52} />
                 <span className="t-caption-b">{mood.label}</span>
               </button>
             ))}
           </div>
 
-          <div className="ai-insight glass">
-            <img src={moodInsight} alt="" width={41} height={41} />
-            <div className="stack-8">
-              <p className="t-small-b">설렘 무드엔 맑은 로즈 계열이 잘 어울려요</p>
-              <p className="t-micro c-sub">AI 근거 · 무드 기록 7일 + 여름 쿨 진단 결과</p>
+          {/* 예전에는 모든 사용자에게 같은 고정 문구(무드 기록 7일 + 여름 쿨)를 보여 줬다. 실제 근거가 있을 때만 그 근거로 쓴다. */}
+          {insightSeason && (
+            <div className="ai-insight glass">
+              <img src={moodInsight} alt="" width={41} height={41} />
+              <div className="stack-8">
+                <p className="t-small-b">
+                  {SEASONS[insightSeason].name}엔 {SEASONS[insightSeason].palette} 계열이 잘 어울려요
+                </p>
+                <p className="t-micro c-sub">근거 · {lastDiagnosis ? "내 셀프 진단 결과" : "직접 고른 톤(진단 아님)"}</p>
+              </div>
             </div>
-          </div>
+          )}
 
           <section className="stack-12">
             <div className="row-between">

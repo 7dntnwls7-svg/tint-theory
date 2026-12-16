@@ -8,7 +8,8 @@ const TABS: { key: Tab; label: string; path: string; en?: boolean }[] = [
   { key: "diagnosis", label: "진단", path: "/diagnosis" },
   { key: "result", label: "결과", path: "/result" },
   { key: "share", label: "공유", path: "/share" },
-  { key: "profile", label: "내 프로필", path: "/my", en: true },
+  // 한글 라벨이라 영문 글꼴(--font-en)을 쓰지 않고 다른 탭과 같은 글꼴로 둔다.
+  { key: "profile", label: "내 프로필", path: "/my" },
 ];
 
 export function BottomNav({ active }: { active: Tab }) {

@@ -10,6 +10,7 @@
 .marquee { background: var(--ink); height: 34px; overflow: hidden; flex-shrink: 0; position: relative; }
 .marquee__track { position: absolute; top: 7px; left: 0; display: flex; white-space: pre; color: var(--white); animation: marquee 10s linear infinite; }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .marquee__track { animation: none; } }
 .quick-diagnosis { display: flex; align-items: center; gap: 16px; padding: 16px 16px 16px 20px; width: 100%; text-align: left; }
 .quick-diagnosis__units { display: flex; flex-wrap: wrap; gap: 4px; width: 44px; height: 44px; flex-shrink: 0; }
 .mood-picker { height: 156px; border-radius: 24px; padding: 22px 14px; display: flex; gap: 12px; }
