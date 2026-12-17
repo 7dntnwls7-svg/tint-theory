@@ -1,9 +1,13 @@
+import { useCallback, useState } from "react";
+import { HomePopups } from "./components/HomePopups";
+import { Splash } from "./components/Splash";
 import { useLang } from "./lib/i18n";
 import { useRoute } from "./lib/router";
 import { BodyManual, BodyQuestion, BodyStart } from "./screens/BodyDiagnosis";
 import { BodyResult, BodyTee } from "./screens/BodyResult";
 import { Cart } from "./screens/Cart";
 import { DiagnosisHub } from "./screens/DiagnosisHub";
+import { Holiday } from "./screens/Holiday";
 import { Home } from "./screens/Home";
 import { MoodAdded } from "./screens/MoodAdded";
 import { MoodHistory } from "./screens/MoodHistory";
@@ -20,6 +24,7 @@ import { SelfQuestion } from "./screens/SelfQuestion";
 import { ShareMe, SharePicker, SharePublic } from "./screens/Share";
 import { SkinPhoto, SkinQuestion, SkinStart } from "./screens/SkinDiagnosis";
 import { SkinMap, SkinResult, SkinRoutine } from "./screens/SkinResult";
+import { markSeenThisSession, seenThisSession } from "./lib/store";
 import { SELF_QUESTIONS } from "./data/selfDiagnosis";
 import { SKIN_STEPS } from "./data/skin";
 import { BODY_QUESTIONS } from "./data/body";
@@ -98,6 +103,8 @@ function Screen({ path }: { path: string }) {
       return <ShareMe />;
     case "/search":
       return <Search />;
+    case "/holiday":
+      return <Holiday />;
     default:
       return <Home />;
   }
@@ -107,9 +114,18 @@ export function App() {
   const path = useRoute();
   // 언어가 바뀌면 key로 화면을 새로 그려 tx()·데이터 getter 문구를 모두 바꾼다.
   const [lang] = useLang();
+  // 앱을 처음 열어 홈으로 들어올 때만 스플래시(00-1)를 보여 준다. 홈은 뒤에서 미리 그려 데이터를 불러 둔다.
+  const [splash, setSplash] = useState(() => path === "/" && !seenThisSession("splashSeen"));
+  const endSplash = useCallback(() => {
+    markSeenThisSession("splashSeen");
+    setSplash(false);
+  }, []);
   return (
     <div className="device">
       <Screen key={lang} path={path} />
+      {/* 홈 팝업은 스플래시가 끝난 뒤에 띄운다(퍼스널컬러 안내 → 홀리데이 쿠폰). */}
+      {path === "/" && !splash && <HomePopups />}
+      {splash && <Splash onDone={endSplash} />}
     </div>
   );
 }

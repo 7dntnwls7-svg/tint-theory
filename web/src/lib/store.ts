@@ -63,6 +63,10 @@ const KEYS = {
   bodyAnswers: "tint.body_answers",
   body: "tint.last_body",
   selfie: "tint.selfie_reference",
+  splashSeen: "tint.splash_seen",
+  tonePromptClosed: "tint.tone_prompt_closed",
+  holidayPopupClosed: "tint.holiday_popup_closed",
+  holidayCoupons: "tint.holiday_coupons",
 } as const;
 
 function read<T>(storage: Storage, key: string, fallback: T): T {
@@ -173,4 +177,28 @@ export interface SavedSelfieReference {
 
 export function useSelfieReference() {
   return useStored<SavedSelfieReference | null>(localStorage, KEYS.selfie, null);
+}
+
+/** 앱을 연 뒤 한 번만 보이는 것들(스플래시·홈 팝업). 탭을 닫으면 다시 보인다. */
+type OncePerSession = "splashSeen" | "tonePromptClosed" | "holidayPopupClosed";
+
+export function seenThisSession(key: OncePerSession): boolean {
+  try {
+    return sessionStorage.getItem(KEYS[key]) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function markSeenThisSession(key: OncePerSession): void {
+  try {
+    sessionStorage.setItem(KEYS[key], "1");
+  } catch {
+    // 저장이 막혀도 이번 화면에서는 닫힌 상태로 둔다.
+  }
+}
+
+/** 홀리데이 쿠폰팩(E-4)을 받았는지. 제휴가 없어 예시 쿠폰이며 서버로 보내지 않고 기기에만 둔다. */
+export function useHolidayCoupons() {
+  return useStored<boolean>(localStorage, KEYS.holidayCoupons, false);
 }

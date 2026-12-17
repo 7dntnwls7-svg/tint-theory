@@ -601,3 +601,155 @@ span.thumb { display: block; flex: none; }
 .selfie-row__text { flex: 1 0 0; min-width: 0; display: flex; flex-direction: column; }
 .selfie-row__text > * { line-height: 20px; }
 .selfie-row--ref { background: var(--ochre-100); border-color: var(--ochre-100); }
+
+/* 계절 버디(Figma 'Buddy / Season'): 유닛 SVG + 봄만 네모 눈 */
+.buddy { position: relative; display: inline-block; flex-shrink: 0; }
+.buddy img { width: 100%; height: 100%; }
+.buddy__eye { position: absolute; top: 41.67%; width: 12.5%; height: 16.67%; border-radius: 50%; background: var(--ink); }
+.buddy__eye--l { left: 33.33%; }
+.buddy__eye--r { left: 58.33%; }
+
+/* 00-1 스플래시 · 무드 불러오기(730:34699). 데스크톱은 기기 프레임 안, 모바일은 화면 전체 */
+.splash {
+  position: absolute; inset: 0; z-index: 50; overflow: hidden; cursor: default;
+  background: #fff9fa; text-align: center; display: block;
+}
+@media (max-width: 519px) { .splash { position: fixed; } }
+.splash__aura { position: absolute; width: 512px; height: 492px; max-width: none; pointer-events: none; }
+.splash__aura--lilac { left: 174px; top: -282px; }
+.splash__aura--pink { left: 78px; top: -310px; }
+/* 로고 위쪽(Figma y=230)을 화면 가운데에서 207px 위로 둔다 */
+.splash__center { position: absolute; left: 0; right: 0; top: max(24px, calc(50% - 207px)); display: flex; flex-direction: column; align-items: center; }
+.splash__title { margin-top: 16px; font: 700 40px/48px var(--font-en); letter-spacing: -0.8px; color: var(--ink); white-space: nowrap; }
+.splash__tagline { margin-top: 4px; font: 600 11px/16px var(--font-en); letter-spacing: 0.66px; color: var(--text-sub); white-space: nowrap; }
+.splash__units { margin-top: 56px; display: flex; gap: 12px; }
+.splash__message { margin-top: 28px; display: flex; flex-direction: column; font: 400 14px/20px var(--font-kr); color: var(--text-sub); white-space: nowrap; }
+.splash__loader { margin-top: 40px; position: relative; width: 120px; height: 4px; border-radius: 4px; overflow: hidden; background: rgba(23, 19, 27, 0.12); }
+.splash__loader-fill { position: absolute; left: 0; top: 0; height: 4px; width: 12px; border-radius: 4px; background: var(--ink); animation: splash-loader 2s infinite; }
+@keyframes splash-loader {
+  0% { width: 12px; animation-timing-function: ease-in-out; }
+  70%, 100% { width: 120px; }
+}
+.splash__footer { position: absolute; left: 0; right: 0; bottom: 56px; font: 600 11px/16px var(--font-en); color: var(--text-muted); }
+
+/* 홈 팝업 공통: 어두운 배경(Figma Dim: ink 55%) + 가운데 팝업 */
+.popup-layer { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; overscroll-behavior: contain; touch-action: none; }
+@media (max-width: 519px) { .popup-layer { position: fixed; } }
+.popup-dim { position: absolute; inset: 0; background: var(--ink); opacity: 0.55; }
+.popup { position: relative; z-index: 1; }
+
+/* 퍼스널컬러 진단 안내(Figma에 없는 화면 — 기존 카드·버튼 스타일) */
+.tone-prompt {
+  width: min(354px, calc(100% - 48px)); padding: 32px 24px 20px; border-radius: 32px; background: var(--white);
+  box-shadow: var(--shadow-card); display: flex; flex-direction: column; align-items: center; gap: 24px;
+}
+.tone-prompt__units { display: flex; gap: 12px; }
+.tone-prompt__later { height: 44px; width: 100%; text-align: center; font: 500 14px/20px var(--font-kr); color: var(--text-sub); }
+
+/* ⑥ 홀리데이 팝업 E-1~E-3(730:37864 등). 354×560 좌표를 그대로 쓰고 좁은 화면에서는 통째로 줄인다. */
+/* 바깥 상자는 줄어든 크기, 안쪽 354×560 장면은 왼쪽 위 기준으로 줄인다 */
+.holiday-popup-frame { flex-shrink: 0; }
+.holiday-popup {
+  position: relative; width: 354px; height: 560px; border-radius: 32px; overflow: hidden;
+  background: linear-gradient(180deg, var(--ink), #3a2c7a); transform-origin: 0 0;
+}
+.hp-abs { position: absolute; max-width: none; }
+.hp-title, .hp-sub { position: absolute; left: 27px; width: 300px; text-align: center; color: var(--white); transition: opacity 0.3s ease; }
+.hp-title { top: 44px; font: 900 26px/34px var(--font-kr); }
+.hp-sub { top: 124px; font: 500 15px/normal var(--font-kr); }
+.holiday-popup--gift .hp-title, .holiday-popup--gift .hp-sub { opacity: 0; }
+
+.hp-house { position: absolute; left: 222px; top: 322px; width: 130px; height: 150px; }
+.hp-house > span { position: absolute; }
+.hp-house__chimney { left: 88px; top: 8px; width: 18px; height: 40px; background: var(--berry); }
+.hp-house__chimney-top { left: 85px; top: 4px; width: 24px; height: 8px; border-radius: 3px; background: var(--white); }
+.hp-house__wall { left: 10px; top: 86px; width: 110px; height: 72px; background: var(--coral-100); }
+.hp-house__door { left: 50px; top: 114px; width: 30px; height: 44px; border-radius: 15px 15px 0 0; background: var(--berry); }
+.hp-house__window { left: 18px; top: 100px; width: 22px; height: 22px; border-radius: 4px; border: 3px solid var(--ochre); background: var(--ochre-100); }
+.hp-house > .hp-house__buddy { position: absolute; left: 21px; top: 103px; }
+
+/* 선물 상자: E-1에서는 굴뚝 옆에 작게 숨어 있다가(13.2px) E-2에서 44px로 튀어나온다 */
+.hp-gift {
+  position: absolute; left: 266px; top: 262px; width: 44px; height: 44px; transform-origin: 0 0;
+  opacity: 0; transform: translate(12px, 68px) scale(0.3); transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.holiday-popup--arrived .hp-gift, .holiday-popup--gift .hp-gift { opacity: 1; transform: none; }
+.hp-gift > span { position: absolute; background: var(--lilac); }
+.hp-gift__box { left: 4px; top: 14px; width: 36px; height: 28px; border-radius: 4px; }
+.hp-gift__lid { left: 0; top: 8px; width: 44px; height: 10px; border-radius: 3px; }
+.hp-gift > .hp-gift__ribbon { left: 19px; top: 8px; width: 6px; height: 34px; background: var(--white); }
+
+/* 썰매(Figma Sleigh 160×76.8, SVG는 위로 8px 더 큼). 끄는 동안에는 손을 따라오고, 놓으면 미끄러져 간다 */
+.hp-sleigh {
+  position: absolute; top: 396px; width: 160px; height: 84.8px; cursor: grab;
+  touch-action: none; user-select: none; -webkit-user-select: none; transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hp-sleigh img { width: 160px; height: 84.8px; pointer-events: none; }
+.hp-sleigh--dragging { cursor: grabbing; transition: none; }
+.holiday-popup--arrived .hp-sleigh, .holiday-popup--gift .hp-sleigh { cursor: default; }
+
+.hp-hint {
+  position: absolute; left: 18px; top: 346px; display: flex; gap: 6px; padding: 9px 14px; border-radius: 999px;
+  background: var(--white); color: var(--berry); font: 700 13px/normal var(--font-kr); white-space: nowrap;
+}
+.hp-hint-tail { left: 46.94px; top: 378.5px; transform: rotate(180deg); }
+
+/* E-3 선물 도착 티켓: 위에서 내려온다 */
+.hp-ticket {
+  position: absolute; left: 20px; top: 36px; width: 314px; height: 124px; overflow: hidden;
+  border: 4px solid var(--berry); border-radius: 18px; background: var(--berry-100);
+  opacity: 0; transform: translateY(-196px); pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.holiday-popup--gift .hp-ticket { opacity: 1; transform: none; pointer-events: auto; }
+.hp-ticket__title { position: absolute; left: 13px; top: 18px; width: 280px; text-align: center; font: 900 24px/normal var(--font-kr); color: var(--ink); }
+.hp-ticket__button { position: absolute; left: 88px; top: 68px; padding: 8px 18px; border-radius: 999px; background: var(--berry); color: var(--white); font: 700 14px/normal var(--font-kr); white-space: nowrap; }
+/* 보이는 크기는 24px, 누르는 영역은 44px */
+.hp-close { position: absolute; left: 302px; top: 10px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash__loader-fill { animation: none; width: 120px; }
+  .hp-gift, .hp-sleigh, .hp-ticket, .hp-title, .hp-sub { transition: none; }
+}
+
+/* ⑥ E-4 홀리데이 쿠폰팩 · E-5 받기 완료 */
+
+.holiday__tabs { height: 52px; flex-shrink: 0; display: flex; gap: 24px; padding: 15px 20px 0; background: var(--ink); overflow: hidden; }
+.holiday__tab { position: relative; height: 37px; font: 500 15px/normal var(--font-kr); color: var(--white); white-space: nowrap; }
+.holiday__tab--on { font-weight: 700; color: var(--aura-pink); }
+.holiday__tab--on::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--aura-pink); }
+.holiday__hero { position: relative; height: 556px; flex-shrink: 0; overflow: hidden; background: var(--berry); }
+/* Figma 402px 기준 좌표를 그대로 쓰도록 가운데에 402px 상자를 둔다 */
+.holiday__hero-inner { position: absolute; top: 0; left: 50%; width: 402px; height: 556px; margin-left: -201px; }
+.holiday__diamond { position: absolute; width: 70px; height: 70px; background: var(--berry-700); transform: rotate(-45deg); }
+.holiday__hero-sub, .holiday__hero-title { position: absolute; left: 20px; width: 362px; text-align: center; color: var(--white); white-space: nowrap; }
+.holiday__hero-sub { top: 30px; font: 500 17px/normal var(--font-kr); }
+.holiday__hero-title { top: 56px; font: 900 36px/normal var(--font-kr); }
+.holiday__stage { position: absolute; left: 16px; top: 128px; width: 370px; height: 376px; border-radius: 24px; overflow: hidden; background: var(--berry-700); }
+.holiday__stage > .holiday__santa { position: absolute; left: 118px; top: 42px; }
+.holiday__stage > .holiday__rudolph { position: absolute; left: 196px; top: 42px; }
+.holiday__coupon { position: absolute; left: 24px; top: 92px; width: 322px; height: 170px; border-radius: 14px; overflow: hidden; background: var(--ochre-100); }
+.holiday__coupon-label { position: absolute; left: 28px; top: 36px; font: 600 16px/normal var(--font-num); color: var(--ink); }
+.holiday__coupon-value { position: absolute; left: 22px; top: 58px; font: 700 64px/normal var(--font-num); color: var(--ink); white-space: nowrap; }
+/* 발급 완료 도장: Figma 바깥 상자(120,20 · 118.7×66.3) 안에 15° 기운 112.6×38.4 테두리 */
+.holiday__stamp {
+  position: absolute; left: 123px; top: 34px; width: 112.6px; height: 38.4px; transform: rotate(15deg);
+  display: flex; align-items: center; justify-content: center; border: 3px solid var(--berry); border-radius: 10px;
+  font: 900 18px/normal var(--font-kr); color: var(--berry); white-space: nowrap;
+}
+.holiday__claim {
+  position: absolute; left: 40px; top: 288px; width: 290px; height: 56px; border-radius: 28px; text-align: center;
+  background: var(--white); color: var(--berry); font: 700 17px/normal var(--font-kr);
+}
+.holiday__claim--done { background: var(--ink); color: var(--white); cursor: default; }
+.holiday__notice-toggle { position: absolute; left: 24px; top: 520px; font: 500 13px/normal var(--font-kr); color: var(--white); white-space: nowrap; }
+.holiday__notice { padding: 12px 20px; font: 400 12px/18px var(--font-kr); color: var(--text-sub); background: var(--white); }
+.holiday__deals { height: 80px; flex-shrink: 0; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; background: var(--berry-100); }
+.holiday__deals-sub { font: 400 14px/normal var(--font-kr); color: var(--text-sub); white-space: nowrap; }
+.holiday__deals-title { font: 900 24px/normal var(--font-kr); color: var(--ink); white-space: nowrap; }
+.holiday__deals-buddies { display: flex; gap: 6px; }
+.holiday__cta { margin-top: auto; height: 78px; flex-shrink: 0; padding: 6px 16px 0; background: var(--white); }
+.holiday__cta-button { width: 100%; height: 56px; border-radius: 16px; text-align: center; background: var(--ink); color: var(--white); font: 700 17px/normal var(--font-kr); }
+.holiday__toast { position: absolute; left: 0; right: 0; bottom: 97px; z-index: 20; display: flex; justify-content: center; pointer-events: none; }
+@media (max-width: 519px) { .holiday__toast { position: fixed; } }
+.holiday__toast span { padding: 12px 18px; border-radius: 999px; background: var(--ink); color: var(--white); font: 700 14px/normal var(--font-kr); white-space: nowrap; }

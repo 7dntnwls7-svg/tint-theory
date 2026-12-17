@@ -1,0 +1,51 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="160" height="84.8" viewBox="0 0 160 84.8" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Sleigh">
+<rect id="Rectangle" x="14.4" y="25.6" width="14.4" height="14.4" rx="2.4" fill="#8EC5FF"/>
+<rect id="Rectangle_2" x="20" y="25.6" width="3.2" height="14.4" fill="white"/>
+<rect id="Rectangle_3" x="27.2" y="20.8" width="16" height="16" rx="2.4" fill="#FF8A6B"/>
+<rect id="Rectangle_4" x="33.6" y="20.8" width="3.2" height="16" fill="white"/>
+<g id="Santa &#194;&#183; &#234;&#178;&#168;&#236;&#154;&#184; &#235;&#178;&#132;&#235;&#148;&#148;">
+<g id="unit">
+<path id="Unit" d="M41.6 17.6H72L63.3143 48H41.6V17.6Z" fill="#C8325F"/>
+</g>
+<ellipse id="eye L" cx="53.6333" cy="32.8" rx="1.9" ry="2.53333" fill="#17131B"/>
+<ellipse id="eye R" cx="61.2333" cy="32.8" rx="1.9" ry="2.53333" fill="#17131B"/>
+</g>
+<g id="Santa hat">
+<path id="Vector" d="M46.3999 17.5998C49.5999 4.79982 59.1999 1.59982 65.5999 9.59982L62.3999 17.5998H46.3999Z" fill="#C8325F"/>
+<path id="Vector_2" d="M63.9999 16H46.3999C44.6326 16 43.1999 17.4327 43.1999 19.2C43.1999 20.9673 44.6326 22.4 46.3999 22.4H63.9999C65.7672 22.4 67.1999 20.9673 67.1999 19.2C67.1999 17.4327 65.7672 16 63.9999 16Z" fill="white"/>
+<path id="Vector_3" d="M66.3999 12C68.1672 12 69.5999 10.5673 69.5999 8.8C69.5999 7.03269 68.1672 5.6 66.3999 5.6C64.6326 5.6 63.1999 7.03269 63.1999 8.8C63.1999 10.5673 64.6326 12 66.3999 12Z" fill="white"/>
+</g>
+<path id="Sleigh body" d="M6.4 48C6.4 45.349 8.54903 43.2 11.2 43.2H60.8C67.8692 43.2 73.6 48.9308 73.6 56V62.4C73.6 65.051 71.451 67.2 68.8 67.2H19.2C12.1308 67.2 6.4 61.4692 6.4 54.4V48Z" fill="#C8325F"/>
+<rect id="Rectangle_5" x="9.6" y="54.4" width="60.8" height="3.2" fill="#F7EAD9"/>
+<g id="Runner" clip-path="url(#clip0_0_68)">
+<path id="Vector_4" d="M1.6 70.4004C1.6 75.2004 4.8 76.8004 9.6 76.8004H75.2C78.4 76.8004 81.6 74.4004 81.6 70.4004" stroke-width="3.2" stroke-linecap="round" stroke="#D08A3C"/>
+</g>
+<line id="Rein" x1="72.1113" y1="52.0078" x2="113.306" y2="57.7974" stroke-width="1.6" stroke="#FFC9D8"/>
+<g id="Rudolph &#194;&#183; &#234;&#176;&#128;&#236;&#157;&#132; &#235;&#178;&#132;&#235;&#148;&#148;">
+<g id="unit_2">
+<path id="Unit_2" d="M144 35.2H112V67.2H144V35.2Z" fill="#D08A3C"/>
+</g>
+<ellipse id="eye L_2" cx="124.667" cy="51.2" rx="2" ry="2.66667" fill="#17131B"/>
+<ellipse id="eye R_2" cx="132.667" cy="51.2" rx="2" ry="2.66667" fill="#17131B"/>
+</g>
+<g id="Antlers" clip-path="url(#clip1_0_68)">
+<path id="Vector_5" d="M120 36.7998V27.1998M120 28.7998L115.2 22.3998M120 30.3998L124.8 23.9998M136 36.7998V27.1998M136 28.7998L140.8 22.3998M136 30.3998L131.2 23.9998" stroke-width="2.4" stroke-linecap="round" stroke="#8A5418"/>
+</g>
+<circle id="Red nose" cx="144.8" cy="53.6" r="4" fill="#C8325F"/>
+<g id="Legs" clip-path="url(#clip2_0_68)">
+<path id="Vector_6" d="M118.4 67.1998V76.7998M124.8 67.1998V76.7998M132.8 67.1998V76.7998M139.2 67.1998V76.7998" stroke-width="2.4" stroke-linecap="round" stroke="#8A5418"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_68">
+<rect width="83.2" height="12.8" fill="white" transform="translate(0 65.6)"/>
+</clipPath>
+<clipPath id="clip1_0_68">
+<rect width="32" height="17.6" fill="white" transform="translate(112 19.2)"/>
+</clipPath>
+<clipPath id="clip2_0_68">
+<rect width="28.8" height="11.2" fill="white" transform="translate(113.6 67.2)"/>
+</clipPath>
+</defs>
+</svg>
