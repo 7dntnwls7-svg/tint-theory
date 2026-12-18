@@ -1,5 +1,6 @@
 // 홈에 뜨는 팝업 두 개.
-// 1) 퍼스널컬러 진단이 아직 없으면 '진단하러 가기' 안내를 먼저 띄운다(Figma에 없는 화면이라 기존 카드·버튼 스타일로 만들었다).
+// 1) 앱을 열 때마다 '퍼스널컬러를 알고 있나요?'를 먼저 묻는다(Figma에 없는 화면이라 기존 카드·버튼 스타일로 만들었다).
+//    지난 진단이 있으면 '내 톤 결과 보기'·'다시 진단하기', 없으면 '1분 진단하기'를 보여 준다.
 // 2) 그다음 Figma ⑥ 이벤트 · 홀리데이 쿠폰(드래그 팝업) E-1 썰매 끌기 → E-2 집에 도착 → E-3 선물 도착.
 // 둘 다 이번 세션에 한 번만 띄운다. 쿠폰팩을 이미 받았으면 홀리데이 팝업은 띄우지 않는다.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
@@ -26,7 +27,8 @@ export function HomePopups() {
   const [lastDiagnosis] = useLastDiagnosis();
   const [couponsClaimed] = useHolidayCoupons();
   const [popup, setPopup] = useState<Popup>(() => {
-    if (!lastDiagnosis && !seenThisSession("tonePromptClosed")) return "tone";
+    // 진단 기록이 남아 있어도 앱을 새로 열면(새 탭·start-dev) 한 번은 묻는다.
+    if (!seenThisSession("tonePromptClosed")) return "tone";
     if (!couponsClaimed && !seenThisSession("holidayPopupClosed")) return "holiday";
     return null;
   });
@@ -34,6 +36,11 @@ export function HomePopups() {
   if (popup === "tone") {
     return (
       <TonePrompt
+        hasDiagnosis={!!lastDiagnosis}
+        onResult={() => {
+          markSeenThisSession("tonePromptClosed");
+          navigate("/result");
+        }}
         onLater={() => {
           markSeenThisSession("tonePromptClosed");
           // 저장이 막혀도 안내가 다시 뜨지 않게 퍼스널컬러 조건은 빼고 홀리데이만 본다.
@@ -123,7 +130,17 @@ function Modal({
   );
 }
 
-function TonePrompt({ onLater, onStart }: { onLater: () => void; onStart: () => void }) {
+function TonePrompt({
+  hasDiagnosis,
+  onLater,
+  onStart,
+  onResult,
+}: {
+  hasDiagnosis: boolean;
+  onLater: () => void;
+  onStart: () => void;
+  onResult: () => void;
+}) {
   return (
     <Modal label={tx("퍼스널컬러 진단 안내", "Personal color test")} onClose={onLater} className="tone-prompt">
       <span className="tone-prompt__units" aria-hidden>
@@ -133,17 +150,32 @@ function TonePrompt({ onLater, onStart }: { onLater: () => void; onStart: () => 
       </span>
       <div className="stack-8" style={{ textAlign: "center" }}>
         <p className="t-eyebrow">PERSONAL COLOR</p>
-        <h2 className="t-title-l">{tx("아직 퍼스널컬러가 없어요", "No personal color yet")}</h2>
+        <h2 className="t-title-l">{tx("퍼스널컬러를 알고 있나요?", "Do you know your personal color?")}</h2>
         <p className="t-body c-sub">
-          {tx("질문 4개, 1분이면 내 톤을 찾고", "Answer 4 questions in a minute")}
+          {hasDiagnosis
+            ? tx("지난 진단 결과로 바로 추천을 보거나", "See picks from your last result")
+            : tx("질문 4개, 1분이면 내 톤을 찾고", "Answer 4 questions in a minute")}
           <br />
-          {tx("톤에 맞는 립을 골라드려요.", "and get lips picked for your tone.")}
+          {hasDiagnosis
+            ? tx("다시 진단할 수 있어요.", "or take the test again.")
+            : tx("톤에 맞는 립을 골라드려요.", "and get lips picked for your tone.")}
         </p>
       </div>
       <div className="stack-8" style={{ width: "100%" }}>
-        <button type="button" className="btn-primary" onClick={onStart} data-autofocus>
-          {tx("진단하러 가기", "Take the test")}
-        </button>
+        {hasDiagnosis ? (
+          <>
+            <button type="button" className="btn-primary" onClick={onResult} data-autofocus>
+              {tx("알아요 · 내 톤 결과 보기", "Yes · See my result")}
+            </button>
+            <button type="button" className="tone-prompt__later" onClick={onStart}>
+              {tx("다시 진단할래요", "Take the test again")}
+            </button>
+          </>
+        ) : (
+          <button type="button" className="btn-primary" onClick={onStart} data-autofocus>
+            {tx("몰라요 · 1분 진단하기", "Not sure · 1-min test")}
+          </button>
+        )}
         <button type="button" className="tone-prompt__later" onClick={onLater}>
           {tx("나중에 할게요", "Maybe later")}
         </button>
